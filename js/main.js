@@ -329,13 +329,17 @@ const catOptions = {
 };
 function setMode(m) {
   catSelect.innerHTML = catOptions[m].map(o => `<option>${o}</option>`).join('');
-  document.getElementById('kw').placeholder = m === 'vehicle' ? 'e.g. Toyota Aqua, Honda Vezel' : 'e.g. Land in Kandy, House in Gampaha';
+  const small = window.matchMedia('(max-width:760px)').matches;
+  document.getElementById('kw').placeholder = m === 'vehicle'
+    ? (small ? 'Search Toyota, Honda, bikes…' : 'e.g. Toyota Aqua, Honda Vezel')
+    : (small ? (m === 'rent' ? 'Search rentals by town…' : 'Search land, houses, towns…') : 'e.g. Land in Kandy, House in Gampaha');
 }
 document.querySelectorAll('.search-tabs button').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.search-tabs button').forEach(x => x.classList.toggle('active', x === b));
   setMode(b.dataset.mode);
 }));
 setMode('property');
+window.matchMedia('(max-width:760px)').addEventListener('change', () => setMode(document.querySelector('.search-tabs button.active').dataset.mode));
 
 /* nav "Vehicles" jumps to vehicle filter */
 document.querySelector('[data-jump="vehicle"]').addEventListener('click', () => {

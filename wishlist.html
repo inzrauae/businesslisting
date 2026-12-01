@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Saved Ads | Trilink Holdings</title>
+  <meta name="description" content="Your saved property and vehicle ads on Trilink Holdings.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0B0B0C">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body data-page="wishlist" data-cta="off">
+<main id="main">
+
+<section class="page-hero compact">
+  <div class="container">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><span>Saved Ads</span></nav>
+    <h1>Saved Ads</h1>
+    <p id="savedSub">Ads you save are kept on this device.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="alert-banner">
+      <span class="trust-ico"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></span>
+      <div><b>Get price drop alerts</b><span>Log in with your mobile number to get alerts when a saved ad gets cheaper, on any device.</span></div>
+      <a href="login.html" class="btn btn-dark btn-sm">Log in</a>
+    </div>
+    <div class="listing-grid results" id="savedGrid"></div>
+  </div>
+</section>
+
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script>
+  function renderSaved() {
+    const ads = Wish.ids().map(findListing).filter(Boolean);
+    $('#savedSub').textContent = ads.length ? `${ads.length} saved ad${ads.length > 1 ? 's' : ''} · kept on this device` : 'Ads you save are kept on this device.';
+    $('#savedGrid').innerHTML = ads.length ? ads.map(cardHTML).join('') : emptyState(
+      'No saved ads yet',
+      'Tap the heart on any ad to save it here and compare later.',
+      '<a class="btn btn-gold" href="listings.html">Browse ads</a>');
+  }
+  renderSaved();
+  document.addEventListener('wish:change', e => { if (!e.detail.saved) setTimeout(renderSaved, 250); });
+</script>
+</body>
+</html>

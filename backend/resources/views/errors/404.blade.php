@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('code', '404')
+@section('title', 'Page not found')
+@section('heading', 'We could not find that page')
+@section('message', 'The link may be wrong, or the ad may have been sold or removed. Try searching for similar properties and vehicles.')

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Browse by District — All 25 Districts | Trilink Holdings</title>
+  <meta name="description" content="Find properties and vehicles for sale in all 25 districts of Sri Lanka.">
+  <meta name="theme-color" content="#0B0B0C">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body data-page="districts">
+<main id="main">
+
+<section class="page-hero">
+  <div class="container">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><span>Districts</span></nav>
+    <h1>Browse by District</h1>
+    <p>Pick a province, then a district, to see properties and vehicles for sale near you.</p>
+  </div>
+</section>
+
+<section class="section alt" id="districts">
+  <div class="container">
+    <div class="province-bar" id="provinceBar"></div>
+    <div class="district-grid collapsed" id="districtGrid"></div>
+    <button class="btn btn-outline more-districts" id="moreDistricts">Show all 25 districts</button>
+
+    <div class="district-panel" id="districtPanel">
+      <div class="dp-head">
+        <div>
+          <span class="pill pill-gold" id="dpProvince">Western Province</span>
+          <h3 id="dpName">Colombo District</h3>
+          <p id="dpDesc">Properties and vehicles listed in Colombo</p>
+        </div>
+        <div class="dp-actions">
+          <a href="#" class="btn btn-outline-light btn-sm" id="dpProp">Properties in Colombo</a>
+          <a href="#" class="btn btn-gold btn-sm" id="dpVeh">Vehicles in Colombo</a>
+        </div>
+      </div>
+      <div class="dp-body">
+        <p class="dp-label">Popular towns</p>
+        <div class="town-grid" id="townGrid"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div><p class="eyebrow" id="dAdsEyebrow">In this district</p><h2 id="dAdsTitle">Latest ads in Colombo</h2></div>
+      <a href="listings.html" class="link" id="dAdsMore">See all →</a>
+    </div>
+    <div class="listing-grid carousel no-reveal" id="districtAds"></div>
+  </div>
+</section>
+
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/pages/districts.js"></script>
+</body>
+</html>

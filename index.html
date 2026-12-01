@@ -20,8 +20,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pages.css">
 </head>
-<body>
+<body data-page="home">
 <div class="preloader" id="preloader" role="status" aria-label="Loading Trilink Holdings">
   <div class="preloader-content">
     <div class="preloader-logo"><img src="assets/logo.png" alt="Trilink Holdings" fetchpriority="high"></div>
@@ -32,62 +33,13 @@
 </div>
 <script src="js/preloader.js"></script>
 
-<!-- ============ HEADER ============ -->
-<header class="site-header">
-  <div class="container header-inner">
-    <a href="#" class="brand">
-      <img src="assets/logo.png" alt="Trilink Holdings logo">
-      <span class="brand-text"><b>TRILINK</b><small>HOLDINGS</small></span>
-    </a>
-
-    <nav class="main-nav" id="mainNav" aria-label="Main">
-      <div class="drawer-head">
-        <span class="brand-text"><b>TRILINK</b><small>HOLDINGS</small></span>
-        <button class="drawer-close" id="drawerClose" aria-label="Close menu">✕</button>
-      </div>
-      <a href="#featured">Properties</a>
-      <a href="#featured" data-jump="vehicle">Vehicles</a>
-      <a href="#districts">Districts</a>
-      <a href="#map">Map Search</a>
-      <a href="#packages">Advertising Packages</a>
-      <a href="#how">How It Works</a>
-      <a href="#safety">Safety Tips</a>
-      <a href="#faq">Help</a>
-      <div class="drawer-foot">
-        <a href="#packages" class="btn btn-gold">+ Post Free Ad</a>
-        <a href="#" class="btn btn-outline-light">Login / Register</a>
-        <div class="drawer-contact">
-          <span>Need help? Call or WhatsApp us</span>
-          <a href="tel:0777922772">📞 0777 922 772</a>
-        </div>
-      </div>
-    </nav>
-    <div class="nav-backdrop" id="navBackdrop"></div>
-
-    <div class="header-actions">
-      <a href="#" class="icon-btn hide-mobile" title="Wishlist" aria-label="Wishlist">
-        <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 4.2 2.3h2C13.8 6.1 15.2 5 17.2 5c3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg>
-        <span class="badge" id="wishCount">0</span>
-      </a>
-      <a href="#hero-search" class="icon-btn show-mobile" aria-label="Search">
-        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      </a>
-      <a href="#" class="icon-btn show-mobile" aria-label="Alerts">
-        <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
-        <span class="dot-badge"></span>
-      </a>
-      <a href="#" class="btn btn-ghost btn-sm">Login</a>
-      <a href="#packages" class="btn btn-gold btn-sm">+ Post Free Ad</a>
-      <button class="menu-toggle" id="menuToggle" aria-label="Open menu"><span></span><span></span><span></span></button>
-    </div>
-  </div>
-</header>
+<main id="main">
 
 <!-- ============ HERO ============ -->
 <section class="hero">
   <div class="hero-bg"></div>
   <div class="container hero-inner">
-    <p class="eyebrow gold hero-eyebrow"><span class="hide-mobile">Sri Lanka's property &amp; vehicle marketplace · All 25 districts</span><span class="show-mobile-inline">🇱🇰 Sri Lanka · All 25 Districts</span></p>
+    <p class="eyebrow gold hero-eyebrow"><span class="hide-mobile">Sri Lanka's property &amp; vehicle marketplace · All 25 districts</span><span class="show-mobile-inline">Sri Lanka · All 25 Districts</span></p>
     <h1>Buy &amp; Sell <span>Properties</span> and <span>Vehicles</span> Across Sri Lanka</h1>
     <p class="hero-sub"><span class="hide-mobile">Lands, houses, apartments, cars, SUVs, bikes and more, all on one platform. Contact sellers directly, compare deals, and post your ad for free.</span><span class="show-mobile-inline">Lands, houses, cars, bikes &amp; more. Contact sellers directly. Post your ad free.</span></p>
     <ul class="hero-checks">
@@ -96,48 +48,47 @@
 
     <div class="search-card" id="hero-search">
       <div class="search-tabs" role="tablist">
-        <button class="active" data-mode="property">🏠 Property</button>
-        <button data-mode="vehicle">🚗 Vehicles</button>
-        <button data-mode="rent">🔑 Rentals</button>
-        <a href="#packages" class="search-post">Post a free ad →</a>
+        <button type="button" class="active" data-mode="property">Property</button>
+        <button type="button" data-mode="vehicle">Vehicles</button>
+        <button type="button" data-mode="rent">Rentals</button>
+        <a href="post-ad.html" class="search-post">Post a free ad →</a>
       </div>
 
-      <form class="search-grid" onsubmit="event.preventDefault(); document.getElementById('featured').scrollIntoView({behavior:'smooth'})">
+      <form class="search-grid" action="listings.html" method="get">
+        <input type="hidden" name="type" id="typeInput" value="property">
         <label class="kw-field">
           <span>Keyword</span>
-          <input type="text" id="kw" placeholder="e.g. Land in Kandy, Toyota Aqua">
+          <input type="text" name="q" id="kw" placeholder="e.g. Land in Kandy, Toyota Aqua" autocomplete="off">
         </label>
         <label>
           <span>District</span>
-          <select id="districtSelect"><option>All 25 Districts</option></select>
+          <select name="district" id="districtSelect"><option value="">All 25 Districts</option></select>
         </label>
         <label>
           <span>Category</span>
-          <select id="catSelect"></select>
+          <select name="cat" id="catSelect"></select>
         </label>
         <label class="price-field">
           <span>Max Price (LKR)</span>
-          <select>
-            <option>Any Price</option><option>Up to 1 Million</option><option>Up to 5 Million</option>
-            <option>Up to 10 Million</option><option>Up to 25 Million</option><option>Up to 50 Million</option><option>50 Million +</option>
+          <select name="max">
+            <option value="">Any Price</option><option value="1000000">Up to 1 Million</option><option value="5000000">Up to 5 Million</option>
+            <option value="10000000">Up to 10 Million</option><option value="25000000">Up to 25 Million</option><option value="50000000">Up to 50 Million</option>
           </select>
         </label>
-        <button class="btn btn-gold btn-search" type="submit">
-          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> Search
-        </button>
+        <button class="btn btn-gold btn-search" type="submit"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> Search</button>
       </form>
 
       <div class="popular">
         <span>Popular:</span>
-        <a href="#">Colombo</a><a href="#">Gampaha</a><a href="#">Kandy</a><a href="#">Galle</a><a href="#">Kurunegala</a>
-        <a href="#">Toyota</a><a href="#">Honda</a><a href="#">Suzuki</a>
+        <a href="listings.html?district=Colombo">Colombo</a><a href="listings.html?district=Gampaha">Gampaha</a><a href="listings.html?district=Kandy">Kandy</a><a href="listings.html?district=Galle">Galle</a><a href="listings.html?district=Kurunegala">Kurunegala</a>
+        <a href="listings.html?q=Toyota">Toyota</a><a href="listings.html?q=Honda">Honda</a><a href="listings.html?q=Suzuki">Suzuki</a>
       </div>
     </div>
 
     <div class="hero-stats">
-      <div><b>25</b><span>Districts covered</span></div>
+      <div><b data-count>25</b><span>Districts covered</span></div>
       <div><b>Free</b><span>Ads to get started</span></div>
-      <div><b>4</b><span>Simple ad packages</span></div>
+      <div><b data-count>4</b><span>Simple ad packages</span></div>
       <div><b>Direct</b><span>Seller contact</span></div>
     </div>
   </div>
@@ -146,53 +97,28 @@
 <!-- ============ TRUST BAR ============ -->
 <section class="trust-bar">
   <div class="container trust-grid">
-    <div class="trust-item">
-      <span class="trust-ico"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
-      <div><b>Verified sellers</b><span>Phone-verified accounts</span></div>
-    </div>
-    <div class="trust-item">
-      <span class="trust-ico"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
-      <div><b>Every ad reviewed</b><span>Checked before it goes live</span></div>
-    </div>
-    <div class="trust-item">
-      <span class="trust-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.3-1.3 2.2-3 2.2-1.4 0-2.6-.6-3-1.6M12 6.5V8M12 16v1.5"/></svg></span>
-      <div><b>No commission</b><span>Pay only for your ad package</span></div>
-    </div>
-    <div class="trust-item">
-      <span class="trust-ico"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span>
-      <div><b>Real local support</b><span>Call / WhatsApp <span class="nowrap">0777 922 772</span></span></div>
-    </div>
+    <div class="trust-item"><span class="trust-ico"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span><div><b>Verified sellers</b><span>Phone-verified accounts</span></div></div>
+    <div class="trust-item"><span class="trust-ico"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><div><b>Every ad reviewed</b><span>Checked before it goes live</span></div></div>
+    <div class="trust-item"><span class="trust-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.3-1.3 2.2-3 2.2-1.4 0-2.6-.6-3-1.6M12 6.5V8M12 16v1.5"/></svg></span><div><b>No commission</b><span>Pay only for your ad package</span></div></div>
+    <div class="trust-item"><span class="trust-ico"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><div><b>Real local support</b><span>Call / WhatsApp <span class="nowrap">0777 922 772</span></span></div></div>
   </div>
 </section>
 
 <!-- ============ CATEGORIES ============ -->
 <section class="section categories">
   <div class="container">
-    <div class="section-head center">
-      <div>
-        <p class="eyebrow">What are you looking for?</p>
-        <h2>Browse by Category</h2>
-      </div>
-    </div>
+    <div class="section-head center"><div><p class="eyebrow">What are you looking for?</p><h2>Browse by Category</h2></div></div>
     <div class="cat-panels">
       <div class="cat-panel">
-        <a href="#" class="cat-hero prop">
-          <div class="cat-hero-txt">
-            <span class="pill pill-gold">Property</span>
-            <h3>Properties</h3>
-            <p><b id="propTotal">0</b> live ads · Lands, homes &amp; more</p>
-          </div>
+        <a href="listings.html?type=property" class="cat-hero prop">
+          <div class="cat-hero-txt"><span class="pill pill-gold">Property</span><h3>Properties</h3><p><b id="propTotal" data-count>0</b> live ads · Lands, homes &amp; more</p></div>
           <span class="cat-hero-btn">Explore →</span>
         </a>
         <div class="cat-list" id="propCats"></div>
       </div>
       <div class="cat-panel">
-        <a href="#" class="cat-hero veh">
-          <div class="cat-hero-txt">
-            <span class="pill pill-gold">Vehicles</span>
-            <h3>Vehicles</h3>
-            <p><b id="vehTotal">0</b> live ads · Cars, bikes &amp; more</p>
-          </div>
+        <a href="listings.html?type=vehicle" class="cat-hero veh">
+          <div class="cat-hero-txt"><span class="pill pill-gold">Vehicles</span><h3>Vehicles</h3><p><b id="vehTotal" data-count>0</b> live ads · Cars, bikes &amp; more</p></div>
           <span class="cat-hero-btn">Explore →</span>
         </a>
         <div class="cat-list" id="vehCats"></div>
@@ -205,38 +131,25 @@
 <section class="section" id="featured">
   <div class="container">
     <div class="section-head">
-      <div>
-        <p class="eyebrow">Featured listings</p>
-        <h2>Featured Properties &amp; Vehicles</h2>
-      </div>
+      <div><p class="eyebrow">Featured listings</p><h2>Featured Properties &amp; Vehicles</h2></div>
       <div class="filter-chips" data-target="featuredGrid">
         <button class="active" data-f="all">All</button>
-        <button data-f="land">Land</button>
-        <button data-f="house">House</button>
-        <button data-f="apartment">Apartment</button>
-        <button data-f="commercial">Commercial</button>
-        <button data-f="car">Cars</button>
-        <button data-f="suv">SUV</button>
-        <button data-f="bike">Bikes</button>
+        <button data-f="land">Land</button><button data-f="house">House</button><button data-f="apartment">Apartment</button>
+        <button data-f="commercial">Commercial</button><button data-f="car">Cars</button><button data-f="suv">SUV</button><button data-f="bike">Bikes</button>
       </div>
     </div>
     <div class="listing-grid carousel" id="featuredGrid"></div>
     <div class="section-foot">
-      <span class="muted">Showing featured ads from Basic, Standard &amp; Premium sellers · Prices in LKR</span>
-      <a href="#" class="btn btn-dark">View all listings</a>
+      <span class="muted">Featured ads from Basic, Standard &amp; Premium sellers · Prices in LKR</span>
+      <a href="listings.html" class="btn btn-dark">View all listings</a>
     </div>
   </div>
 </section>
 
-<!-- ============ HOW IT WORKS ============ -->
-<section class="section how" id="how">
+<!-- ============ HOW IT WORKS (short) ============ -->
+<section class="section how alt">
   <div class="container">
-    <div class="section-head center">
-      <div>
-        <p class="eyebrow">Simple &amp; transparent</p>
-        <h2>How Trilink Works</h2>
-      </div>
-    </div>
+    <div class="section-head center"><div><p class="eyebrow">Simple &amp; transparent</p><h2>How Trilink Works</h2></div></div>
     <div class="seg" role="tablist" id="howSeg">
       <button class="active" data-how="sell">I want to sell</button>
       <button data-how="buy">I want to buy</button>
@@ -249,87 +162,56 @@
     </div>
     <div class="steps" data-how="buy" hidden>
       <div class="step"><span class="step-n">1</span><h4>Search or use the map</h4><p>Filter by district, category and price, or browse ads on the map.</p></div>
-      <div class="step"><span class="step-n">2</span><h4>Save &amp; get alerts</h4><p>Add ads to your wishlist and get notified when a price drops.</p></div>
+      <div class="step"><span class="step-n">2</span><h4>Save &amp; get alerts</h4><p>Add ads to your saved list and get notified when a price drops.</p></div>
       <div class="step"><span class="step-n">3</span><h4>Contact the seller</h4><p>Call or WhatsApp the seller directly. No middleman, no extra fees.</p></div>
       <div class="step"><span class="step-n">4</span><h4>Inspect, then pay</h4><p>Always view the property or vehicle and check documents before paying.</p></div>
     </div>
+    <div class="section-foot"><a href="how-it-works.html" class="btn btn-outline">Learn more &amp; safety tips</a></div>
   </div>
 </section>
 
-<!-- ============ DISTRICTS ============ -->
-<section class="section alt" id="districts">
+<!-- ============ POPULAR DISTRICTS ============ -->
+<section class="section">
   <div class="container">
     <div class="section-head">
-      <div>
-        <p class="eyebrow">All 25 districts</p>
-        <h2>Browse by District</h2>
-      </div>
-      <p class="muted head-note">Pick a province, then a district, to see properties and vehicles for sale near you.</p>
+      <div><p class="eyebrow">All 25 districts</p><h2>Popular Districts</h2></div>
+      <a href="districts.html" class="link">Browse all districts →</a>
     </div>
-
-    <div class="province-bar" id="provinceBar"></div>
-    <div class="district-grid collapsed" id="districtGrid"></div>
-    <button class="btn btn-outline more-districts" id="moreDistricts">Show all 25 districts</button>
-
-    <div class="district-panel" id="districtPanel">
-      <div class="dp-head">
-        <div>
-          <span class="pill pill-gold" id="dpProvince">Western Province</span>
-          <h3 id="dpName">Colombo District</h3>
-          <p id="dpDesc">Properties and vehicles listed in Colombo</p>
-        </div>
-        <div class="dp-actions">
-          <a href="#" class="btn btn-outline-light btn-sm" id="dpProp">Properties in Colombo</a>
-          <a href="#" class="btn btn-gold btn-sm" id="dpVeh">Vehicles in Colombo</a>
-        </div>
-      </div>
-      <div class="dp-body">
-        <p class="dp-label">Popular towns</p>
-        <div class="town-grid" id="townGrid"></div>
-      </div>
-    </div>
+    <div class="district-grid" id="popularDistricts"></div>
   </div>
 </section>
 
 <!-- ============ LATEST ============ -->
-<section class="section">
+<section class="section alt">
   <div class="container">
     <div class="section-head">
-      <div>
-        <p class="eyebrow">Recent activity</p>
-        <h2>Latest Ads</h2>
-      </div>
+      <div><p class="eyebrow">Recent activity</p><h2>Latest Ads</h2></div>
       <div class="filter-chips" data-target="latestGrid">
-        <button class="active" data-f="all">All</button>
-        <button data-f="property">Property</button>
-        <button data-f="vehicle">Vehicles</button>
-        <button data-f="rent">Rentals</button>
+        <button class="active" data-f="all">All</button><button data-f="property">Property</button><button data-f="vehicle">Vehicles</button><button data-f="rent">Rentals</button>
       </div>
     </div>
     <div class="listing-grid list-m" id="latestGrid"></div>
+    <div class="section-foot"><a href="listings.html?sort=new" class="btn btn-dark">See all new ads</a></div>
   </div>
 </section>
 
-<!-- ============ MAP + BUYER TOOLS ============ -->
-<section class="section dark-band" id="map">
+<!-- ============ MAP TEASER ============ -->
+<section class="section dark-band">
   <div class="container map-wrap">
     <div class="map-copy">
       <p class="eyebrow gold">Buyer tools</p>
       <h2>Find Deals on the Interactive Map</h2>
-      <p>See every property and vehicle ad on a map of Sri Lanka. Zoom into a town, save ads to your wishlist, and get an alert when a price drops.</p>
+      <p>See every property and vehicle ad on a map of Sri Lanka. Save ads to your list, and get an alert when a price drops.</p>
       <ul class="tool-list">
         <li><i>📍</i><div><b>Interactive property &amp; vehicle map</b><span>Available on every package, including Free</span></div></li>
         <li><i>❤</i><div><b>Buyer wishlist</b><span>Save ads and come back to them later</span></div></li>
         <li><i>📉</i><div><b>Price drop alerts</b><span>Get notified when a saved ad gets cheaper</span></div></li>
-        <li><i>🔔</i><div><b>Smart buyer alerts</b><span>New ads matching your search, sent to you first</span></div></li>
         <li><i>🤝</i><div><b>Offers &amp; negotiation</b><span>Send an offer straight to Premium sellers</span></div></li>
       </ul>
-      <a href="#" class="btn btn-gold">Open map search</a>
+      <a href="map.html" class="btn btn-gold">Open map search</a>
     </div>
-    <div class="map-visual" aria-hidden="true">
-      <svg viewBox="0 0 300 420" class="sl-map">
-        <path d="M128 18c14-6 30 2 38 16 10 18 22 30 34 52 14 26 34 52 46 86 12 34 20 66 14 100-6 34-24 62-50 82-24 18-54 30-84 28-26-2-46-18-58-40-14-24-22-52-30-80-8-30-10-62-6-94 4-28 12-56 26-82 14-26 34-54 70-68z" />
-      </svg>
+    <a href="map.html" class="map-visual teaser" aria-label="Open map search">
+      <svg viewBox="0 0 300 420" class="sl-map"><path d="M128 18c14-6 30 2 38 16 10 18 22 30 34 52 14 26 34 52 46 86 12 34 20 66 14 100-6 34-24 62-50 82-24 18-54 30-84 28-26-2-46-18-58-40-14-24-22-52-30-80-8-30-10-62-6-94 4-28 12-56 26-82 14-26 34-54 70-68z" /></svg>
       <div class="pin p1"><span>Rs. 18.5M</span></div>
       <div class="pin p2 car"><span>Rs. 7.9M</span></div>
       <div class="pin p3"><span>Rs. 45M</span></div>
@@ -337,7 +219,7 @@
       <div class="pin p5"><span>Rs. 12M</span></div>
       <div class="pin p6"><span>Rs. 95K/mo</span></div>
       <div class="map-legend"><span><i class="dot prop"></i>Property</span><span><i class="dot veh"></i>Vehicle</span></div>
-    </div>
+    </a>
   </div>
 </section>
 
@@ -351,85 +233,24 @@
         <p class="muted">Start with a free ad, or pick a paid package to stay up longer, add more photos and reach more buyers.</p>
       </div>
       <div class="head-btns">
-        <a href="#compare" class="btn btn-outline btn-sm">Compare all plans</a>
-        <a href="#" class="btn btn-dark btn-sm">Post free ad</a>
+        <a href="packages.html#compare" class="btn btn-outline btn-sm">Compare all plans</a>
+        <a href="post-ad.html" class="btn btn-dark btn-sm">Post free ad</a>
       </div>
     </div>
-
     <p class="swipe-hint">Swipe to see all packages →</p>
     <div class="pricing-grid" id="pricingGrid"></div>
-
-    <!-- comparison table -->
-    <div class="compare" id="compare">
-      <h3>Compare Packages</h3>
-      <div class="table-wrap">
-        <table id="compareTable"></table>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ WHY US ============ -->
-<section class="section alt">
-  <div class="container">
-    <div class="section-head center">
-      <div>
-        <p class="eyebrow">Why Trilink Holdings</p>
-        <h2>Your Link to Better Deals</h2>
-      </div>
-    </div>
-    <div class="why-grid">
-      <div class="why"><i>💰</i><h4>Affordable packages</h4><p>Start free. Paid plans run from Rs. 1,000 for a 30-day listing.</p></div>
-      <div class="why"><i>🏘</i><h4>Property &amp; vehicles</h4><p>Separate categories for properties and vehicles, so buyers find what they want quickly.</p></div>
-      <div class="why"><i>📣</i><h4>More exposure</h4><p>Featured spots, social media sharing and posts on our Facebook page.</p></div>
-      <div class="why"><i>🎨</i><h4>Professional ads</h4><p>On Premium, our team creates your advertisement for you.</p></div>
-      <div class="why"><i>📨</i><h4>Inquiry management</h4><p>See every buyer inquiry in one place and reply quickly.</p></div>
-      <div class="why"><i>📞</i><h4>Direct contact</h4><p>Buyers call or WhatsApp sellers directly. We charge no commission.</p></div>
-    </div>
   </div>
 </section>
 
 <!-- ============ REVIEWS ============ -->
 <!-- NOTE: sample reviews for layout only. Replace with real customer reviews before launch. -->
-<section class="section reviews">
+<section class="section reviews alt">
   <div class="container">
     <div class="section-head">
-      <div>
-        <p class="eyebrow">Customer stories</p>
-        <h2>What Sellers &amp; Buyers Say</h2>
-      </div>
-      <div class="rating-summary">
-        <b>4.8</b>
-        <div><span class="stars">★★★★★</span><small>Average rating from our customers</small></div>
-      </div>
+      <div><p class="eyebrow">Customer stories</p><h2>What Sellers &amp; Buyers Say</h2></div>
+      <div class="rating-summary"><b>4.8</b><div><span class="stars">★★★★★</span><small>Average rating from our customers</small></div></div>
     </div>
     <div class="review-grid" id="reviewGrid"></div>
-  </div>
-</section>
-
-<!-- ============ SAFETY ============ -->
-<section class="section alt" id="safety">
-  <div class="container safety-wrap">
-    <div class="safety-copy">
-      <p class="eyebrow">Buy &amp; sell safely</p>
-      <h2>Your Safety Comes First</h2>
-      <p class="muted">Most deals go smoothly. Follow these simple tips to protect your money every time.</p>
-      <div class="support-card">
-        <span class="trust-ico"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M12 8v5M12 16h.01"/></svg></span>
-        <div>
-          <b>See something suspicious?</b>
-          <span>Report the ad or call our team. We act on every report.</span>
-        </div>
-        <a href="https://wa.me/94777922772" target="_blank" rel="noopener" class="btn btn-dark btn-sm">Report</a>
-      </div>
-    </div>
-    <ol class="tips">
-      <li><b>Never pay in advance</b><span>Don't send money before you have seen the property or vehicle in person.</span></li>
-      <li><b>Check the documents</b><span>For land and houses, check the deed and survey plan. For vehicles, check the CR book, revenue licence and insurance.</span></li>
-      <li><b>Meet in a safe place</b><span>Meet in daylight in a public place, and bring someone with you.</span></li>
-      <li><b>Use a lawyer for property</b><span>Have a lawyer do a title search before you buy land or a house.</span></li>
-      <li><b>Get the vehicle inspected</b><span>Ask a trusted mechanic to check the vehicle, and verify the chassis and engine numbers.</span></li>
-    </ol>
   </div>
 </section>
 
@@ -437,92 +258,17 @@
 <section class="section" id="faq">
   <div class="container">
     <div class="section-head">
-      <div>
-        <p class="eyebrow">Buyer &amp; seller guide</p>
-        <h2>Frequently Asked Questions</h2>
-      </div>
+      <div><p class="eyebrow">Buyer &amp; seller guide</p><h2>Frequently Asked Questions</h2></div>
+      <a href="contact.html#help" class="link">More help →</a>
     </div>
     <div class="faq-grid" id="faqGrid"></div>
   </div>
 </section>
 
-<!-- ============ CTA ============ -->
-<section class="cta-band">
-  <div class="container cta-inner">
-    <div>
-      <h2>Have a property or vehicle to sell?</h2>
-      <p>Post your first ad free today, or call us to choose the right package.</p>
-    </div>
-    <div class="cta-actions">
-      <a href="#packages" class="btn btn-dark">Post free ad</a>
-      <a href="https://wa.me/94777922772" class="btn btn-wa" target="_blank" rel="noopener">WhatsApp 0777 922 772</a>
-    </div>
-  </div>
-</section>
+</main>
 
-<!-- ============ FOOTER ============ -->
-<footer class="site-footer">
-  <div class="container footer-grid">
-    <div class="f-brand">
-      <a href="#" class="brand">
-        <img src="assets/logo.png" alt="Trilink Holdings logo">
-        <span class="brand-text"><b>TRILINK</b><small>HOLDINGS</small></span>
-      </a>
-      <p>Sri Lanka's online classified marketplace for properties and vehicles, connecting buyers and sellers on one simple platform.</p>
-      <p class="f-contact">📞 Call / WhatsApp: <a href="tel:0777922772">0777 922 772</a></p>
-      <p class="f-hours">Support hours: Mon – Sat, 8.30 am – 6.00 pm</p>
-      <div class="f-social">
-        <a href="#" aria-label="Facebook"><svg viewBox="0 0 24 24"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H8v4h2v7h4v-7h3l1-4h-4V8z"/></svg></a>
-        <a href="https://wa.me/94777922772" aria-label="WhatsApp" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 19z"/></svg></a>
-        <a href="tel:0777922772" aria-label="Call"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></a>
-      </div>
-    </div>
-    <div>
-      <h5>Property</h5>
-      <a href="#">Lands for Sale</a><a href="#">Houses for Sale</a><a href="#">Apartments &amp; Condos</a><a href="#">Commercial Property</a><a href="#">Rentals</a>
-    </div>
-    <div>
-      <h5>Vehicles</h5>
-      <a href="#">Cars</a><a href="#">SUVs &amp; Crossovers</a><a href="#">Vans</a><a href="#">Motorcycles</a><a href="#">Three-wheelers</a><a href="#">Commercial Vehicles</a>
-    </div>
-    <div>
-      <h5>Quick Links</h5>
-      <a href="#packages">Advertising Packages</a><a href="#how">How It Works</a><a href="#safety">Safety Tips</a><a href="#faq">Help &amp; FAQ</a><a href="#">Report an Ad</a><a href="#" class="gold">Post Your Ad Free</a>
-    </div>
-  </div>
-  <div class="container footer-trust">
-    <span>🛡 Verified sellers</span><span>✔ Ads reviewed before publishing</span><span>💳 No commission on sales</span><span>🇱🇰 Sri Lankan owned &amp; operated</span>
-  </div>
-  <div class="container footer-bottom">
-    <span>© <span id="yr"></span> Trilink Holdings. All rights reserved.</span>
-    <span class="f-legal"><a href="#">Terms of Use</a><a href="#">Privacy Policy</a><a href="#">Posting Rules</a></span>
-  </div>
-</footer>
-
-<a href="https://wa.me/94777922772" class="wa-float" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
-  <svg viewBox="0 0 32 32"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.6L3 29l7-2.1c1.8 1 3.9 1.5 6 1.5 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.2-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.3 9.8 10.1 5 16 5s10.7 4.8 10.7 10.6S21.9 26.1 16 26.1zm5.9-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.1-.3-.2-.6-.4z"/></svg>
-</a>
-
-<!-- ============ MOBILE APP TAB BAR ============ -->
-<nav class="tabbar" aria-label="App navigation">
-  <a href="#" class="tab active" data-sec="top">
-    <svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>Home</span>
-  </a>
-  <a href="#hero-search" class="tab" data-sec="hero-search">
-    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span>
-  </a>
-  <a href="#packages" class="tab tab-post" data-sec="packages">
-    <i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i><span>Post Ad</span>
-  </a>
-  <a href="#featured" class="tab" data-sec="featured">
-    <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 4.2 2.3h2C13.8 6.1 15.2 5 17.2 5c3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg><span>Saved</span>
-    <b class="tab-badge" id="tabWish" hidden>0</b>
-  </a>
-  <button class="tab" id="tabMenu">
-    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Account</span>
-  </button>
-</nav>
-
-<script src="js/main.js"></script>
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/pages/home.js"></script>
 </body>
 </html>

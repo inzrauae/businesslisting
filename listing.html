@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ad Details | Trilink Holdings</title>
+  <meta name="description" content="View ad details, photos and contact the seller directly on Trilink Holdings.">
+  <meta name="theme-color" content="#0B0B0C">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body data-page="listing" data-cta="off" class="has-actionbar">
+<main id="main">
+  <div class="container detail-wrap" id="detail"></div>
+
+  <section class="section alt" id="similarSection" hidden>
+    <div class="container">
+      <div class="section-head">
+        <div><p class="eyebrow">You may also like</p><h2>Similar Ads</h2></div>
+        <a href="listings.html" class="link" id="similarMore">See more →</a>
+      </div>
+      <div class="listing-grid carousel" id="similar"></div>
+    </div>
+  </section>
+</main>
+
+<!-- make an offer -->
+<dialog class="modal" id="offerModal" aria-labelledby="offerTitle">
+  <form method="dialog" class="modal-card" id="offerForm">
+    <button type="submit" value="cancel" class="icon-close modal-x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h3 id="offerTitle">Make an offer</h3>
+    <p class="muted" id="offerFor"></p>
+    <label class="f-block"><span class="f-label">Your offer (LKR)</span><input class="input" type="number" name="amount" min="1" required inputmode="numeric" placeholder="e.g. 6,500,000"></label>
+    <label class="f-block"><span class="f-label">Your name</span><input class="input" name="name" required autocomplete="name"></label>
+    <label class="f-block"><span class="f-label">Message (optional)</span><textarea class="input" name="msg" rows="3" placeholder="When can I inspect it?"></textarea></label>
+    <button type="submit" value="send" class="btn btn-gold btn-block">Send offer on WhatsApp</button>
+    <p class="fine">Your offer is sent to the seller through Trilink. Never pay before you have inspected the item.</p>
+  </form>
+</dialog>
+
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/pages/listing.js"></script>
+</body>
+</html>

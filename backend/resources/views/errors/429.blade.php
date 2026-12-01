@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('code', '429')
+@section('title', 'Too many tries')
+@section('heading', 'Too many tries, please wait')
+@section('message', 'You did that too many times in a short time. Please wait a minute and try again.')

@@ -1,0 +1,180 @@
+/* Post an ad — 5-step form.
+   There is no backend yet: on submit we build a summary and let the seller send it to
+   Trilink on WhatsApp. Replace submitAd() with an API call when the backend is ready. */
+
+const f = $('#postForm');
+const TOTAL = 5;
+let step = 1;
+let photos = []; // { file, url }
+
+$('#helpWa').href = WA('Hi Trilink, I need help posting an ad.');
+DISTRICTS.forEach(d => $('#pDistrict').insertAdjacentHTML('beforeend', `<option value="${d}">${d}</option>`));
+
+/* ---------- step 1: category tiles ---------- */
+function renderTiles() {
+  const g = f.group.value;
+  // "Rentals" is chosen with the For sale / For rent switch, not as a category
+  const cats = CATEGORIES[g].filter(c => c.key !== 'rent');
+  $('#catTiles').innerHTML = cats.map(c => `
+    <label class="tile"><input type="radio" name="cat" value="${c.key}"><span>${icon(c.key)}<b>${c.name}</b></span></label>`).join('');
+  $('#dealRadios').hidden = g !== 'property';
+  if (g !== 'property') f.deal.value = 'sale';
+  renderExtra();
+}
+$('#groupRadios').addEventListener('change', renderTiles);
+$('#catTiles').addEventListener('change', () => { $('[data-for="cat"]').classList.remove('show'); renderExtra(); });
+
+/* ---------- step 2: fields depend on the category ---------- */
+const field = (name, label, attrs = '') => `<label class="f-block"><span class="f-label">${label}</span><input class="input" name="${name}" ${attrs}></label>`;
+const select = (name, label, opts) => `<label class="f-block"><span class="f-label">${label}</span><select class="input" name="${name}"><option value="">Select</option>${opts.map(o => `<option>${o}</option>`).join('')}</select></label>`;
+function renderExtra() {
+  const cat = f.cat?.value || '';
+  const g = f.group.value;
+  let html = '';
+  if (g === 'vehicle') {
+    html = field('make', 'Make', 'placeholder="e.g. Toyota"') + field('model', 'Model', 'placeholder="e.g. Aqua"') +
+      field('year', 'Year', 'type="number" min="1950" max="2027" inputmode="numeric" placeholder="e.g. 2018"') +
+      field('mileage', 'Mileage (km)', 'type="number" min="0" inputmode="numeric"') +
+      select('fuel', 'Fuel', ['Petrol', 'Diesel', 'Hybrid', 'Electric']) +
+      select('gear', 'Transmission', ['Automatic', 'Manual']);
+  } else if (cat === 'land') {
+    html = field('size', 'Land size', 'placeholder="e.g. 20 perches"') + select('landType', 'Land type', ['Residential', 'Agricultural', 'Commercial', 'Tea / Rubber / Coconut']);
+  } else {
+    html = field('beds', 'Bedrooms', 'type="number" min="0" inputmode="numeric"') + field('baths', 'Bathrooms', 'type="number" min="0" inputmode="numeric"') +
+      field('size', cat === 'commercial' ? 'Floor area' : 'Land / floor size', 'placeholder="e.g. 10 perches or 1,800 sqft"');
+  }
+  $('#extraFields').innerHTML = html;
+}
+
+f.title.addEventListener('input', () => { $('#titleCount').textContent = f.title.value.length; });
+
+/* ---------- step 3: package ---------- */
+const startPlan = PLANS.find(p => p.key === qs.get('plan'))?.key || 'free';
+$('#pkgGrid').innerHTML = PLANS.map(p => `
+  <label class="pkg${p.key === 'standard' ? ' popular' : ''}">
+    <input type="radio" name="plan" value="${p.key}"${p.key === startPlan ? ' checked' : ''}>
+    <span class="pkg-body">
+      ${p.ribbon ? `<em>${p.ribbon}</em>` : ''}
+      <b>${p.name}</b>
+      <strong>${p.price}</strong>
+      <small>${p.days} days · ${p.photos} photo${p.photos > 1 ? 's' : ''}</small>
+      <ul>${p.seller.slice(2, 5).map(x => `<li>${x}</li>`).join('')}${p.key === 'free' ? '<li>Contact options</li>' : ''}</ul>
+    </span>
+  </label>`).join('');
+const plan = () => PLANS.find(p => p.key === f.plan.value);
+function syncPlan() {
+  const p = plan();
+  $('#pkgName').textContent = p.name;
+  $('#photoLimit').textContent = p.photos;
+  $('#photoPlural').textContent = p.photos > 1 ? 's' : '';
+  if (photos.length > p.photos) {
+    photos.splice(p.photos).forEach(x => URL.revokeObjectURL(x.url));
+    renderPreviews();
+    toast(`Kept the first ${p.photos} photo${p.photos > 1 ? 's' : ''} for the ${p.name} package`);
+  }
+}
+$('#pkgGrid').addEventListener('change', syncPlan);
+
+/* ---------- step 4: photos ---------- */
+function addFiles(files) {
+  const limit = plan().photos;
+  const imgs = [...files].filter(x => x.type.startsWith('image/'));
+  const room = limit - photos.length;
+  if (room <= 0) { toast(`Your package allows ${limit} photo${limit > 1 ? 's' : ''}. Choose a bigger package for more.`); return; }
+  imgs.slice(0, room).forEach(file => photos.push({ file, url: URL.createObjectURL(file) }));
+  if (imgs.length > room) toast(`Only ${room} more photo${room > 1 ? 's' : ''} allowed on this package`);
+  renderPreviews();
+}
+function renderPreviews() {
+  $('#previews').innerHTML = photos.map((p, i) => `
+    <div class="pv"><img src="${p.url}" alt="Photo ${i + 1}">${i === 0 ? '<span class="pv-cover">Cover</span>' : ''}
+    <button type="button" data-i="${i}" aria-label="Remove photo ${i + 1}">${icon('x')}</button></div>`).join('');
+}
+$('#photoInput').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+$('#previews').addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]'); if (!b) return;
+  const [x] = photos.splice(+b.dataset.i, 1);
+  URL.revokeObjectURL(x.url);
+  renderPreviews();
+});
+const dz = $('#dropzone');
+['dragenter', 'dragover'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.remove('over'); }));
+dz.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+
+/* ---------- step 5: summary ---------- */
+function summary() {
+  const p = plan();
+  const cat = CAT_NAME[f.cat.value] || '';
+  const extras = $$('#extraFields .input').filter(x => x.value).map(x => `${x.closest('label').querySelector('.f-label').textContent}: ${x.value}`);
+  return {
+    p, cat,
+    lines: [
+      `Category: ${cat}${f.group.value === 'property' ? (f.deal.value === 'rent' ? ' (for rent)' : ' (for sale)') : ''}`,
+      `Title: ${f.title.value}`,
+      `Price: ${formatPrice(f.price.value)}${f.negotiable.checked ? ' (negotiable)' : ''}`,
+      `Location: ${f.town.value}, ${f.district.value}`,
+      ...extras,
+      `Package: ${p.name} (${p.price})`,
+      `Photos: ${photos.length}`,
+      `Name: ${f.name.value}`,
+      `Mobile: ${f.phone.value}${f.whatsapp.checked ? ' (WhatsApp OK)' : ''}`,
+      `Description: ${f.desc.value}`,
+    ],
+  };
+}
+function renderReview() {
+  const p = plan();
+  $('#reviewBox').innerHTML = `
+    <div class="rv-head">${photos[0] ? `<img src="${photos[0].url}" alt="">` : `<span class="rv-ph">${icon(f.cat.value || 'grid')}</span>`}
+      <div><small>${CAT_NAME[f.cat.value] || ''} · ${esc(f.town.value)}, ${esc(f.district.value)}</small><b>${esc(f.title.value)}</b><span class="price">${formatPrice(f.price.value || 0)}</span></div></div>
+    <div class="rv-row"><span>Package</span><b>${p.name} · ${p.price}</b></div>
+    <div class="rv-row"><span>Listing period</span><b>${p.days} days</b></div>
+    <div class="rv-row"><span>Photos</span><b>${photos.length} of ${p.photos}</b></div>`;
+}
+
+/* ---------- navigation + validation ---------- */
+function validStep(n) {
+  const fs = $(`.wstep[data-step="${n}"]`);
+  if (n === 1 && !f.cat?.value) { $('[data-for="cat"]').classList.add('show'); return false; }
+  if (n === 5 && !f.agree.checked) { $('[data-for="agree"]').classList.add('show'); }
+  const bad = $$('input, select, textarea', fs).find(x => !x.checkValidity());
+  if (bad) { bad.reportValidity(); bad.focus(); return false; }
+  return true;
+}
+function go(n) {
+  step = n;
+  $$('.wstep').forEach(s => s.classList.toggle('active', +s.dataset.step === n));
+  $$('#stepper li').forEach((li, i) => { li.classList.toggle('active', i + 1 === n); li.classList.toggle('done', i + 1 < n); });
+  $('#stepMobile').textContent = `Step ${n} of ${TOTAL}`;
+  $('#backBtn').hidden = n === 1;
+  $('#nextBtn').textContent = n === TOTAL ? 'Submit ad' : 'Continue →';
+  if (n === 4) syncPlan();
+  if (n === 5) renderReview();
+  $('#wizard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('#nextBtn').addEventListener('click', () => {
+  if (!validStep(step)) return;
+  if (step < TOTAL) go(step + 1); else submitAd();
+});
+$('#backBtn').addEventListener('click', () => go(step - 1));
+f.agree.addEventListener('change', () => $('[data-for="agree"]').classList.toggle('show', !f.agree.checked));
+f.addEventListener('submit', e => e.preventDefault());
+
+function submitAd() {
+  const { p, lines } = summary();
+  const ref = 'TRL-' + Date.now().toString(36).slice(-6).toUpperCase();
+  $('#refNo').textContent = ref;
+  $('#successText').textContent = p.amount
+    ? `Our team will call ${f.phone.value} to confirm your ${p.name} package and payment. Your ad goes live after review.`
+    : `Our team will review your ad and verify ${f.phone.value}. Free ads usually go live within one working day.`;
+  $('#sendWa').href = WA(`New ad for Trilink (${ref})\n${lines.join('\n')}\n\nI will send the photos in this chat.`);
+  f.hidden = true;
+  $('#stepper').hidden = true;
+  $('#stepMobile').hidden = true;
+  $('#success').hidden = false;
+  $('#wizard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+renderTiles();
+syncPlan();

@@ -1,0 +1,254 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Category;
+use App\Models\District;
+use App\Models\Inquiry;
+use App\Models\Listing;
+use App\Models\Payment;
+use App\Models\Plan;
+use App\Models\Setting;
+use App\Models\User;
+use App\Services\ImageService;
+use App\Services\Notifier;
+use App\Support\Phone;
+use App\Support\SiteData;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class ListingController extends Controller
+{
+    /** GET /api/listings — search with filters, sorting and pages. */
+    public function index(Request $request): JsonResponse
+    {
+        $f = $request->validate([
+            'type' => 'nullable|in:property,vehicle,rent',
+            'cat' => 'nullable|string|max:40',
+            'district' => 'nullable|string|max:60',
+            'q' => 'nullable|string|max:100',
+            'min' => 'nullable|integer|min:0',
+            'max' => 'nullable|integer|min:0',
+            'verified' => 'nullable|boolean',
+            'featured' => 'nullable|boolean',
+            'sort' => 'nullable|in:rel,new,low,high',
+            'page' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|min:1|max:48',
+        ]);
+        if (($f['cat'] ?? null) === 'rent') {
+            $f['type'] = 'rent';
+            unset($f['cat']);
+        }
+
+        $page = Listing::live()->with(Listing::cardRelations())
+            ->filter($f)->sorted($f['sort'] ?? 'rel')
+            ->paginate($f['per_page'] ?? 9);
+
+        return response()->json([
+            'data' => SiteData::cards($page->items()),
+            'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'pages' => $page->lastPage(), 'per_page' => $page->perPage()],
+        ]);
+    }
+
+    /** GET /api/listings/by-refs?refs=P1001,V1003 — saved ads for visitors who are not logged in. */
+    public function byRefs(Request $request): JsonResponse
+    {
+        $refs = array_slice(array_filter(explode(',', (string) $request->query('refs'))), 0, 100);
+        $ads = Listing::live()->with(Listing::cardRelations())->whereIn('ref', $refs)->get()
+            ->sortBy(fn ($l) => array_search($l->ref, $refs));
+
+        return response()->json(['data' => SiteData::cards($ads)]);
+    }
+
+    /** POST /api/listings — a seller submits a new ad (goes to admin review). */
+    public function store(Request $request, ImageService $images, Notifier $notifier): JsonResponse
+    {
+        $request->merge([
+            'phone' => Phone::normalize($request->input('phone')) ?? $request->input('phone'),
+            'email' => $request->filled('email') ? mb_strtolower(trim((string) $request->input('email'))) : null,
+        ]);
+        $plan = Plan::where('key', $request->input('plan'))->where('is_active', true)->first();
+        // in email mode we need an address for the login code, approval and buyer messages
+        $needEmail = Notifier::channel() === 'mail' && ! ($request->user()?->email);
+
+        $v = $request->validate([
+            'group' => 'required|in:property,vehicle',
+            'deal' => 'nullable|in:sale,rent',
+            'cat' => ['required', Rule::exists('categories', 'key')->where('group', $request->input('group'))->where('is_active', true)],
+            'title' => 'required|string|min:5|max:80',
+            'price' => 'required|integer|min:1|max:99999999999',
+            'negotiable' => 'nullable|boolean',
+            'district' => 'required|exists:districts,name',
+            'town' => 'required|string|max:60',
+            'desc' => 'required|string|min:30|max:1500',
+            'plan' => 'required|exists:plans,key',
+            'photos' => 'nullable|array|max:' . ($plan?->photo_limit ?? 1),
+            'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:8192',
+            'name' => 'required|string|max:80',
+            'phone' => ['required', 'regex:/^07\d{8}$/'],
+            'email' => [$needEmail ? 'required' : 'nullable', 'email:rfc', 'max:120'],
+            'whatsapp' => 'nullable|boolean',
+            'agree' => 'accepted',
+            'make' => 'nullable|string|max:40', 'model' => 'nullable|string|max:40',
+            'year' => 'nullable|integer|min:1950|max:' . (date('Y') + 1),
+            'mileage' => 'nullable|integer|min:0|max:2000000',
+            'fuel' => 'nullable|string|max:20', 'gear' => 'nullable|string|max:20',
+            'size' => 'nullable|string|max:40', 'landType' => 'nullable|string|max:40',
+            'beds' => 'nullable|integer|min:0|max:50', 'baths' => 'nullable|integer|min:0|max:50',
+        ], ['phone.regex' => 'Enter a Sri Lankan mobile number like 0771234567.', 'agree.accepted' => 'Please accept the posting rules.']);
+
+        $user = $this->sellerFor($request, $v);
+        $deal = $v['group'] === 'property' ? ($v['deal'] ?? 'sale') : 'sale';
+        [$specs, $details] = $this->specsAndDetails($v);
+
+        $listing = DB::transaction(function () use ($v, $user, $plan, $deal, $specs, $details) {
+            $listing = Listing::create([
+                'user_id' => $user->id,
+                'category_id' => Category::where('key', $v['cat'])->value('id'),
+                'district_id' => District::where('name', $v['district'])->value('id'),
+                'plan_id' => $plan->id,
+                'deal' => $deal, 'town' => $v['town'], 'title' => $v['title'], 'description' => $v['desc'],
+                'price' => $v['price'], 'negotiable' => (bool) ($v['negotiable'] ?? false),
+                'specs' => $specs, 'details' => $details,
+                'contact_name' => $v['name'], 'contact_phone' => $v['phone'], 'whatsapp' => (bool) ($v['whatsapp'] ?? true),
+                'status' => 'pending',
+            ]);
+            if (! $plan->isFree()) {
+                Payment::create(['listing_id' => $listing->id, 'user_id' => $user->id, 'plan_id' => $plan->id, 'amount' => $plan->price]);
+            }
+
+            return $listing;
+        });
+
+        foreach (array_values($request->file('photos', [])) as $i => $file) {
+            $listing->photos()->create($images->store($file) + ['sort' => $i]);
+        }
+
+        // optional: free ads from sellers who confirmed their email / phone with a login code go live straight away
+        if ($plan->isFree() && Setting::get('auto_approve_free') === '1' && ($user->email_verified_at || $user->phone_verified_at)) {
+            $listing->publish();
+        }
+
+        $listing->refresh();
+        $live = $listing->status === 'active';
+        $bank = $plan->isFree() ? null : Setting::get('bank_details');
+        $notifier->toUser($user, "We received your ad {$listing->ref}", $live ? 'Your ad is live' : 'Thanks, we received your ad',
+            array_values(array_filter([
+                "Ad ID: {$listing->ref} — {$listing->title}",
+                "Package: {$plan->name}" . ($plan->isFree() ? ' (free)' : ' — ' . $plan->priceLabel()),
+                $live ? null : 'Our team will review your ad and contact you. You will get an email when it goes live.',
+                $bank ? "Please pay {$plan->priceLabel()} using these details and use {$listing->ref} as the reference:" : null,
+                $bank,
+            ])), 'View my ads', route('my-ads'));
+
+        $notifier->toAdmins("New ad {$listing->ref} ({$plan->name}) waiting for review", [
+            "{$v['title']} — Rs. " . number_format($v['price']),
+            "From {$v['name']}, {$v['phone']}" . ($user->email ? ", {$user->email}" : ''),
+        ], route('admin.listings.show', $listing->ref));
+
+        return response()->json([
+            'ref' => $listing->ref,
+            'status' => $listing->status,
+            'email' => $user->email,
+            'plan' => $plan->name,
+            'amount' => $plan->price,
+            'bank_details' => $plan->isFree() ? null : Setting::get('bank_details'),
+            'url' => route('ad', $listing->ref),
+        ], 201);
+    }
+
+    /** POST /api/listings/{ref}/inquiries — a buyer sends a message or an offer to the seller. */
+    public function inquiry(Request $request, string $ref, Notifier $notifier): JsonResponse
+    {
+        $listing = Listing::live()->with(['plan', 'user'])->where('ref', $ref)->firstOrFail();
+        $request->merge(['phone' => Phone::normalize($request->input('phone')) ?? $request->input('phone')]);
+        $v = $request->validate([
+            'type' => 'required|in:inquiry,offer',
+            'name' => 'required|string|max:80',
+            'phone' => ['required', 'regex:/^07\d{8}$/'],
+            'message' => 'nullable|string|max:1000',
+            'amount' => 'required_if:type,offer|nullable|integer|min:1',
+        ], ['phone.regex' => 'Enter a Sri Lankan mobile number like 0771234567.']);
+
+        if ($v['type'] === 'offer' && ! $listing->plan->can_receive_offers) {
+            throw ValidationException::withMessages(['type' => 'This seller is not accepting offers online. Please call them.']);
+        }
+
+        Inquiry::create([
+            'listing_id' => $listing->id, 'user_id' => auth()->id(), 'type' => $v['type'],
+            'name' => $v['name'], 'phone' => $v['phone'], 'message' => $v['message'] ?? null,
+            'offer_amount' => $v['type'] === 'offer' ? $v['amount'] : null,
+        ]);
+
+        $what = $v['type'] === 'offer' ? 'an offer of Rs. ' . number_format($v['amount']) : 'a message';
+        $notifier->toUser($listing->user, $v['type'] === 'offer' ? "New offer on your ad {$listing->ref}" : "New message about your ad {$listing->ref}",
+            $v['type'] === 'offer' ? 'You have a new offer' : 'A buyer sent you a message',
+            array_values(array_filter([
+                "Ad: {$listing->ref} — {$listing->title}",
+                $v['type'] === 'offer' ? 'Offer: Rs. ' . number_format($v['amount']) . ' (asking Rs. ' . number_format($listing->price) . ')' : null,
+                ! empty($v['message']) ? "Message: \"{$v['message']}\"" : null,
+                "From: {$v['name']}, {$v['phone']}. Call or WhatsApp them to reply.",
+            ])), 'See all messages', route('my-ads'),
+            "Trilink: {$v['name']} ({$v['phone']}) sent {$what} for your ad {$listing->ref}.");
+
+        return response()->json(['ok' => true, 'message' => $v['type'] === 'offer' ? 'Your offer was sent to the seller.' : 'Your message was sent to the seller.']);
+    }
+
+    /** The logged-in user, or an account created from the phone number (verified later by our team). */
+    private function sellerFor(Request $request, array $v): User
+    {
+        $user = $request->user();
+        if (! $user || $user->isAdmin()) {
+            $user = Notifier::channel() === 'mail' && ! empty($v['email'])
+                ? User::firstOrCreate(['email' => $v['email']], ['name' => $v['name']])
+                : User::firstOrCreate(['phone' => $v['phone']], ['name' => $v['name'], 'email' => $v['email'] ?? null]);
+        }
+        // fill in contact details the account does not have yet (only if no one else uses them)
+        if (! $user->phone && ! User::where('phone', $v['phone'])->exists()) {
+            $user->phone = $v['phone'];
+        }
+        if (! $user->email && ! empty($v['email']) && ! User::where('email', $v['email'])->exists()) {
+            $user->email = $v['email'];
+        }
+        $user->isDirty() && $user->save();
+        if ($user->isBlocked()) {
+            throw ValidationException::withMessages(['phone' => 'This number cannot post ads. Please contact us.']);
+        }
+
+        return $user;
+    }
+
+    private function specsAndDetails(array $v): array
+    {
+        if ($v['group'] === 'vehicle') {
+            $details = array_filter([
+                'Make' => $v['make'] ?? null, 'Model' => $v['model'] ?? null, 'Year' => $v['year'] ?? null,
+                'Mileage' => isset($v['mileage']) ? number_format($v['mileage']) . ' km' : null,
+                'Fuel' => $v['fuel'] ?? null, 'Transmission' => $v['gear'] ?? null,
+            ]);
+            $specs = array_values(array_filter([
+                $v['year'] ?? null, isset($v['mileage']) ? number_format($v['mileage']) . ' km' : null,
+                isset($v['gear']) ? ($v['gear'] === 'Automatic' ? 'Auto' : $v['gear']) : null,
+            ]));
+        } elseif ($v['cat'] === 'land') {
+            $details = array_filter(['Land size' => $v['size'] ?? null, 'Land type' => $v['landType'] ?? null]);
+            $specs = array_values(array_filter([$v['size'] ?? null, $v['landType'] ?? null]));
+        } else {
+            $details = array_filter([
+                'Bedrooms' => $v['beds'] ?? null, 'Bathrooms' => $v['baths'] ?? null, 'Size' => $v['size'] ?? null,
+            ], fn ($x) => $x !== null && $x !== '');
+            $specs = array_values(array_filter([
+                isset($v['beds']) ? "{$v['beds']} Bed" : null, isset($v['baths']) ? "{$v['baths']} Bath" : null, $v['size'] ?? null,
+            ]));
+        }
+        if (! empty($v['negotiable'])) {
+            $details['Price'] = 'Negotiable';
+        }
+
+        return [array_map('strval', $specs), array_map('strval', $details)];
+    }
+}

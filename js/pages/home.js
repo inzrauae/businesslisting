@@ -1,0 +1,67 @@
+/* Home page */
+
+/* categories */
+function renderCatPanel(group, elId, totalId, label) {
+  const list = CATEGORIES[group];
+  const total = list.reduce((s, c) => s + c.n, 0);
+  $('#' + totalId).textContent = total;
+  const items = list.map(catItemHTML);
+  items.push(`<a href="listings.html?type=${group}" class="cat-item all"><span class="cat-ico">${icon('grid')}</span>
+    <span class="cat-txt"><b>View all ${label} →</b><small>${total} ads across Sri Lanka</small></span></a>`);
+  $('#' + elId).innerHTML = items.join('');
+}
+renderCatPanel('property', 'propCats', 'propTotal', 'property');
+renderCatPanel('vehicle', 'vehCats', 'vehTotal', 'vehicles');
+$$('.cat-n').forEach(el => el.setAttribute('data-count', ''));
+
+/* featured + latest */
+$('#featuredGrid').innerHTML = LISTINGS.filter(l => l.pkg).slice(0, 9).map(cardHTML).join('');
+$('#latestGrid').innerHTML = [...LISTINGS].sort((a, b) => a.days - b.days).slice(0, 6).map(cardHTML).join('');
+$$('.filter-chips').forEach(bindChipFilter);
+
+/* popular districts */
+$('#popularDistricts').innerHTML = ['Colombo', 'Gampaha', 'Kandy', 'Galle', 'Kurunegala', 'Kalutara', 'Matara', 'Nuwara Eliya', 'Ratnapura', 'Anuradhapura']
+  .map(d => `<a class="district" href="listings.html?district=${encodeURIComponent(d)}">
+    <small>${PROVINCE_OF[d]}</small><b>${d}</b>
+    <div class="d-foot"><span>${districtCount(d)} ads</span><em>View →</em></div></a>`).join('');
+
+/* packages, reviews, faq */
+$('#pricingGrid').innerHTML = PLANS.map(p => planHTML(p)).join('');
+$$('.plan-price b').forEach(el => el.setAttribute('data-count', ''));
+$('#reviewGrid').innerHTML = REVIEWS.map(reviewHTML).join('');
+$('#faqGrid').innerHTML = faqHTML(FAQS.slice(0, 6));
+
+/* how it works toggle */
+$('#howSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $$('#howSeg button').forEach(x => x.classList.toggle('active', x === b));
+  $$('.steps').forEach(s => { s.hidden = s.dataset.how !== b.dataset.how; });
+});
+
+/* hero search: tabs switch the category list */
+DISTRICTS.forEach(d => $('#districtSelect').insertAdjacentHTML('beforeend', `<option value="${d}">${d}</option>`));
+const catOptions = {
+  property: [['', 'All Categories'], ...CATEGORIES.property.filter(c => c.key !== 'rent').map(c => [c.key, c.name])],
+  vehicle: [['', 'All Vehicles'], ...CATEGORIES.vehicle.map(c => [c.key, c.name])],
+  rent: [['', 'All Rentals']],
+};
+function setMode(m) {
+  $('#typeInput').value = m;
+  $('#catSelect').innerHTML = catOptions[m].map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+  const small = window.matchMedia('(max-width:760px)').matches;
+  $('#kw').placeholder = m === 'vehicle'
+    ? (small ? 'Search Toyota, Honda, bikes…' : 'e.g. Toyota Aqua, Honda Vezel')
+    : (small ? (m === 'rent' ? 'Search rentals by town…' : 'Search land, houses, towns…') : 'e.g. Land in Kandy, House in Gampaha');
+}
+$$('.search-tabs button').forEach(b => b.addEventListener('click', () => {
+  $$('.search-tabs button').forEach(x => x.classList.toggle('active', x === b));
+  setMode(b.dataset.mode);
+}));
+setMode('property');
+window.matchMedia('(max-width:760px)').addEventListener('change', () => setMode($('.search-tabs button.active').dataset.mode));
+
+/* don't send empty fields in the search URL */
+$('.search-grid').addEventListener('submit', e => {
+  $$('input, select', e.target).forEach(f => { if (!f.value) f.disabled = true; });
+  setTimeout(() => $$('input, select', e.target).forEach(f => { f.disabled = false; }), 0);
+});

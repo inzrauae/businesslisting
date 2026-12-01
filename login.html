@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Log in or Register | Trilink Holdings</title>
+  <meta name="description" content="Log in to Trilink Holdings with your mobile number.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0B0B0C">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body data-page="login" data-cta="off">
+<main id="main" class="auth-main">
+  <div class="auth-wrap">
+    <div class="auth-side">
+      <img src="assets/logo.png" alt="Trilink Holdings" class="auth-logo">
+      <h2>Your Link to Better Deals</h2>
+      <ul class="tick-list light">
+        <li>Post and manage your ads</li>
+        <li>See every buyer inquiry in one place</li>
+        <li>Price drop &amp; smart buyer alerts</li>
+        <li>Your saved ads on any device</li>
+      </ul>
+    </div>
+
+    <div class="auth-card">
+      <div class="seg" id="authTabs">
+        <button class="active" data-mode="login">Log in</button>
+        <button data-mode="register">Register</button>
+      </div>
+
+      <!-- step 1: phone -->
+      <form id="phoneForm" class="auth-step" novalidate>
+        <h1 id="authTitle">Welcome back</h1>
+        <p class="muted" id="authSub">Log in with your mobile number. We'll send you a one-time code.</p>
+        <label class="f-block" id="nameField" hidden><span class="f-label">Your name</span><input class="input" name="name" autocomplete="name"></label>
+        <label class="f-block"><span class="f-label">Mobile number</span>
+          <div class="phone-input"><span>+94</span><input class="input" name="phone" type="tel" required pattern="0?7[0-9]{8}" inputmode="tel" autocomplete="tel" placeholder="77 123 4567"></div>
+        </label>
+        <button class="btn btn-gold btn-block" type="submit">Send code</button>
+        <p class="fine center">By continuing you agree to our <a href="legal.html#terms" class="link">Terms</a> and <a href="legal.html#privacy" class="link">Privacy Policy</a>.</p>
+      </form>
+
+      <!-- step 2: code -->
+      <form id="codeForm" class="auth-step" hidden novalidate>
+        <button type="button" class="back-link" id="changeNumber">← Change number</button>
+        <h1>Enter the code</h1>
+        <p class="muted">We sent a 6-digit code to <b id="sentTo"></b>.</p>
+        <div class="otp" id="otp">
+          <input inputmode="numeric" maxlength="1" aria-label="Digit 1"><input inputmode="numeric" maxlength="1" aria-label="Digit 2"><input inputmode="numeric" maxlength="1" aria-label="Digit 3">
+          <input inputmode="numeric" maxlength="1" aria-label="Digit 4"><input inputmode="numeric" maxlength="1" aria-label="Digit 5"><input inputmode="numeric" maxlength="1" aria-label="Digit 6">
+        </div>
+        <button class="btn btn-gold btn-block" type="submit">Verify &amp; continue</button>
+        <p class="fine center">Didn't get it? <button type="button" class="link" id="resend" disabled>Resend in <span id="timer">30</span>s</button></p>
+      </form>
+
+      <div class="auth-help">
+        <span>Trouble logging in?</span>
+        <a href="contact.html" class="link">Contact support</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script>
+  /* UI only: connect "Send code" and "Verify" to your SMS / auth backend. */
+  let mode = 'login';
+  const pf = $('#phoneForm'), cf = $('#codeForm');
+  $('#authTabs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    mode = b.dataset.mode;
+    $$('#authTabs button').forEach(x => x.classList.toggle('active', x === b));
+    $('#authTitle').textContent = mode === 'login' ? 'Welcome back' : 'Create your account';
+    $('#authSub').textContent = mode === 'login' ? "Log in with your mobile number. We'll send you a one-time code." : 'Register free with your mobile number. No password needed.';
+    $('#nameField').hidden = mode === 'login';
+    pf.name.required = mode === 'register';
+    pf.hidden = false; cf.hidden = true;
+  });
+  if (qs.get('mode') === 'register') $('#authTabs [data-mode="register"]').click();
+
+  let tick;
+  pf.addEventListener('submit', e => {
+    e.preventDefault();
+    const bad = $$('.input', pf).find(x => !x.closest('[hidden]') && !x.checkValidity());
+    if (bad) { bad.reportValidity(); return; }
+    $('#sentTo').textContent = '+94 ' + pf.phone.value.replace(/^0/, '');
+    pf.hidden = true; cf.hidden = false;
+    $('#otp input').focus();
+    let s = 30; $('#resend').disabled = true; $('#timer').textContent = s;
+    clearInterval(tick);
+    tick = setInterval(() => { s--; $('#timer').textContent = s; if (s <= 0) { clearInterval(tick); $('#resend').disabled = false; $('#resend').textContent = 'Resend code'; } }, 1000);
+  });
+  $('#changeNumber').addEventListener('click', () => { cf.hidden = true; pf.hidden = false; });
+
+  /* OTP boxes: auto-advance, backspace, paste */
+  const boxes = $$('#otp input');
+  boxes.forEach((b, i) => {
+    b.addEventListener('input', () => { b.value = b.value.replace(/\D/g, '').slice(-1); if (b.value && boxes[i + 1]) boxes[i + 1].focus(); });
+    b.addEventListener('keydown', e => { if (e.key === 'Backspace' && !b.value && boxes[i - 1]) boxes[i - 1].focus(); });
+    b.addEventListener('paste', e => {
+      const d = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+      if (!d) return; e.preventDefault();
+      d.split('').forEach((c, j) => { if (boxes[j]) boxes[j].value = c; });
+      boxes[Math.min(d.length, 5)].focus();
+    });
+  });
+  cf.addEventListener('submit', e => {
+    e.preventDefault();
+    if (boxes.some(b => !b.value)) { toast('Enter all 6 digits'); return; }
+    toast('Online accounts are coming soon. Call us to manage your ad.');
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,308 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\NoticeMail;
+use App\Models\Inquiry;
+use App\Models\Listing;
+use App\Models\Payment;
+use App\Models\User;
+use App\Services\SmsService;
+use Database\Seeders\CatalogSeeder;
+use Database\Seeders\DemoListingsSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
+use Tests\TestCase;
+
+class MarketplaceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /** SMS messages "sent" during a test. */
+    private array $sms = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed([CatalogSeeder::class, DemoListingsSeeder::class]);
+        Mail::fake();
+        config(['services.notify.channel' => 'mail', 'services.admin_alert_emails' => 'owner@trilink.lk']);
+        $this->app->instance(SmsService::class, new class($this->sms) extends SmsService {
+            public function __construct(private array &$box) {}
+
+            public function send(string $to, string $message): bool
+            {
+                $this->box[] = [$to, $message];
+
+                return true;
+            }
+        });
+    }
+
+    private function admin(): User
+    {
+        return User::create(['name' => 'Admin', 'email' => 'a@t.lk', 'password' => 'secret123', 'role' => 'admin']);
+    }
+
+    private function adPayload(array $over = []): array
+    {
+        return array_merge([
+            'group' => 'property', 'deal' => 'sale', 'cat' => 'house', 'title' => 'Nice family house',
+            'price' => 15000000, 'district' => 'Kandy', 'town' => 'Peradeniya', 'plan' => 'free',
+            'desc' => 'A nice family house close to schools, shops and the main road.',
+            'name' => 'Test Seller', 'phone' => '077 123 4567', 'email' => 'Seller@Test.lk', 'agree' => 1, 'beds' => 3,
+        ], $over);
+    }
+
+    public function test_public_pages_load(): void
+    {
+        foreach (['/', '/ads', '/ad/P1002', '/districts', '/map', '/packages', '/post-ad', '/how-it-works', '/about', '/contact', '/saved', '/login', '/legal'] as $url) {
+            $this->get($url)->assertOk();
+        }
+        $this->get('/ad/UNKNOWN')->assertNotFound();
+        $this->get('/my-ads')->assertRedirect('/login?next=%2Fmy-ads');
+        $this->get('/listings.html?type=vehicle')->assertRedirect('/ads?type=vehicle');
+    }
+
+    public function test_search_filters_and_sorting(): void
+    {
+        $this->getJson('/api/listings?type=vehicle&district=Gampaha')
+            ->assertOk()->assertJsonPath('meta.total', 2);
+
+        $low = $this->getJson('/api/listings?type=vehicle&sort=low')->json('data.0.price');
+        $this->assertSame(585000, $low);
+
+        $this->getJson('/api/listings?cat=rent')->assertJsonPath('meta.total', 2);
+        $this->getJson('/api/listings?q=Toyota')->assertJsonPath('meta.total', 2);
+    }
+
+    public function test_pending_and_expired_ads_are_hidden(): void
+    {
+        Listing::where('ref', 'P1001')->update(['status' => 'pending']);
+        Listing::where('ref', 'P1002')->update(['expires_at' => now()->subDay()]);
+
+        $this->get('/ad/P1001')->assertNotFound();
+        $this->get('/ad/P1002')->assertNotFound();
+        $refs = collect($this->getJson('/api/listings?per_page=48')->json('data'))->pluck('id');
+        $this->assertNotContains('P1001', $refs);
+        $this->assertNotContains('P1002', $refs);
+    }
+
+    public function test_guest_can_post_a_paid_ad_with_photos(): void
+    {
+        $res = $this->post('/api/listings', $this->adPayload([
+            'plan' => 'standard',
+            'photos' => [UploadedFile::fake()->image('a.jpg', 1200, 900), UploadedFile::fake()->image('b.png', 800, 600)],
+        ]), ['Accept' => 'application/json'])->assertCreated();
+
+        $listing = Listing::where('ref', $res->json('ref'))->firstOrFail();
+        $this->assertSame('pending', $listing->status);
+        $this->assertSame('0771234567', $listing->contact_phone);
+        $this->assertSame(['3 Bed'], $listing->specs);
+        $this->assertCount(2, $listing->photos);
+        $this->assertFileExists(public_path($listing->photos[0]->path));
+        $this->assertSame(1500, Payment::where('listing_id', $listing->id)->value('amount'));
+        $this->assertNotNull($res->json('bank_details'));
+        $this->assertSame('seller@test.lk', $listing->user->email);
+        Mail::assertSent(NoticeMail::class, fn ($m) => $m->hasTo('seller@test.lk') && str_contains(implode(' ', $m->lines), $listing->ref));
+        Mail::assertSent(NoticeMail::class, fn ($m) => $m->hasTo('owner@trilink.lk'));
+
+        foreach ($listing->photos as $p) { // clean up test uploads
+            @unlink(public_path($p->path));
+            @unlink(public_path($p->thumb_path));
+        }
+    }
+
+    public function test_photo_limit_follows_the_package(): void
+    {
+        $this->post('/api/listings', $this->adPayload([
+            'plan' => 'free',
+            'photos' => [UploadedFile::fake()->image('a.jpg'), UploadedFile::fake()->image('b.jpg')],
+        ]), ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('photos');
+    }
+
+    public function test_ad_validation_messages(): void
+    {
+        $this->postJson('/api/listings', $this->adPayload(['phone' => '12345', 'agree' => 0, 'cat' => 'car', 'email' => '']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['phone', 'agree', 'cat', 'email']);
+    }
+
+    public function test_email_code_login_flow(): void
+    {
+        // a new address must give a name
+        $this->postJson('/api/auth/otp', ['email' => 'new@user.lk'])->assertUnprocessable()->assertJsonValidationErrors('name');
+
+        $this->postJson('/api/auth/otp', ['email' => 'New@User.lk', 'name' => 'New User', 'mode' => 'register'])
+            ->assertOk()->assertJsonPath('channel', 'mail');
+        $code = null;
+        Mail::assertSent(NoticeMail::class, function ($m) use (&$code) {
+            $code = $m->code;
+
+            return $m->hasTo('new@user.lk') && $m->code !== null;
+        });
+
+        $this->postJson('/api/auth/verify', ['email' => 'new@user.lk', 'code' => '000000'])->assertUnprocessable();
+        $this->postJson('/api/auth/verify', ['email' => 'new@user.lk', 'code' => $code, 'saved' => ['P1001']])
+            ->assertOk()->assertJsonPath('user.name', 'New User');
+
+        $user = User::where('email', 'new@user.lk')->first();
+        $this->assertNotNull($user->email_verified_at);
+        $this->assertAuthenticatedAs($user);
+        $this->assertEquals(['P1001'], $user->savedListings()->pluck('ref')->all());
+
+        // the same code cannot be used twice
+        auth()->logout();
+        $this->postJson('/api/auth/verify', ['email' => 'new@user.lk', 'code' => $code])->assertUnprocessable();
+    }
+
+    public function test_switching_to_sms_later_works(): void
+    {
+        config(['services.notify.channel' => 'sms']);
+        $this->postJson('/api/auth/otp', ['phone' => '0779998887', 'name' => 'Sms User'])->assertOk()->assertJsonPath('channel', 'sms');
+        preg_match('/code is (\d{6})/', end($this->sms)[1], $m);
+        $this->postJson('/api/auth/verify', ['phone' => '0779998887', 'code' => $m[1]])->assertOk();
+        $this->assertNotNull(User::where('phone', '0779998887')->value('phone_verified_at'));
+        Mail::assertNothingSent();
+    }
+
+    public function test_offers_only_on_premium_ads(): void
+    {
+        $this->postJson('/api/listings/P1002/inquiries', ['type' => 'offer', 'amount' => 60000000, 'name' => 'Buyer', 'phone' => '0711111111'])
+            ->assertOk();
+        $this->postJson('/api/listings/P1001/inquiries', ['type' => 'offer', 'amount' => 7000000, 'name' => 'Buyer', 'phone' => '0711111111'])
+            ->assertUnprocessable();
+        $this->postJson('/api/listings/P1001/inquiries', ['type' => 'inquiry', 'name' => 'Buyer', 'phone' => '0711111111', 'message' => 'Still available?'])
+            ->assertOk();
+        $this->assertSame(2, Inquiry::count());
+    }
+
+    public function test_seller_sees_only_their_own_ads(): void
+    {
+        $seller = User::where('phone', '0770000001')->first();
+        $other = User::where('phone', '0770000002')->first();
+        $ref = $other->listings()->value('ref');
+
+        $this->actingAs($seller)->getJson('/api/my/listings')->assertOk()->assertJsonCount($seller->listings()->count(), 'data');
+        $this->actingAs($seller)->postJson("/api/my/listings/{$ref}/sold")->assertNotFound();
+        $this->actingAs($seller)->deleteJson("/api/my/listings/{$ref}")->assertNotFound();
+        $this->getJson('/api/my/listings')->assertOk(); // still logged in as seller
+        auth()->logout();
+        $this->getJson('/api/my/listings')->assertUnauthorized();
+    }
+
+    public function test_admin_must_record_payment_before_approving_a_paid_ad(): void
+    {
+        $ref = $this->postJson('/api/listings', $this->adPayload(['plan' => 'premium']))->json('ref');
+        $listing = Listing::where('ref', $ref)->first();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post("/admin/listings/{$ref}/approve")->assertSessionHasErrors('approve');
+        $this->assertSame('pending', $listing->fresh()->status);
+
+        $payment = Payment::where('listing_id', $listing->id)->first();
+        $this->actingAs($admin)->post("/admin/payments/{$payment->id}/paid", ['method' => 'bank_transfer', 'reference' => 'X1', 'publish' => 1])
+            ->assertSessionHas('ok');
+
+        $listing->refresh();
+        $this->assertTrue($listing->isLive());
+        Mail::assertSent(NoticeMail::class, fn ($m) => $m->hasTo('seller@test.lk') && str_contains($m->subjectLine, 'not approved') === false);
+        $this->assertSame(90, (int) round($listing->published_at->diffInDays($listing->expires_at)));
+        $this->get("/ad/{$ref}")->assertOk();
+    }
+
+    public function test_seller_is_emailed_about_approval_and_buyer_offers(): void
+    {
+        $ref = $this->postJson('/api/listings', $this->adPayload(['plan' => 'free']))->json('ref');
+        $this->actingAs($this->admin())->post("/admin/listings/{$ref}/approve")->assertSessionHas('ok');
+        Mail::assertSent(NoticeMail::class, fn ($m) => $m->hasTo('seller@test.lk') && $m->subjectLine === "Your ad {$ref} is now live");
+
+        auth()->logout();
+        Listing::where('ref', $ref)->first()->plan->update(['can_receive_offers' => true]);
+        $this->postJson("/api/listings/{$ref}/inquiries", ['type' => 'offer', 'amount' => 14000000, 'name' => 'Buyer', 'phone' => '0711111111'])->assertOk();
+        Mail::assertSent(NoticeMail::class, fn ($m) => $m->hasTo('seller@test.lk') && $m->subjectLine === "New offer on your ad {$ref}");
+    }
+
+    public function test_admin_pages_need_an_admin(): void
+    {
+        $this->get('/admin')->assertRedirect('/admin/login');
+        $this->actingAs(User::where('role', 'user')->first())->get('/admin')->assertRedirect('/admin/login');
+        $admin = $this->admin();
+        foreach (['/admin', '/admin/listings', '/admin/listings/P1001', '/admin/payments', '/admin/users', '/admin/messages', '/admin/settings', '/admin/sms-log'] as $url) {
+            $this->actingAs($admin)->get($url)->assertOk();
+        }
+    }
+
+    public function test_expired_ads_are_closed_by_the_scheduler(): void
+    {
+        Listing::where('ref', 'P1001')->update(['expires_at' => now()->subMinute()]);
+        $this->artisan('ads:expire')->assertSuccessful();
+        $this->assertSame('expired', Listing::where('ref', 'P1001')->value('status'));
+    }
+
+    public function test_contact_form_and_spam_trap(): void
+    {
+        $this->postJson('/api/contact', ['name' => 'Ann', 'phone' => '0712345678', 'topic' => 'general', 'msg' => 'Hello, I have a question about packages.'])
+            ->assertOk();
+        $this->postJson('/api/contact', ['name' => 'Bot', 'phone' => '0712345678', 'topic' => 'general', 'msg' => 'Buy cheap things now!!!', 'website' => 'http://spam'])
+            ->assertUnprocessable();
+    }
+
+    public function test_installer_is_off_without_a_token(): void
+    {
+        $this->get('/install')->assertNotFound();
+        $this->get('/install?token=anything')->assertNotFound();
+    }
+
+    public function test_sitemap_lists_live_ads_only_and_robots_points_to_it(): void
+    {
+        Listing::where('ref', 'P1001')->update(['status' => 'pending']);
+        $res = $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
+        $res->assertSee('/ad/P1002', false)->assertDontSee('/ad/P1001<', false)->assertSee('/packages', false);
+
+        $this->get('/robots.txt')->assertOk()->assertSee('Sitemap: ' . url('/sitemap.xml'), false)->assertSee('Disallow: /admin');
+    }
+
+    public function test_branded_error_pages(): void
+    {
+        $this->get('/no-such-page')->assertNotFound()->assertSee('We could not find that page')->assertSee('Browse ads');
+    }
+
+    public function test_pages_carry_content_and_structured_data_without_javascript(): void
+    {
+        // an ad: real title, price, details and schema.org data in the HTML itself
+        $ad = Listing::where('ref', 'V1003')->first();
+        $this->get('/ad/V1003')->assertOk()
+            ->assertSee('<h1>' . e($ad->title) . '</h1>', false)
+            ->assertSee('Rs. ' . number_format($ad->price))
+            ->assertSee('"@type":["Car","Product"]', false)
+            ->assertSee('"priceCurrency":"LKR"', false)
+            ->assertSee('"@type":"BreadcrumbList"', false);
+
+        // landing page for a category + district: proper heading, canonical, indexable
+        $this->get('/ads?cat=land&district=Kandy')->assertOk()
+            ->assertSee('<h1 id="resultsTitle">Lands for Sale in Kandy</h1>', false)
+            ->assertSee('<link rel="canonical" href="' . url('/ads?cat=land&amp;district=Kandy') . '">', false)
+            ->assertDontSee('noindex');
+        // keyword searches are not indexed
+        $this->get('/ads?q=toyota')->assertOk()->assertSee('<meta name="robots" content="noindex, follow">', false);
+
+        // FAQs are in the HTML, with FAQPage data
+        $this->get('/packages')->assertOk()->assertSee('Do you charge commission on sales?')->assertSee('"@type":"FAQPage"', false)
+            ->assertSee('"@type":"OfferCatalog"', false);
+        $this->get('/')->assertOk()->assertSee('"@type":"Organization"', false)->assertSee('"@type":"SearchAction"', false)
+            ->assertSee('Is it really free to post an ad?');
+
+        $this->get('/llms.txt')->assertOk()->assertSee('# Trilink Holdings')->assertSee('Premium')->assertSee(url('/packages'));
+    }
+
+    public function test_production_redirects_www_and_http_to_the_main_address(): void
+    {
+        config(['app.url' => 'https://trilink.lk']);
+        $this->app['env'] = 'production';
+
+        $this->get('http://www.trilink.lk/ads?cat=car')->assertRedirect('https://trilink.lk/ads?cat=car')->assertStatus(301);
+        $this->get('http://trilink.lk/packages')->assertRedirect('https://trilink.lk/packages');
+        $this->get('https://trilink.lk/packages')->assertOk();
+    }
+}

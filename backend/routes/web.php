@@ -1,0 +1,121 @@
+<?php
+
+use App\Http\Controllers\Admin;
+use App\Http\Controllers\Api;
+use App\Http\Controllers\InstallController;
+use App\Http\Controllers\SeoController;
+use App\Http\Controllers\SiteController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Public pages
+|--------------------------------------------------------------------------
+*/
+Route::controller(SiteController::class)->group(function () {
+    Route::get('/', 'home')->name('home');
+    Route::get('/ads', 'listings')->name('ads');
+    Route::get('/ad/{ref}', 'listing')->name('ad')->where('ref', '[A-Za-z0-9]+');
+    Route::get('/map', 'map')->name('map');
+    Route::get('/packages', 'packages')->name('packages');
+    Route::get('/contact', 'contact')->name('contact');
+    Route::get('/districts', 'districts')->name('districts');
+    Route::get('/my-ads', fn () => app(SiteController::class)->simple('my-ads'))->middleware('auth')->name('my-ads');
+    foreach ([
+        'post-ad' => 'post-ad', 'how-it-works' => 'how-it-works', 'about' => 'about',
+        'saved' => 'saved', 'login' => 'login', 'legal' => 'legal',
+    ] as $uri => $view) {
+        Route::get("/{$uri}", fn () => app(SiteController::class)->simple($view))->name($uri);
+    }
+});
+
+// search engines
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
+Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
+Route::get('/llms.txt', [SeoController::class, 'llms'])->name('llms');
+
+// old static-site addresses keep working
+foreach ([
+    'index' => '/', 'listings' => '/ads', 'districts' => '/districts', 'map' => '/map', 'packages' => '/packages',
+    'post-ad' => '/post-ad', 'how-it-works' => '/how-it-works', 'about' => '/about', 'contact' => '/contact',
+    'wishlist' => '/saved', 'login' => '/login', 'legal' => '/legal',
+] as $old => $new) {
+    Route::get("/{$old}.html", fn () => redirect($new . (request()->getQueryString() ? '?' . request()->getQueryString() : ''), 301));
+}
+Route::get('/listing.html', fn () => redirect('/ad/' . request('id'), 301));
+
+/*
+|--------------------------------------------------------------------------
+| JSON API used by the site's JavaScript (same origin: session + CSRF)
+|--------------------------------------------------------------------------
+*/
+Route::prefix('api')->name('api.')->group(function () {
+    Route::get('listings', [Api\ListingController::class, 'index'])->name('listings');
+    Route::get('listings/by-refs', [Api\ListingController::class, 'byRefs'])->name('listings.refs');
+    Route::post('listings', [Api\ListingController::class, 'store'])->middleware('throttle:post-ad')->name('listings.store');
+    Route::post('listings/{ref}/inquiries', [Api\ListingController::class, 'inquiry'])->middleware('throttle:forms')->name('inquiries.store');
+    Route::post('contact', [Api\ContactController::class, 'store'])->middleware('throttle:forms')->name('contact');
+
+    Route::post('auth/otp', [Api\AuthController::class, 'requestCode'])->middleware('throttle:otp')->name('auth.otp');
+    Route::post('auth/verify', [Api\AuthController::class, 'verify'])->middleware('throttle:forms')->name('auth.verify');
+    Route::get('auth/me', [Api\AuthController::class, 'show'])->name('auth.me');
+    Route::post('auth/logout', [Api\AuthController::class, 'logout'])->name('auth.logout');
+
+    Route::middleware('auth')->group(function () {
+        Route::get('saved', [Api\AccountController::class, 'saved'])->name('saved');
+        Route::post('saved/{ref}', [Api\AccountController::class, 'toggleSaved'])->name('saved.toggle');
+        Route::get('my/listings', [Api\AccountController::class, 'myListings'])->name('my.listings');
+        Route::post('my/listings/{ref}/sold', [Api\AccountController::class, 'markSold'])->name('my.sold');
+        Route::delete('my/listings/{ref}', [Api\AccountController::class, 'destroy'])->name('my.destroy');
+        Route::get('my/inquiries', [Api\AccountController::class, 'inquiries'])->name('my.inquiries');
+    });
+});
+
+/*
+|--------------------------------------------------------------------------
+| Admin panel
+|--------------------------------------------------------------------------
+*/
+Route::prefix('admin')->name('admin.')->group(function () {
+    Route::get('login', [Admin\AuthController::class, 'form'])->name('login');
+    Route::post('login', [Admin\AuthController::class, 'login'])->middleware('throttle:admin-login');
+    Route::post('logout', [Admin\AuthController::class, 'logout'])->name('logout');
+
+    Route::middleware('admin')->group(function () {
+        Route::get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
+
+        Route::get('listings', [Admin\ListingController::class, 'index'])->name('listings.index');
+        Route::get('listings/{listing}', [Admin\ListingController::class, 'show'])->name('listings.show');
+        Route::put('listings/{listing}', [Admin\ListingController::class, 'update'])->name('listings.update');
+        Route::post('listings/{listing}/approve', [Admin\ListingController::class, 'approve'])->name('listings.approve');
+        Route::post('listings/{listing}/reject', [Admin\ListingController::class, 'reject'])->name('listings.reject');
+        Route::post('listings/{listing}/status', [Admin\ListingController::class, 'status'])->name('listings.status');
+        Route::delete('listings/{listing}', [Admin\ListingController::class, 'destroy'])->name('listings.destroy');
+        Route::delete('listings/{listing}/photos/{photo}', [Admin\ListingController::class, 'destroyPhoto'])->name('listings.photos.destroy');
+
+        Route::get('payments', [Admin\PaymentController::class, 'index'])->name('payments.index');
+        Route::post('payments/{payment}/paid', [Admin\PaymentController::class, 'markPaid'])->name('payments.paid');
+        Route::post('payments/{payment}/cancel', [Admin\PaymentController::class, 'cancel'])->name('payments.cancel');
+
+        Route::get('users', [Admin\UserController::class, 'index'])->name('users.index');
+        Route::put('users/{user}', [Admin\UserController::class, 'update'])->name('users.update');
+
+        Route::get('messages', [Admin\MessageController::class, 'index'])->name('messages.index');
+        Route::post('messages/{message}/handled', [Admin\MessageController::class, 'handled'])->name('messages.handled');
+
+        Route::get('settings', [Admin\SettingsController::class, 'edit'])->name('settings');
+        Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
+        Route::put('plans/{plan}', [Admin\SettingsController::class, 'updatePlan'])->name('plans.update');
+        Route::put('categories/{category}', [Admin\SettingsController::class, 'updateCategory'])->name('categories.update');
+
+        Route::get('sms-log', [Admin\SettingsController::class, 'smsLog'])->name('sms');
+    });
+});
+
+/* One-time installer for hosts without SSH (disabled unless INSTALL_TOKEN is set in .env).
+   It runs before the database exists, so it must not use sessions, CSRF or the database cache. */
+Route::get('install', InstallController::class)->name('install')->withoutMiddleware([
+    \Illuminate\Session\Middleware\StartSession::class,
+    \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+    \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+]);

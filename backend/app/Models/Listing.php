@@ -1,0 +1,210 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
+
+class Listing extends Model
+{
+    use SoftDeletes;
+
+    public const STATUSES = ['pending', 'active', 'rejected', 'expired', 'sold'];
+
+    protected $fillable = [
+        'ref', 'user_id', 'category_id', 'district_id', 'plan_id', 'deal', 'town', 'title', 'description',
+        'price', 'negotiable', 'specs', 'details', 'contact_name', 'contact_phone', 'whatsapp',
+        'status', 'rejection_reason', 'published_at', 'expires_at', 'views',
+    ];
+
+    protected $casts = [
+        'specs' => 'array',
+        'details' => 'array',
+        'negotiable' => 'boolean',
+        'whatsapp' => 'boolean',
+        'published_at' => 'datetime',
+        'expires_at' => 'datetime',
+        'price' => 'integer',
+    ];
+
+    protected static function booted(): void
+    {
+        // public ad ID: P1001 (property), V2001 (vehicle), R3001 (rental) style
+        static::creating(function (Listing $l) {
+            $l->ref ??= 'TMP' . Str::upper(Str::random(8));
+        });
+        static::created(function (Listing $l) {
+            if (str_starts_with($l->ref, 'TMP')) {
+                $group = $l->deal === 'rent' ? 'R' : ($l->category?->group === 'vehicle' ? 'V' : 'P');
+                $l->ref = $group . (1000 + $l->id);
+                $l->saveQuietly();
+            }
+        });
+    }
+
+    /* ---------- relations ---------- */
+    public function user(): BelongsTo { return $this->belongsTo(User::class); }
+    public function category(): BelongsTo { return $this->belongsTo(Category::class); }
+    public function district(): BelongsTo { return $this->belongsTo(District::class); }
+    public function plan(): BelongsTo { return $this->belongsTo(Plan::class); }
+    public function photos(): HasMany { return $this->hasMany(ListingPhoto::class)->orderBy('sort'); }
+    public function payments(): HasMany { return $this->hasMany(Payment::class); }
+    public function inquiries(): HasMany { return $this->hasMany(Inquiry::class); }
+    public function savedBy(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'saved_listings')->withPivot('price_when_saved')->withTimestamps();
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'ref';
+    }
+
+    /* ---------- scopes ---------- */
+
+    /** Ads the public can see: approved and not expired. */
+    public function scopeLive(Builder $q): Builder
+    {
+        return $q->where('status', 'active')
+            ->where(fn ($w) => $w->whereNull('expires_at')->orWhere('expires_at', '>', now()));
+    }
+
+    /** Search filters used by the listings page and the API. */
+    public function scopeFilter(Builder $q, array $f): Builder
+    {
+        $type = $f['type'] ?? null;
+        if ($type === 'rent') {
+            $q->where('deal', 'rent');
+        } elseif (in_array($type, ['property', 'vehicle'], true)) {
+            $q->where('deal', 'sale')->whereHas('category', fn ($c) => $c->where('group', $type));
+        }
+        if (! empty($f['cat'])) {
+            $q->whereHas('category', fn ($c) => $c->where('key', $f['cat']));
+        }
+        if (! empty($f['district'])) {
+            $q->whereHas('district', fn ($d) => $d->where('name', $f['district']));
+        }
+        if (! empty($f['min'])) {
+            $q->where('price', '>=', (int) $f['min']);
+        }
+        if (! empty($f['max'])) {
+            $q->where('price', '<=', (int) $f['max']);
+        }
+        if (! empty($f['verified'])) {
+            $q->whereHas('user', fn ($u) => $u->where('is_verified', true));
+        }
+        if (! empty($f['featured'])) {
+            $q->whereHas('plan', fn ($p) => $p->where('is_featured', true));
+        }
+        if (! empty($f['q'])) {
+            $term = '%' . str_replace(['%', '_'], ['\%', '\_'], trim($f['q'])) . '%';
+            $q->where(fn ($w) => $w->where('title', 'like', $term)
+                ->orWhere('town', 'like', $term)
+                ->orWhere('description', 'like', $term)
+                ->orWhereHas('district', fn ($d) => $d->where('name', 'like', $term))
+                ->orWhereHas('category', fn ($c) => $c->where('name', 'like', $term)));
+        }
+
+        return $q;
+    }
+
+    public function scopeSorted(Builder $q, ?string $sort): Builder
+    {
+        return match ($sort) {
+            'new' => $q->orderByDesc('published_at'),
+            'low' => $q->orderBy('price'),
+            'high' => $q->orderByDesc('price'),
+            // featured first: plan price is a good proxy for exposure level
+            default => $q->orderByDesc(Plan::select('price')->whereColumn('plans.id', 'listings.plan_id'))
+                ->orderByDesc('published_at'),
+        };
+    }
+
+    /* ---------- state ---------- */
+    public function isLive(): bool
+    {
+        return $this->status === 'active' && (! $this->expires_at || $this->expires_at->isFuture());
+    }
+
+    public function needsPayment(): bool
+    {
+        return ! $this->plan->isFree() && ! $this->payments()->where('status', 'paid')->exists();
+    }
+
+    /** Approve and put the ad live for the plan's number of days. */
+    public function publish(): void
+    {
+        $this->forceFill([
+            'status' => 'active',
+            'rejection_reason' => null,
+            'published_at' => now(),
+            'expires_at' => now()->addDays($this->plan->days),
+        ])->save();
+    }
+
+    public function packageTag(): string
+    {
+        return match (true) {
+            $this->plan?->key === 'premium' => 'prem',
+            (bool) $this->plan?->is_featured => 'feat',
+            default => '',
+        };
+    }
+
+    /* ---------- API shape (matches the frontend's card / detail format) ---------- */
+    public function toCard(): array
+    {
+        $u = $this->user;
+        $age = ($this->published_at ?? $this->created_at)?->diffInSeconds(now()) ?? 0;
+
+        return [
+            'id' => $this->ref,
+            't' => $this->category->key,
+            'g' => $this->deal === 'rent' ? 'rent' : $this->category->group,
+            'title' => $this->title,
+            'district' => $this->district->name,
+            'town' => $this->town,
+            'price' => (int) $this->price,
+            'per' => $this->deal === 'rent' ? '/month' : '',
+            'negotiable' => $this->negotiable,
+            'specs' => $this->specs ?? [],
+            'photos' => $this->photos->map(fn ($p) => $p->url())->values()->all(),
+            'thumbs' => $this->photos->map(fn ($p) => $p->thumbUrl())->values()->all(),
+            'pkg' => $this->packageTag(),
+            'days' => round($age / 86400, 2),
+            'phone' => $this->contact_phone,
+            'wa' => $this->whatsapp,
+            'seller' => [
+                'name' => $this->contact_name ?: $u?->name,
+                'type' => ucfirst($u?->seller_type ?? 'owner'),
+                'ini' => $u?->initials() ?? 'TR',
+                'verified' => (bool) $u?->is_verified,
+                'since' => $u?->created_at?->year,
+                'ads' => $u ? ($u->live_ads ?? $u->listings()->live()->count()) : 0,
+            ],
+        ];
+    }
+
+    public function toDetail(): array
+    {
+        return $this->toCard() + [
+            'desc' => $this->description,
+            'details' => $this->details ?? [],
+            'can_offer' => (bool) $this->plan?->can_receive_offers,
+            'views' => $this->views,
+            'expires' => $this->expires_at?->toDateString(),
+        ];
+    }
+
+    /** Eager loads needed by toCard(). */
+    public static function cardRelations(): array
+    {
+        return ['category', 'district', 'plan', 'photos',
+            'user' => fn ($q) => $q->withCount(['listings as live_ads' => fn ($l) => $l->live()])];
+    }
+}

@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Category;
+use App\Models\District;
+use App\Models\Listing;
+use App\Models\Plan;
+use App\Models\Setting;
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * Data the public pages need on every request, handed to the frontend as window.BOOT
+ * (categories with live counts, districts, packages, contact settings, the signed-in user).
+ */
+class SiteData
+{
+    public static function boot(array $page = []): array
+    {
+        $user = auth()->user();
+
+        return array_merge(Cache::remember('site_boot', 300, fn () => self::catalog()), [
+            'csrf' => csrf_token(),
+            'auth' => \App\Services\Notifier::channel(), // mail | sms: how login codes are sent
+            'user' => $user && ! $user->isAdmin() ? [
+                'name' => $user->name,
+                'phone' => $user->phone,
+                'email' => $user->email,
+                'saved' => $user->savedListings()->pluck('ref'),
+            ] : null,
+            'page' => $page,
+        ]);
+    }
+
+    /** Cached for 5 minutes; cleared whenever an ad, plan or category changes. */
+    public static function catalog(): array
+    {
+        $liveByCat = Listing::live()->where('deal', 'sale')->selectRaw('category_id, count(*) n')->groupBy('category_id')->pluck('n', 'category_id');
+        $rentals = Listing::live()->where('deal', 'rent')->count();
+        $liveByDistrict = Listing::live()->selectRaw('district_id, count(*) n')->groupBy('district_id')->pluck('n', 'district_id');
+
+        $cats = Category::where('is_active', true)->orderBy('sort')->get();
+        $group = fn ($g) => $cats->where('group', $g)->map(fn ($c) => [
+            'key' => $c->key, 'name' => $c->name, 'desc' => $c->description, 'n' => (int) ($liveByCat[$c->id] ?? 0),
+        ])->values();
+        $property = $group('property')->all();
+        // "Rentals" is a deal type, shown as a category tile on the home page
+        array_splice($property, 4, 0, [['key' => 'rent', 'name' => 'Rentals', 'desc' => 'Houses, rooms & annexes', 'n' => $rentals]]);
+
+        $districts = District::orderBy('name')->get();
+
+        return [
+            'categories' => ['property' => $property, 'vehicle' => $group('vehicle')->all()],
+            'districts' => $districts->map(fn ($d) => [
+                'name' => $d->name, 'province' => $d->province, 'x' => $d->map_x, 'y' => $d->map_y,
+                'towns' => $d->towns ?? [], 'n' => (int) ($liveByDistrict[$d->id] ?? 0),
+            ])->values()->all(),
+            'plans' => Plan::where('is_active', true)->orderBy('sort')->get()->map(fn ($p) => [
+                'key' => $p->key, 'name' => $p->name, 'price' => $p->priceLabel(), 'amount' => $p->price,
+                'days' => $p->days, 'photos' => $p->photo_limit, 'ribbon' => $p->ribbon, 'desc' => $p->description,
+                'seller' => $p->features['seller'] ?? [], 'buyer' => $p->features['buyer'] ?? [], 'both' => $p->features['both'] ?? [],
+                'cls' => $p->key === 'premium' ? 'premium' : ($p->ribbon === 'Most popular' ? 'plan-popular' : ''),
+                'btn' => match (true) {
+                    $p->isFree() => ['Post free ad', 'btn-outline'],
+                    $p->key === 'basic' => ["Choose {$p->name}", 'btn-dark'],
+                    default => ["Choose {$p->name}", 'btn-gold'],
+                },
+            ])->values()->all(),
+            'settings' => [
+                'phone' => Setting::get('site_phone'),
+                'whatsapp' => Setting::get('site_whatsapp'),
+                'hours' => Setting::get('support_hours'),
+                'facebook' => Setting::get('facebook_url'),
+            ],
+        ];
+    }
+
+    public static function forget(): void
+    {
+        Cache::forget('site_boot');
+        Cache::forget('sitemap.xml');
+        Cache::forget('llms.txt');
+    }
+
+    /** Cards for a list of listings. */
+    public static function cards($listings): array
+    {
+        return collect($listings)->map->toCard()->values()->all();
+    }
+}

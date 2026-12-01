@@ -83,6 +83,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
     Route::middleware('admin')->group(function () {
         Route::get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
+        Route::get('account', [Admin\AuthController::class, 'account'])->name('account');
+        Route::put('account', [Admin\AuthController::class, 'updateAccount'])->name('account.update');
 
         Route::get('listings', [Admin\ListingController::class, 'index'])->name('listings.index');
         Route::get('listings/{listing}', [Admin\ListingController::class, 'show'])->name('listings.show');

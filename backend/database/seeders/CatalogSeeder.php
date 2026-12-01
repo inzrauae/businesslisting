@@ -28,7 +28,8 @@ class CatalogSeeder extends Seeder
             ['vehicle', 'more', 'Other Vehicles', 'Tractors, buses & more'],
         ];
         foreach ($cats as $i => [$group, $key, $name, $desc]) {
-            Category::updateOrCreate(['key' => $key], ['group' => $group, 'name' => $name, 'description' => $desc, 'sort' => $i]);
+            // only adds missing ones: names/descriptions edited in Admin > Settings are kept
+            Category::firstOrCreate(['key' => $key], ['group' => $group, 'name' => $name, 'description' => $desc, 'sort' => $i]);
         }
 
         // [province, district, map x%, map y%]
@@ -66,7 +67,8 @@ class CatalogSeeder extends Seeder
                 ['seller' => ['90-day website listing', '10 photo uploads', 'Professional advertisement', 'Publish on our Facebook page', 'Featured listings', 'Share on social media', 'Buyer inquiry management'], 'buyer' => ['Interactive property & vehicle map', 'Buyer wishlist', 'Price drop alerts', 'Smart buyer alerts'], 'both' => ['Contact options', 'Offer & negotiation system']]],
         ];
         foreach ($plans as $i => [$key, $name, $price, $days, $photos, $ribbon, $desc, $featured, $offers, $alerts, $features]) {
-            Plan::updateOrCreate(['key' => $key], [
+            // only adds missing packages: prices edited in Admin > Settings are kept
+            Plan::firstOrCreate(['key' => $key], [
                 'name' => $name, 'price' => $price, 'days' => $days, 'photo_limit' => $photos, 'ribbon' => $ribbon,
                 'description' => $desc, 'is_featured' => $featured, 'can_receive_offers' => $offers,
                 'price_alerts' => $alerts, 'features' => $features, 'sort' => $i,

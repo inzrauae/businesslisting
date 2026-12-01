@@ -37,6 +37,7 @@
       @endforeach
     </nav>
     <div class="side-foot">
+      <a href="{{ route('admin.account') }}">My account &amp; password</a>
       <a href="{{ route('home') }}" target="_blank">View website ↗</a>
       <form method="post" action="{{ route('admin.logout') }}">@csrf<button>Log out</button></form>
     </div>
@@ -47,7 +48,7 @@
     <header class="top">
       <button class="burger" id="burger" aria-label="Menu"><span></span><span></span><span></span></button>
       <h1>@yield('title')</h1>
-      <span class="who">{{ auth()->user()->name }}</span>
+      <a class="who" href="{{ route('admin.account') }}" title="My account &amp; password">{{ auth()->user()->name }}</a>
     </header>
 
     <div class="content">

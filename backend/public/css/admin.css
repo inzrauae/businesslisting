@@ -29,7 +29,8 @@ h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.2}
 .main{min-width:0}
 .top{display:flex;align-items:center;gap:14px;background:#fff;border-bottom:1px solid var(--line);padding:16px 26px;position:sticky;top:0;z-index:5}
 .top h1{font-size:21px}
-.who{margin-left:auto;color:var(--muted);font-size:13px}
+.who{margin-left:auto;color:var(--muted);font-size:13px;text-decoration:none}
+.who:hover{color:var(--ink,#111);text-decoration:underline}
 .burger{display:none;flex-direction:column;gap:4px;background:none;border:0;padding:6px;cursor:pointer}
 .burger span{width:20px;height:2px;background:var(--text)}
 .content{padding:24px 26px 50px}

@@ -305,4 +305,30 @@ class MarketplaceTest extends TestCase
         $this->get('http://trilink.lk/packages')->assertRedirect('https://trilink.lk/packages');
         $this->get('https://trilink.lk/packages')->assertOk();
     }
+
+    public function test_admin_can_change_own_password(): void
+    {
+        $admin = $this->admin(); // password: secret123
+        $this->actingAs($admin)->get('/admin/account')->assertOk()->assertSee('Change password');
+
+        // wrong current password: nothing changes
+        $this->actingAs($admin)->put('/admin/account', ['name' => 'Admin', 'email' => 'a@t.lk', 'current_password' => 'nope',
+            'password' => 'NewPass2026x', 'password_confirmation' => 'NewPass2026x'])->assertSessionHasErrors('current_password');
+        // too weak
+        $this->actingAs($admin)->put('/admin/account', ['name' => 'Admin', 'email' => 'a@t.lk', 'current_password' => 'secret123',
+            'password' => 'short', 'password_confirmation' => 'short'])->assertSessionHasErrors('password');
+
+        $this->actingAs($admin)->put('/admin/account', ['name' => 'Owner', 'email' => 'Owner@T.lk', 'current_password' => 'secret123',
+            'password' => 'NewPass2026x', 'password_confirmation' => 'NewPass2026x'])->assertSessionHasNoErrors();
+        $this->post('/admin/logout');
+        $this->post('/admin/login', ['email' => 'owner@t.lk', 'password' => 'secret123'])->assertSessionHasErrors('email');
+        $this->post('/admin/login', ['email' => 'owner@t.lk', 'password' => 'NewPass2026x'])->assertRedirect('/admin');
+    }
+
+    public function test_reseeding_keeps_prices_edited_in_admin(): void
+    {
+        \App\Models\Plan::where('key', 'basic')->update(['price' => 1250]);
+        $this->seed(CatalogSeeder::class);
+        $this->assertSame(1250, (int) \App\Models\Plan::where('key', 'basic')->value('price'));
+    }
 }

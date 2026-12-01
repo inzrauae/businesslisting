@@ -199,7 +199,7 @@ The code is already safe on GitHub.
 | Problem | Fix |
 |---|---|
 | "500 Server Error" | Read the latest log: `tail -50 ~/trilink-app/backend/storage/logs/laravel-*.log`. Usually wrong database details in `.env`, or PHP older than 8.2. |
-| Setup stops at "Database" | The user isn't added to the database with ALL PRIVILEGES (B2), or the password is wrong. Fix `DB_PASSWORD` in `.env`, then run `bash deploy/server-setup.sh` again. |
+| Setup stops at "Database" / Access denied | Rebuild the settings: `bash deploy/server-setup.sh --reset-env`. It asks again and **tests the database password before saving**, and makes a new secret key. The old file is kept as `.env.bak-DATE`. Also check the user is added to the database with ALL PRIVILEGES (B2). |
 | `git clone` / `git pull`: "Permission denied (publickey)" | Deploy key missing or wrong: redo B4. |
 | update.sh: "Not possible to fast-forward" | Someone edited files on the server. `cd ~/trilink-app && git status` shows them. To throw the server-side edits away: `git reset --hard origin/main`, then run update again. |
 | Site won't open / too many redirects | HTTPS isn't active yet. Set `CANONICAL_REDIRECT=false` in `.env`, run `php artisan optimize`, and set it back to `true` after AutoSSL works. |

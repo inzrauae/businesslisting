@@ -22,7 +22,8 @@ function renderAd(l) {
   const groupName = l.g === 'vehicle' ? 'Vehicles' : l.g === 'rent' ? 'Rentals' : 'Properties';
   const groupHref = `/ads?type=${l.g}`;
   const priceTxt = `${formatPrice(l.price)}${l.per ? ` <small>${l.per}</small>` : ''}`;
-  const canOffer = l.pkg === 'prem';
+  const canOffer = l.can_offer;
+  const canMessage = l.can_message;
   const waText = `Hi, I'm interested in your ad on Trilink Holdings: ${l.title} (Ad ${l.id})`;
   const [mx, my] = MAP_POS[l.district] || [50, 50];
 
@@ -102,13 +103,14 @@ function renderAd(l) {
         </div>
       </div>
 
-      <form class="d-card msg-card" id="msgForm" novalidate>
+      ${canMessage ? `<form class="d-card msg-card" id="msgForm" novalidate>
         <b>Message the seller</b>
         <label class="f-block"><span class="f-label">Your name</span><input class="input" name="name" required maxlength="80" autocomplete="name" value="${esc(USER?.name || '')}"></label>
         <label class="f-block"><span class="f-label">Mobile number</span><input class="input" name="phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="07X XXX XXXX" value="${esc(USER?.phone || '')}"></label>
-        <label class="f-block"><span class="f-label">Message</span><textarea class="input" name="message" rows="3" maxlength="1000" placeholder="Is this still available?">Is this still available?</textarea></label>
+        <label class="f-block"><span class="f-label">Message</span><textarea class="input" name="message" rows="3" maxlength="4000" data-words="600" placeholder="Is this still available?">Is this still available?</textarea>
+          <small class="hint word-count"></small></label>
         <button type="submit" class="btn btn-dark btn-block">Send message</button>
-      </form>
+      </form>` : `<div class="d-card msg-card"><b>Contact the seller</b><p class="muted small">Call or WhatsApp the seller using the buttons above. Messaging through Trilink is available on Standard and Premium ads.</p></div>`}
 
       <div class="d-card seller-card">
         <div class="sc-top">
@@ -212,7 +214,18 @@ function renderAd(l) {
     }
   });
 
-  /* message the seller (all ads) */
+  /* 600-word limit on messages and offers, with a live count */
+  $$('textarea[data-words]').forEach(t => {
+    const max = +t.dataset.words, out = t.closest('label').querySelector('.word-count');
+    const upd = () => {
+      const n = (t.value.trim().match(/\S+/g) || []).length;
+      if (out) { out.textContent = `${n} / ${max} words`; out.style.color = n > max ? '#c62828' : ''; }
+      t.setCustomValidity(n > max ? `Please keep it under ${max} words.` : '');
+    };
+    t.addEventListener('input', upd); upd();
+  });
+
+  /* message the seller (Standard and Premium ads) */
   $('#msgForm')?.addEventListener('submit', async e => {
     e.preventDefault();
     const f = e.target;

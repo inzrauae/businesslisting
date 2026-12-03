@@ -151,6 +151,21 @@ class Listing extends Model
         ])->save();
     }
 
+    /**
+     * Move a live (or just expired) ad to a bigger package after the upgrade is paid.
+     * It keeps its ID; the end date becomes "today + the new package's days", and never gets shorter.
+     */
+    public function upgradeTo(Plan $plan): void
+    {
+        $newEnd = now()->addDays($plan->days);
+        $this->forceFill([
+            'plan_id' => $plan->id,
+            'status' => in_array($this->status, ['active', 'expired'], true) ? 'active' : $this->status,
+            'expires_at' => $this->expires_at && $this->expires_at->gt($newEnd) ? $this->expires_at : $newEnd,
+        ])->save();
+        $this->setRelation('plan', $plan);
+    }
+
     public function packageTag(): string
     {
         return match (true) {
@@ -200,6 +215,7 @@ class Listing extends Model
             'desc' => $this->description,
             'details' => $this->details ?? [],
             'can_offer' => (bool) $this->plan?->can_receive_offers,
+            'can_message' => (bool) $this->plan?->can_receive_messages,
             'views' => $this->views,
             'expires' => $this->expires_at?->toDateString(),
         ];

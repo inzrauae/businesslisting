@@ -66,6 +66,7 @@ Route::prefix('api')->name('api.')->group(function () {
         Route::post('saved/{ref}', [Api\AccountController::class, 'toggleSaved'])->name('saved.toggle');
         Route::get('my/listings', [Api\AccountController::class, 'myListings'])->name('my.listings');
         Route::post('my/listings/{ref}/sold', [Api\AccountController::class, 'markSold'])->name('my.sold');
+        Route::post('my/listings/{ref}/upgrade', [Api\AccountController::class, 'upgrade'])->middleware('throttle:forms')->name('my.upgrade');
         Route::delete('my/listings/{ref}', [Api\AccountController::class, 'destroy'])->name('my.destroy');
         Route::get('my/inquiries', [Api\AccountController::class, 'inquiries'])->name('my.inquiries');
     });

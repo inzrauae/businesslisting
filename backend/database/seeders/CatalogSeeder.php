@@ -70,7 +70,7 @@ class CatalogSeeder extends Seeder
             // only adds missing packages: prices edited in Admin > Settings are kept
             Plan::firstOrCreate(['key' => $key], [
                 'name' => $name, 'price' => $price, 'days' => $days, 'photo_limit' => $photos, 'ribbon' => $ribbon,
-                'description' => $desc, 'is_featured' => $featured, 'can_receive_offers' => $offers,
+                'description' => $desc, 'is_featured' => $featured, 'can_receive_offers' => $offers, 'can_receive_messages' => $alerts, // Standard + Premium
                 'price_alerts' => $alerts, 'features' => $features, 'sort' => $i,
             ]);
         }

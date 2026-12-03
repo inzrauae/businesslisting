@@ -14,6 +14,8 @@ function adRow(a) {
   const payNote = a.status === 'pending' && a.amount && a.payment !== 'paid'
     ? `<p class="row-note">Payment of ${formatPrice(a.amount)} pending. Use <b>${a.id}</b> as the reference, or <a class="link" href="${WA(`Hi Trilink, about payment for my ad ${a.id}`)}" target="_blank" rel="noopener">contact us</a>.</p>` : '';
   const reason = a.status === 'rejected' && a.reason ? `<p class="row-note warn">Reason: ${esc(a.reason)}</p>` : '';
+  const upNote = a.upgrade ? `<p class="row-note">Upgrade to <b>${esc(a.upgrade.plan)}</b>: please pay ${formatPrice(a.upgrade.amount)} with <b>${a.id}</b> as the reference. It starts when we confirm the payment.</p>` : '';
+  const canUpgrade = live && !a.upgrade && PLANS.some(p => p.amount > a.plan_price);
   return `
   <article class="my-row" data-ref="${a.id}">
     <a class="my-thumb" href="/ad/${a.id}">${cardImg(a) ? `<img src="${esc(cardImg(a))}" alt="" loading="lazy">` : icon(a.t)}</a>
@@ -27,18 +29,21 @@ function adRow(a) {
         <span>${a.inquiries} message${a.inquiries === 1 ? '' : 's'}${a.new_inquiries ? ` <em>(${a.new_inquiries} new)</em>` : ''}</span>
         ${live && a.expires ? `<span>Ends ${new Date(a.expires).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>` : ''}
       </div>
-      ${payNote}${reason}
+      ${payNote}${reason}${upNote}
     </div>
     <div class="my-btns">
+      ${canUpgrade ? '<button type="button" class="btn btn-sm btn-gold" data-act="upgrade">Upgrade</button>' : ''}
       ${live ? '<button type="button" class="btn btn-sm btn-outline" data-act="sold">Mark sold</button>' : ''}
       <button type="button" class="btn btn-sm btn-ghost-dark" data-act="delete">Delete</button>
     </div>
   </article>`;
 }
 
+let ADS = [];
 async function loadAds() {
   try {
     const { data } = await api('/api/my/listings');
+    ADS = data;
     const n = s => data.filter(a => a.status === s).length;
     $('#myStats').innerHTML = [
       ['Live', n('active')], ['In review', n('pending')], ['Total views', data.reduce((t, a) => t + a.views, 0)],
@@ -92,9 +97,43 @@ $('#myList').addEventListener('click', async e => {
   if (btn.dataset.act === 'sold') {
     if (!confirm(`Mark ad ${ref} as sold? It will be removed from search.`)) return;
     try { await api(`/api/my/listings/${ref}/sold`, { method: 'POST' }); toast('Marked as sold'); loadAds(); } catch (err) { toast(err.message); }
+  } else if (btn.dataset.act === 'upgrade') {
+    openUpgrade(ADS.find(a => a.id === ref));
   } else if (btn.dataset.act === 'delete') {
     if (!confirm(`Delete ad ${ref}? This cannot be undone.`)) return;
     try { await api(`/api/my/listings/${ref}`, { method: 'DELETE' }); toast('Ad deleted'); loadAds(); } catch (err) { toast(err.message); }
+  }
+});
+
+/* ---------- upgrade a live ad to a bigger package ---------- */
+const up = $('#upModal');
+let upAd = null;
+function openUpgrade(a) {
+  upAd = a;
+  const options = PLANS.filter(p => p.amount > a.plan_price);
+  $('#upFor').textContent = `${a.id} · ${a.title} · now on ${a.plan}`;
+  $('#upPlans').innerHTML = options.map((p, i) => `
+    <label class="up-plan"><input type="radio" name="upPlan" value="${p.key}"${i === options.length - 1 ? ' checked' : ''}>
+      <span><b>${esc(p.name)}</b><small>${p.days} days · ${p.photos} photos${p.key === 'premium' ? ' · offers' : ''}</small></span>
+      <em>Pay ${formatPrice(p.amount - a.plan_price)}</em></label>`).join('');
+  $('#upStep1').hidden = false; $('#upStep2').hidden = true;
+  up.showModal();
+}
+$('#upSend').addEventListener('click', async () => {
+  const plan = $('input[name=upPlan]:checked', up)?.value;
+  if (!plan) return;
+  const btn = $('#upSend'); btn.disabled = true;
+  try {
+    const res = await api(`/api/my/listings/${encodeURIComponent(upAd.id)}/upgrade`, { method: 'POST', body: { plan } });
+    $('#upAmount').textContent = formatPrice(res.amount);
+    $('#upRef').textContent = res.ref;
+    $('#upBank').textContent = res.bank_details || `Call or WhatsApp us on ${PHONE_DISPLAY} for payment details.`;
+    $('#upStep1').hidden = true; $('#upStep2').hidden = false;
+    loadAds();
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    btn.disabled = false;
   }
 });
 

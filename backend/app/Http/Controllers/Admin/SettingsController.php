@@ -52,8 +52,12 @@ class SettingsController extends Controller
             'ribbon' => 'nullable|string|max:30',
             'description' => 'nullable|string|max:200',
             'is_active' => 'nullable|boolean',
+            'can_receive_messages' => 'nullable|boolean',
+            'can_receive_offers' => 'nullable|boolean',
         ]);
         $v['is_active'] = $request->boolean('is_active');
+        $v['can_receive_messages'] = $request->boolean('can_receive_messages');
+        $v['can_receive_offers'] = $request->boolean('can_receive_offers');
         $plan->update($v);
 
         return back()->with('ok', "{$plan->name} package saved.");

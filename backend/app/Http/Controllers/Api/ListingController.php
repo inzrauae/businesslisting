@@ -172,10 +172,17 @@ class ListingController extends Controller
             'type' => 'required|in:inquiry,offer',
             'name' => 'required|string|max:80',
             'phone' => ['required', 'regex:/^07\d{8}$/'],
-            'message' => 'nullable|string|max:1000',
+            'message' => ['nullable', 'string', 'max:4000', function ($attr, $value, $fail) {
+                if (str_word_count(preg_replace('/[^\pL\pN\s]/u', ' ', (string) $value)) > 600) {
+                    $fail('Please keep your message under 600 words.');
+                }
+            }],
             'amount' => 'required_if:type,offer|nullable|integer|min:1',
         ], ['phone.regex' => 'Enter a Sri Lankan mobile number like 0771234567.']);
 
+        if ($v['type'] === 'inquiry' && ! $listing->plan->can_receive_messages) {
+            throw ValidationException::withMessages(['type' => 'This seller takes calls and WhatsApp only. Please call them.']);
+        }
         if ($v['type'] === 'offer' && ! $listing->plan->can_receive_offers) {
             throw ValidationException::withMessages(['type' => 'This seller is not accepting offers online. Please call them.']);
         }

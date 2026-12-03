@@ -186,9 +186,51 @@ class MarketplaceTest extends TestCase
             ->assertOk();
         $this->postJson('/api/listings/TL901001/inquiries', ['type' => 'offer', 'amount' => 7000000, 'name' => 'Buyer', 'phone' => '0711111111'])
             ->assertUnprocessable();
+        // messages: Standard (TL901003) and Premium only; Basic (TL901001) is call / WhatsApp only
         $this->postJson('/api/listings/TL901001/inquiries', ['type' => 'inquiry', 'name' => 'Buyer', 'phone' => '0711111111', 'message' => 'Still available?'])
+            ->assertUnprocessable()->assertJsonValidationErrors('type');
+        $this->postJson('/api/listings/TL901003/inquiries', ['type' => 'inquiry', 'name' => 'Buyer', 'phone' => '0711111111', 'message' => 'Still available?'])
             ->assertOk();
+        // 600 words at most
+        $this->postJson('/api/listings/TL901003/inquiries', ['type' => 'inquiry', 'name' => 'Buyer', 'phone' => '0711111111', 'message' => str_repeat('word ', 601)])
+            ->assertUnprocessable()->assertJsonValidationErrors('message');
         $this->assertSame(2, Inquiry::count());
+
+        $this->get('/ad/TL901001')->assertOk();
+        $this->assertFalse($this->get('/ad/TL901001')->viewData('boot')['page']['listing']['can_message']);
+        $this->assertTrue($this->get('/ad/TL901003')->viewData('boot')['page']['listing']['can_message']);
+    }
+
+    public function test_seller_upgrades_a_live_ad_and_it_applies_when_paid(): void
+    {
+        $seller = User::where('phone', '0770000001')->first();
+        $seller->update(['email' => 'nimal@test.lk']);
+        $ad = Listing::where('ref', 'TL901001')->first(); // Basic, live, owned by $seller
+        $this->assertSame('basic', $ad->plan->key);
+        $oldEnd = $ad->expires_at;
+
+        // smaller or same package: refused
+        $this->actingAs($seller)->postJson('/api/my/listings/TL901001/upgrade', ['plan' => 'free'])->assertUnprocessable();
+        // someone else's ad: not found
+        $this->actingAs(User::where('phone', '0770000002')->first())->postJson('/api/my/listings/TL901001/upgrade', ['plan' => 'premium'])->assertNotFound();
+
+        $res = $this->actingAs($seller)->postJson('/api/my/listings/TL901001/upgrade', ['plan' => 'premium'])->assertOk();
+        $this->assertSame(1000, $res->json('amount')); // Rs. 2,000 - Rs. 1,000
+        $this->actingAs($seller)->postJson('/api/my/listings/TL901001/upgrade', ['plan' => 'standard'])->assertUnprocessable(); // one at a time
+
+        $my = collect($this->actingAs($seller)->getJson('/api/my/listings')->json('data'))->firstWhere('id', 'TL901001');
+        $this->assertSame(['plan' => 'Premium', 'amount' => 1000], $my['upgrade']);
+        $this->assertSame('basic', $ad->fresh()->plan->key); // nothing changes before payment
+
+        $payment = \App\Models\Payment::where('kind', 'upgrade')->firstOrFail();
+        $this->actingAs($this->admin())->post("/admin/payments/{$payment->id}/paid", ['method' => 'bank_transfer', 'reference' => 'SLIP1'])
+            ->assertSessionHasNoErrors();
+
+        $ad->refresh();
+        $this->assertSame('premium', $ad->plan->key);
+        $this->assertSame('active', $ad->status);
+        $this->assertTrue($ad->expires_at->gte(now()->addDays(89)) && $ad->expires_at->gte($oldEnd));
+        Mail::assertSent(\App\Mail\NoticeMail::class, fn ($m) => $m->hasTo('nimal@test.lk') && str_contains($m->subjectLine, 'is now Premium'));
     }
 
     public function test_seller_sees_only_their_own_ads(): void

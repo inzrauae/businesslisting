@@ -8,13 +8,14 @@ class Plan extends Model
 {
     protected $fillable = [
         'key', 'name', 'price', 'days', 'photo_limit', 'ribbon', 'description', 'features',
-        'is_featured', 'can_receive_offers', 'price_alerts', 'sort', 'is_active',
+        'is_featured', 'can_receive_offers', 'can_receive_messages', 'price_alerts', 'sort', 'is_active',
     ];
 
     protected $casts = [
         'features' => 'array',
         'is_featured' => 'boolean',
         'can_receive_offers' => 'boolean',
+        'can_receive_messages' => 'boolean',
         'price_alerts' => 'boolean',
         'is_active' => 'boolean',
     ];

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Payment extends Model
 {
     protected $fillable = [
-        'listing_id', 'user_id', 'plan_id', 'amount', 'method', 'reference',
+        'listing_id', 'user_id', 'plan_id', 'kind', 'from_plan_id', 'amount', 'method', 'reference',
         'status', 'paid_at', 'notes', 'recorded_by',
     ];
 
@@ -27,6 +27,17 @@ class Payment extends Model
     public function plan(): BelongsTo
     {
         return $this->belongsTo(Plan::class);
+    }
+
+    /** For an upgrade: the package the ad had before. */
+    public function fromPlan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class, 'from_plan_id');
+    }
+
+    public function isUpgrade(): bool
+    {
+        return $this->kind === 'upgrade';
     }
 
     public function recorder(): BelongsTo

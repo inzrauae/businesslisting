@@ -19,7 +19,7 @@
     @forelse ($payments as $p)
       <tr>
         <td>@if ($p->listing)<a href="{{ route('admin.listings.show', $p->listing) }}"><b>{{ $p->listing->ref }}</b><br><span class="muted small">{{ \Illuminate\Support\Str::limit($p->listing->title, 40) }}</span></a>@else — @endif</td>
-        <td><span class="b b-{{ $p->plan->key }}">{{ $p->plan->name }}</span></td>
+        <td>@if ($p->isUpgrade())<span class="muted small">Upgrade {{ $p->fromPlan?->name }} →</span><br>@endif<span class="b b-{{ $p->plan->key }}">{{ $p->plan->name }}</span></td>
         <td class="nowrap"><b>Rs. {{ number_format($p->amount) }}</b><br><span class="muted small">{{ $p->created_at->format('d M Y') }}</span></td>
         <td class="small">{{ $p->listing?->contact_name ?? $p->user?->name }}<br><a class="muted" href="tel:{{ $p->listing?->contact_phone ?? $p->user?->phone }}">{{ $p->listing?->contact_phone ?? $p->user?->phone }}</a></td>
         <td><span class="b b-{{ $p->status }}">{{ $p->status }}</span>
@@ -30,7 +30,7 @@
               @csrf
               <select class="input" name="method" style="width:auto;height:34px"><option value="bank_transfer">Bank</option><option value="cash">Cash</option><option value="online">Online</option></select>
               <input class="input" name="reference" placeholder="Reference" style="width:120px;height:34px">
-              <label class="check small"><input type="checkbox" name="publish" value="1" checked> publish</label>
+              @unless ($p->isUpgrade())<label class="check small"><input type="checkbox" name="publish" value="1" checked> publish</label>@endunless
               <button class="btn btn-sm btn-gold">Mark paid</button>
             </form>
             <form method="post" action="{{ route('admin.payments.cancel', $p) }}" data-confirm="Cancel this payment?" style="margin-top:4px">@csrf<button class="btn btn-sm btn-danger">Cancel</button></form>

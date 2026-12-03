@@ -713,3 +713,13 @@ a.district{display:block}
   .my-btns .btn{flex:1}
   .my-title{font-size:14.5px}
 }
+
+/* upgrade dialog (My Ads) */
+.up-plans{display:grid;gap:10px;margin:14px 0}
+.up-plan{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px solid #e6e6ea;border-radius:12px;cursor:pointer}
+.up-plan:has(input:checked){border-color:var(--gold);background:#fff9ec}
+.up-plan span{flex:1;display:grid}
+.up-plan small{color:#6b6b72}
+.up-plan em{font-style:normal;font-weight:700;white-space:nowrap}
+.word-count{display:block;text-align:right}
+pre.bank-box{white-space:pre-wrap;font-family:var(--font);font-size:14px;line-height:1.6;margin:10px 0}

@@ -39,6 +39,27 @@
 </section>
 @endsection
 
+@section('after')
+<dialog class="modal" id="upModal" aria-labelledby="upTitle">
+  <form method="dialog" class="modal-card" id="upForm">
+    <button type="submit" value="cancel" class="icon-close modal-x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h3 id="upTitle">Upgrade your ad</h3>
+    <p class="muted" id="upFor"></p>
+    <div id="upStep1">
+      <div class="up-plans" id="upPlans"></div>
+      <p class="fine">You pay only the difference. Your ad stays live and keeps its ID; the new package starts when we confirm your payment, and your end date is extended.</p>
+      <button type="button" class="btn btn-gold btn-block" id="upSend">Request upgrade</button>
+    </div>
+    <div id="upStep2" hidden>
+      <p><b>Upgrade requested.</b> Please pay <b id="upAmount"></b> and use <b id="upRef"></b> as the reference:</p>
+      <pre class="bank-box" id="upBank"></pre>
+      <p class="fine">We also emailed you these details. Your ad moves to the new package as soon as we confirm the payment.</p>
+      <button type="submit" value="done" class="btn btn-dark btn-block">Done</button>
+    </div>
+  </form>
+</dialog>
+@endsection
+
 @push('scripts')
 <script src="{{ asset('js/pages/my-ads.js') }}?v={{ filemtime(public_path('js/pages/my-ads.js')) }}"></script>
 @endpush

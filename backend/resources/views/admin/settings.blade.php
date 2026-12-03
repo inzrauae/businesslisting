@@ -49,6 +49,8 @@
         <label class="f"><span>Ribbon</span><input class="input" name="ribbon" value="{{ $p->ribbon }}"></label>
       </div>
       <label class="f"><span>Short description</span><input class="input" name="description" value="{{ $p->description }}"></label>
+      <label class="check"><input type="checkbox" name="can_receive_messages" value="1" @checked($p->can_receive_messages)> Buyers can message through the site</label>
+      <label class="check"><input type="checkbox" name="can_receive_offers" value="1" @checked($p->can_receive_offers)> Buyers can make offers</label>
       <label class="check"><input type="checkbox" name="is_active" value="1" @checked($p->is_active)> Offered on the site</label>
       <button class="btn btn-dark" style="margin-top:8px;width:100%">Save {{ $p->name }}</button>
     </form>

@@ -269,26 +269,29 @@ function typeLabel(l) {
 function cardHTML(l) {
   const s = l.seller || {};
   const saved = Wish.has(l.id);
-  const tag = l.g === 'vehicle' ? 'Vehicle' : l.g === 'rent' ? 'Rent' : 'Property';
   const pkgTag = l.pkg === 'prem' ? '<span class="tag prem">Premium</span>' : l.pkg === 'feat' ? '<span class="tag feat">Featured</span>' : '';
+  const vTag = s.verified ? `<span class="tag verified">${icon('check')}Verified Seller</span>` : '';
+  const badge = l.cond || (l.g === 'rent' ? 'For Rent' : l.g === 'vehicle' ? '' : 'For Sale');
   return `
   <article class="card" data-t="${l.t}" data-g="${l.g}">
     <a class="card-cover" href="${listingUrl(l)}" aria-label="${esc(l.title)}"></a>
     <div class="card-media">
       <span class="fallback">${icon(l.t === 'rent' ? 'rent' : l.t)}</span>
       <img src="${esc(cardImg(l))}" alt="" loading="lazy" onerror="this.remove()">
-      <div class="tags"><span class="tag">${tag}</span>${pkgTag}</div>
+      <div class="tags">${vTag}${pkgTag}</div>
       <button class="wish${saved ? ' on' : ''}" data-wish="${l.id}" aria-pressed="${saved}" aria-label="Save ad">${icon('heart')}</button>
+      ${badge ? `<span class="cond">${esc(badge)}</span>` : ''}
       <span class="photos">${icon('camera')} ${l.photos.length}</span>
     </div>
     <div class="card-body">
-      <div class="card-meta"><span class="loc">${esc(l.town)}, ${esc(l.district)}</span><span>${typeLabel(l)}</span></div>
+      <div class="card-meta"><span class="cat">${esc(CAT_NAME[l.t] || 'Listing')}</span><span class="ago">${icon('clock')}${ago(l.days)}</span></div>
       <h3>${esc(l.title)}</h3>
       <div class="specs">${l.specs.map(x => `<span>${esc(x)}</span>`).join('')}</div>
-      <div class="seller"><span class="avatar">${s.ini}</span><b>${s.type}</b>${s.verified ? `<span class="vbadge">${icon('check')}Verified</span>` : ''}<span class="ago">${ago(l.days)}</span></div>
+      <div class="price">${formatPrice(l.price)}${l.per ? ` <small>${l.per}</small>` : ''}</div>
+      ${l.negotiable ? '<span class="nego">Negotiable</span>' : ''}
     </div>
     <div class="card-foot">
-      <div class="price">${formatPrice(l.price)}${l.per ? ` <small>${l.per}</small>` : ''}</div>
+      <span class="loc">${icon('pin')}${esc(l.town)}, ${esc(l.district)}</span>
       <div class="card-actions">
         ${l.wa !== false ? `<a href="${WA(`Hi, I'm interested in your ad on Trilink Holdings: ${l.title} (${l.id})`, intlPhone(l.phone))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
         <a href="tel:${esc(l.phone || PHONE)}" class="call">Call</a>

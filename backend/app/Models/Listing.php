@@ -191,6 +191,7 @@ class Listing extends Model
             'price' => (int) $this->price,
             'per' => $this->deal === 'rent' ? '/month' : '',
             'negotiable' => $this->negotiable,
+            'cond' => $this->details['Condition'] ?? null,
             'specs' => $this->specs ?? [],
             'photos' => $this->photos->map(fn ($p) => $p->url())->values()->all(),
             'thumbs' => $this->photos->map(fn ($p) => $p->thumbUrl())->values()->all(),

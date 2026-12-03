@@ -96,7 +96,7 @@ class ListingController extends Controller
             'make' => 'nullable|string|max:40', 'model' => 'nullable|string|max:40',
             'year' => 'nullable|integer|min:1950|max:' . (date('Y') + 1),
             'mileage' => 'nullable|integer|min:0|max:2000000',
-            'fuel' => 'nullable|string|max:20', 'gear' => 'nullable|string|max:20',
+            'fuel' => 'nullable|string|max:20', 'gear' => 'nullable|string|max:20', 'condition' => 'nullable|string|max:30',
             'size' => 'nullable|string|max:40', 'landType' => 'nullable|string|max:40',
             'beds' => 'nullable|integer|min:0|max:50', 'baths' => 'nullable|integer|min:0|max:50',
         ], ['phone.regex' => 'Enter a Sri Lankan mobile number like 0771234567.', 'agree.accepted' => 'Please accept the posting rules.',
@@ -238,6 +238,7 @@ class ListingController extends Controller
                 'Make' => $v['make'] ?? null, 'Model' => $v['model'] ?? null, 'Year' => $v['year'] ?? null,
                 'Mileage' => isset($v['mileage']) ? number_format($v['mileage']) . ' km' : null,
                 'Fuel' => $v['fuel'] ?? null, 'Transmission' => $v['gear'] ?? null,
+                'Condition' => $v['condition'] ?? null,
             ]);
             $specs = array_values(array_filter([
                 $v['year'] ?? null, isset($v['mileage']) ? number_format($v['mileage']) . ' km' : null,

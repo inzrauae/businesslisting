@@ -34,7 +34,8 @@ function renderExtra() {
       field('year', 'Year', 'type="number" min="1950" max="2027" inputmode="numeric" placeholder="e.g. 2018"') +
       field('mileage', 'Mileage (km)', 'type="number" min="0" inputmode="numeric"') +
       select('fuel', 'Fuel', ['Petrol', 'Diesel', 'Hybrid', 'Electric']) +
-      select('gear', 'Transmission', ['Automatic', 'Manual']);
+      select('gear', 'Transmission', ['Automatic', 'Manual']) +
+      select('condition', 'Condition', ['Brand New', 'Reconditioned', 'Used – Like New', 'Used – Good', 'Used – Fair']);
   } else if (cat === 'land') {
     html = field('size', 'Land size', 'placeholder="e.g. 20 perches"') + select('landType', 'Land type', ['Residential', 'Agricultural', 'Commercial', 'Tea / Rubber / Coconut']);
   } else {

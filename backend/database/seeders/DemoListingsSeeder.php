@@ -10,7 +10,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
- * SAMPLE ads for testing the site (the same 18 ads as the original static pages).
+ * SAMPLE ads for testing the site (the same 18 ads as the original static pages), IDs TL901001-TL901018.
  * Run with: php artisan db:seed --class=DemoListingsSeeder   (do not run on the live site)
  */
 class DemoListingsSeeder extends Seeder
@@ -103,7 +103,8 @@ class DemoListingsSeeder extends Seeder
         ];
 
         foreach ($ads as [$ref, $cat, $deal, $title, $district, $town, $price, $specs, $photos, $planKey, $sk, $hours, $details, $desc]) {
-            if (Listing::withTrashed()->where('ref', $ref)->exists()) {
+            $ref = 'TL9' . str_pad(substr($ref, 1), 5, '0', STR_PAD_LEFT); // P1001 -> TL901001 (a range real ads never reach)
+            if (Listing::withTrashed()->where('ref', $ref)->orWhere(fn ($q) => $q->where('user_id', $users[$sk]->id)->where('title', $title))->exists()) {
                 continue;
             }
             $plan = Plan::where('key', $planKey)->first();

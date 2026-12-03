@@ -52,7 +52,7 @@
             <option value="report">Report an ad or a scam</option>
           </select>
         </label>
-        <label class="f-block" id="adIdField" hidden><span class="f-label">Ad ID (if you have it)</span><input class="input" name="adId" placeholder="e.g. P1002"></label>
+        <label class="f-block" id="adIdField" hidden><span class="f-label">Ad ID (if you have it)</span><input class="input" name="adId" placeholder="e.g. TL100245"></label>
         <label class="f-block"><span class="f-label">Message</span><textarea class="input" name="msg" rows="5" required minlength="10" placeholder="How can we help?"></textarea></label>
         <input type="text" name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
         <button class="btn btn-gold btn-block" type="submit">Send message</button>

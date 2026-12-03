@@ -49,7 +49,7 @@ return new class extends Migration
 
         Schema::create('listings', function (Blueprint $table) {
             $table->id();
-            $table->string('ref', 16)->unique();           // public ad ID shown to users, e.g. P1001
+            $table->string('ref', 16)->unique();           // public ad ID shown to users, e.g. TL100001
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->foreignId('category_id')->constrained();
             $table->foreignId('district_id')->constrained();

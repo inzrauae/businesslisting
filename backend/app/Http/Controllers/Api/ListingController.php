@@ -54,7 +54,7 @@ class ListingController extends Controller
         ]);
     }
 
-    /** GET /api/listings/by-refs?refs=P1001,V1003 — saved ads for visitors who are not logged in. */
+    /** GET /api/listings/by-refs?refs=TL100001,TL100002 — saved ads for visitors who are not logged in. */
     public function byRefs(Request $request): JsonResponse
     {
         $refs = array_slice(array_filter(explode(',', (string) $request->query('refs'))), 0, 100);
@@ -86,7 +86,7 @@ class ListingController extends Controller
             'town' => 'required|string|max:60',
             'desc' => 'required|string|min:30|max:1500',
             'plan' => 'required|exists:plans,key',
-            'photos' => 'nullable|array|max:' . ($plan?->photo_limit ?? 1),
+            'photos' => 'required|array|min:1|max:' . ($plan?->photo_limit ?? 1),
             'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:8192',
             'name' => 'required|string|max:80',
             'phone' => ['required', 'regex:/^07\d{8}$/'],
@@ -99,7 +99,9 @@ class ListingController extends Controller
             'fuel' => 'nullable|string|max:20', 'gear' => 'nullable|string|max:20',
             'size' => 'nullable|string|max:40', 'landType' => 'nullable|string|max:40',
             'beds' => 'nullable|integer|min:0|max:50', 'baths' => 'nullable|integer|min:0|max:50',
-        ], ['phone.regex' => 'Enter a Sri Lankan mobile number like 0771234567.', 'agree.accepted' => 'Please accept the posting rules.']);
+        ], ['phone.regex' => 'Enter a Sri Lankan mobile number like 0771234567.', 'agree.accepted' => 'Please accept the posting rules.',
+            'photos.required' => 'Please add at least 1 photo.', 'photos.min' => 'Please add at least 1 photo.',
+            'photos.max' => 'Your package allows :max photos. Remove some or choose a bigger package.']);
 
         $user = $this->sellerFor($request, $v);
         $deal = $v['group'] === 'property' ? ($v['deal'] ?? 'sale') : 'sale';

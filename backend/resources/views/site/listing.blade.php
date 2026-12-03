@@ -35,7 +35,7 @@
       <label class="f-block"><span class="f-label">Mobile number</span><input class="input" name="phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="07X XXX XXXX" value="{{ auth()->user()?->phone }}"></label>
     </div>
     <label class="f-block"><span class="f-label">Message (optional)</span><textarea class="input" name="msg" rows="3" placeholder="When can I inspect it?"></textarea></label>
-    <button type="submit" value="send" class="btn btn-gold btn-block">Send offer on WhatsApp</button>
+    <button type="submit" value="send" class="btn btn-gold btn-block">Send offer to seller</button>
     <p class="fine">Your offer is sent to the seller through Trilink. Never pay before you have inspected the item.</p>
   </form>
 </dialog>

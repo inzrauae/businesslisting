@@ -80,6 +80,7 @@ function addFiles(files) {
   const room = limit - photos.length;
   if (room <= 0) { toast(`Your package allows ${limit} photo${limit > 1 ? 's' : ''}. Choose a bigger package for more.`); return; }
   imgs.slice(0, room).forEach(file => photos.push({ file, url: URL.createObjectURL(file) }));
+  if (photos.length) $('[data-for="photos"]').classList.remove('show');
   if (imgs.length > room) toast(`Only ${room} more photo${room > 1 ? 's' : ''} allowed on this package`);
   renderPreviews();
 }
@@ -135,6 +136,7 @@ function renderReview() {
 function validStep(n) {
   const fs = $(`.wstep[data-step="${n}"]`);
   if (n === 1 && !f.cat?.value) { $('[data-for="cat"]').classList.add('show'); return false; }
+  if (n === 4 && !photos.length) { $('[data-for="photos"]').classList.add('show'); $('#dropzone').scrollIntoView({ block: 'center', behavior: 'smooth' }); return false; }
   if (n === 5 && !f.agree.checked) { $('[data-for="agree"]').classList.add('show'); }
   const bad = $$('input, select, textarea', fs).find(x => !x.checkValidity());
   if (bad) { bad.reportValidity(); bad.focus(); return false; }
@@ -205,4 +207,13 @@ async function submitAd() {
 
 renderTiles();
 syncPlan();
-if (USER) { f.name.value = USER.name || ''; f.phone.value = USER.phone || ''; f.email.value = USER.email || ''; }
+// logged in: contact details come from the account; the account email cannot be changed here
+if (USER) {
+  f.name.value = USER.name || '';
+  f.phone.value = USER.phone || '';
+  if (USER.email) {
+    f.email.value = USER.email;
+    f.email.readOnly = true;
+    f.email.closest('.f-block').querySelector('.hint').textContent = 'Your account email. Approval notices and buyer messages are sent here.';
+  }
+}

@@ -34,17 +34,21 @@ class Listing extends Model
 
     protected static function booted(): void
     {
-        // public ad ID: P1001 (property), V2001 (vehicle), R3001 (rental) style
+        // public ad ID: TL + 6 digits, e.g. TL100001 (demo ads use TL901001-TL901018)
         static::creating(function (Listing $l) {
             $l->ref ??= 'TMP' . Str::upper(Str::random(8));
         });
         static::created(function (Listing $l) {
             if (str_starts_with($l->ref, 'TMP')) {
-                $group = $l->deal === 'rent' ? 'R' : ($l->category?->group === 'vehicle' ? 'V' : 'P');
-                $l->ref = $group . (1000 + $l->id);
+                $l->ref = self::refFor($l->id);
                 $l->saveQuietly();
             }
         });
+    }
+
+    public static function refFor(int $id): string
+    {
+        return 'TL' . (100000 + $id);
     }
 
     /* ---------- relations ---------- */

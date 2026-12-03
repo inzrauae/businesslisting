@@ -78,7 +78,7 @@
         <!-- STEP 4 -->
         <fieldset class="wstep" data-step="4">
           <legend>Add photos</legend>
-          <p class="muted">Your <b id="pkgName">Free</b> package allows <b id="photoLimit">1</b> photo<span id="photoPlural"></span>. Clear, bright photos get more interest.</p>
+          <p class="muted"><b>At least 1 photo is required.</b> Your <b id="pkgName">Free</b> package allows up to <b id="photoLimit">1</b> photo<span id="photoPlural"></span>. Clear, bright photos get more interest. Photos are marked with the Trilink logo.</p>
           <label class="dropzone" id="dropzone">
             <input type="file" id="photoInput" accept="image/*" multiple hidden>
             <span class="dz-ico"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></svg></span>
@@ -86,11 +86,13 @@
             <span>or drag and drop them here · JPG or PNG</span>
           </label>
           <div class="previews" id="previews"></div>
+          <p class="f-error" data-for="photos">Please add at least 1 photo of your property or vehicle.</p>
         </fieldset>
 
         <!-- STEP 5 -->
         <fieldset class="wstep" data-step="5">
           <legend>Your contact details</legend>
+          @auth<p class="muted small" id="accountNote">Filled in from your account. You can change the name and mobile number shown on this ad.</p>@endauth
           <div class="f-row">
             <label class="f-block"><span class="f-label">Your name</span><input class="input" name="name" required autocomplete="name"></label>
             <label class="f-block"><span class="f-label">Mobile number</span><input class="input" name="phone" type="tel" required pattern="0?7[0-9]{8}" inputmode="tel" autocomplete="tel" placeholder="07X XXX XXXX">

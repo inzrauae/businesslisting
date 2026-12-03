@@ -38,6 +38,19 @@ class MarketplaceTest extends TestCase
                 return true;
             }
         });
+        // photos uploaded in tests go to a throw-away folder (deleted in tearDown)
+        $this->app->instance(\App\Services\ImageService::class, new class extends \App\Services\ImageService {
+            public function store(\Illuminate\Http\UploadedFile $file, string $folder = 'listings'): array
+            {
+                return parent::store($file, 'phpunit-tmp');
+            }
+        });
+    }
+
+    protected function tearDown(): void
+    {
+        \Illuminate\Support\Facades\File::deleteDirectory(public_path('uploads/phpunit-tmp'));
+        parent::tearDown();
     }
 
     private function admin(): User
@@ -52,12 +65,13 @@ class MarketplaceTest extends TestCase
             'price' => 15000000, 'district' => 'Kandy', 'town' => 'Peradeniya', 'plan' => 'free',
             'desc' => 'A nice family house close to schools, shops and the main road.',
             'name' => 'Test Seller', 'phone' => '077 123 4567', 'email' => 'Seller@Test.lk', 'agree' => 1, 'beds' => 3,
+            'photos' => [\Illuminate\Http\UploadedFile::fake()->image('front.jpg', 1200, 800)],
         ], $over);
     }
 
     public function test_public_pages_load(): void
     {
-        foreach (['/', '/ads', '/ad/P1002', '/districts', '/map', '/packages', '/post-ad', '/how-it-works', '/about', '/contact', '/saved', '/login', '/legal'] as $url) {
+        foreach (['/', '/ads', '/ad/TL901002', '/districts', '/map', '/packages', '/post-ad', '/how-it-works', '/about', '/contact', '/saved', '/login', '/legal'] as $url) {
             $this->get($url)->assertOk();
         }
         $this->get('/ad/UNKNOWN')->assertNotFound();
@@ -79,14 +93,14 @@ class MarketplaceTest extends TestCase
 
     public function test_pending_and_expired_ads_are_hidden(): void
     {
-        Listing::where('ref', 'P1001')->update(['status' => 'pending']);
-        Listing::where('ref', 'P1002')->update(['expires_at' => now()->subDay()]);
+        Listing::where('ref', 'TL901001')->update(['status' => 'pending']);
+        Listing::where('ref', 'TL901002')->update(['expires_at' => now()->subDay()]);
 
-        $this->get('/ad/P1001')->assertNotFound();
-        $this->get('/ad/P1002')->assertNotFound();
+        $this->get('/ad/TL901001')->assertNotFound();
+        $this->get('/ad/TL901002')->assertNotFound();
         $refs = collect($this->getJson('/api/listings?per_page=48')->json('data'))->pluck('id');
-        $this->assertNotContains('P1001', $refs);
-        $this->assertNotContains('P1002', $refs);
+        $this->assertNotContains('TL901001', $refs);
+        $this->assertNotContains('TL901002', $refs);
     }
 
     public function test_guest_can_post_a_paid_ad_with_photos(): void
@@ -143,13 +157,13 @@ class MarketplaceTest extends TestCase
         });
 
         $this->postJson('/api/auth/verify', ['email' => 'new@user.lk', 'code' => '000000'])->assertUnprocessable();
-        $this->postJson('/api/auth/verify', ['email' => 'new@user.lk', 'code' => $code, 'saved' => ['P1001']])
+        $this->postJson('/api/auth/verify', ['email' => 'new@user.lk', 'code' => $code, 'saved' => ['TL901001']])
             ->assertOk()->assertJsonPath('user.name', 'New User');
 
         $user = User::where('email', 'new@user.lk')->first();
         $this->assertNotNull($user->email_verified_at);
         $this->assertAuthenticatedAs($user);
-        $this->assertEquals(['P1001'], $user->savedListings()->pluck('ref')->all());
+        $this->assertEquals(['TL901001'], $user->savedListings()->pluck('ref')->all());
 
         // the same code cannot be used twice
         auth()->logout();
@@ -168,11 +182,11 @@ class MarketplaceTest extends TestCase
 
     public function test_offers_only_on_premium_ads(): void
     {
-        $this->postJson('/api/listings/P1002/inquiries', ['type' => 'offer', 'amount' => 60000000, 'name' => 'Buyer', 'phone' => '0711111111'])
+        $this->postJson('/api/listings/TL901002/inquiries', ['type' => 'offer', 'amount' => 60000000, 'name' => 'Buyer', 'phone' => '0711111111'])
             ->assertOk();
-        $this->postJson('/api/listings/P1001/inquiries', ['type' => 'offer', 'amount' => 7000000, 'name' => 'Buyer', 'phone' => '0711111111'])
+        $this->postJson('/api/listings/TL901001/inquiries', ['type' => 'offer', 'amount' => 7000000, 'name' => 'Buyer', 'phone' => '0711111111'])
             ->assertUnprocessable();
-        $this->postJson('/api/listings/P1001/inquiries', ['type' => 'inquiry', 'name' => 'Buyer', 'phone' => '0711111111', 'message' => 'Still available?'])
+        $this->postJson('/api/listings/TL901001/inquiries', ['type' => 'inquiry', 'name' => 'Buyer', 'phone' => '0711111111', 'message' => 'Still available?'])
             ->assertOk();
         $this->assertSame(2, Inquiry::count());
     }
@@ -228,16 +242,16 @@ class MarketplaceTest extends TestCase
         $this->get('/admin')->assertRedirect('/admin/login');
         $this->actingAs(User::where('role', 'user')->first())->get('/admin')->assertRedirect('/admin/login');
         $admin = $this->admin();
-        foreach (['/admin', '/admin/listings', '/admin/listings/P1001', '/admin/payments', '/admin/users', '/admin/messages', '/admin/settings', '/admin/sms-log'] as $url) {
+        foreach (['/admin', '/admin/listings', '/admin/listings/TL901001', '/admin/payments', '/admin/users', '/admin/messages', '/admin/settings', '/admin/sms-log'] as $url) {
             $this->actingAs($admin)->get($url)->assertOk();
         }
     }
 
     public function test_expired_ads_are_closed_by_the_scheduler(): void
     {
-        Listing::where('ref', 'P1001')->update(['expires_at' => now()->subMinute()]);
+        Listing::where('ref', 'TL901001')->update(['expires_at' => now()->subMinute()]);
         $this->artisan('ads:expire')->assertSuccessful();
-        $this->assertSame('expired', Listing::where('ref', 'P1001')->value('status'));
+        $this->assertSame('expired', Listing::where('ref', 'TL901001')->value('status'));
     }
 
     public function test_contact_form_and_spam_trap(): void
@@ -256,9 +270,9 @@ class MarketplaceTest extends TestCase
 
     public function test_sitemap_lists_live_ads_only_and_robots_points_to_it(): void
     {
-        Listing::where('ref', 'P1001')->update(['status' => 'pending']);
+        Listing::where('ref', 'TL901001')->update(['status' => 'pending']);
         $res = $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
-        $res->assertSee('/ad/P1002', false)->assertDontSee('/ad/P1001<', false)->assertSee('/packages', false);
+        $res->assertSee('/ad/TL901002', false)->assertDontSee('/ad/TL901001<', false)->assertSee('/packages', false);
 
         $this->get('/robots.txt')->assertOk()->assertSee('Sitemap: ' . url('/sitemap.xml'), false)->assertSee('Disallow: /admin');
     }
@@ -271,8 +285,8 @@ class MarketplaceTest extends TestCase
     public function test_pages_carry_content_and_structured_data_without_javascript(): void
     {
         // an ad: real title, price, details and schema.org data in the HTML itself
-        $ad = Listing::where('ref', 'V1003')->first();
-        $this->get('/ad/V1003')->assertOk()
+        $ad = Listing::where('ref', 'TL901003')->first();
+        $this->get('/ad/TL901003')->assertOk()
             ->assertSee('<h1>' . e($ad->title) . '</h1>', false)
             ->assertSee('Rs. ' . number_format($ad->price))
             ->assertSee('"@type":["Car","Product"]', false)
@@ -330,5 +344,40 @@ class MarketplaceTest extends TestCase
         \App\Models\Plan::where('key', 'basic')->update(['price' => 1250]);
         $this->seed(CatalogSeeder::class);
         $this->assertSame(1250, (int) \App\Models\Plan::where('key', 'basic')->value('price'));
+    }
+
+    public function test_photos_are_required_ids_start_with_tl_and_photos_are_watermarked(): void
+    {
+        $this->postJson('/api/listings', $this->adPayload(['photos' => []]))
+            ->assertUnprocessable()->assertJsonValidationErrors('photos');
+
+        // a plain photo: after saving, the bottom-right corner must contain the gold logo
+        $res = $this->postJson('/api/listings', $this->adPayload([
+            'photos' => [\Illuminate\Http\UploadedFile::fake()->image('plain.jpg', 1600, 1000)],
+        ]))->assertCreated();
+        $ref = $res->json('ref');
+        $this->assertMatchesRegularExpression('/^TL\d{6}$/', $ref);
+
+        $photo = Listing::where('ref', $ref)->first()->photos()->first();
+        $img = imagecreatefromjpeg(public_path($photo->path));
+        [$w, $h] = [imagesx($img), imagesy($img)];
+        $gold = 0;
+        for ($x = (int) ($w * 0.75); $x < $w; $x += 6) {
+            for ($y = (int) ($h * 0.6); $y < $h; $y += 6) {
+                $c = imagecolorat($img, $x, $y);
+                [$r, $g, $b] = [($c >> 16) & 255, ($c >> 8) & 255, $c & 255];
+                $gold += ($r > 150 && $r - $b > 90 && $g > 90) ? 1 : 0;
+            }
+        }
+        $this->assertGreaterThan(20, $gold, 'watermark not found in the corner');
+    }
+
+    public function test_post_ad_is_prefilled_for_logged_in_seller(): void
+    {
+        $user = User::create(['name' => 'Kamal', 'email' => 'kamal@test.lk']);
+        Listing::where('ref', 'TL901001')->update(['user_id' => $user->id, 'contact_phone' => '0712223334']);
+
+        $boot = $this->actingAs($user)->get('/post-ad')->assertOk()->viewData('boot');
+        $this->assertSame(['Kamal', '0712223334', 'kamal@test.lk'], [$boot['user']['name'], $boot['user']['phone'], $boot['user']['email']]);
     }
 }

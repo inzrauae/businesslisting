@@ -125,7 +125,7 @@ class SeoController extends Controller
                 '## How it works',
                 '- Sellers post an ad (property or vehicle) with photos and choose a package. Every ad is reviewed before it is published.',
                 '- Buyers search by category, district and price, then call or WhatsApp the seller directly, or send a message through the site.',
-                '- Ad pages: ' . url('/ad/{AD-ID}') . ' (for example ' . url('/ad/P1001') . '). Ad IDs start with P (property), V (vehicle) or R (rental).',
+                '- Ad pages: ' . url('/ad/{AD-ID}') . ' (for example ' . url('/ad/TL100001') . '). Ad IDs start with TL.',
                 '- Safety: never pay before seeing the property or vehicle in person; check deeds and survey plans for land, and the CR book for vehicles.',
                 '',
                 '## Frequently asked questions',

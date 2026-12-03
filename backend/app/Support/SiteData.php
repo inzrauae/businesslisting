@@ -24,7 +24,8 @@ class SiteData
             'auth' => \App\Services\Notifier::channel(), // mail | sms: how login codes are sent
             'user' => $user && ! $user->isAdmin() ? [
                 'name' => $user->name,
-                'phone' => $user->phone,
+                // accounts made by email login get their phone from their last ad
+                'phone' => $user->phone ?: $user->listings()->latest()->value('contact_phone'),
                 'email' => $user->email,
                 'saved' => $user->savedListings()->pluck('ref'),
             ] : null,

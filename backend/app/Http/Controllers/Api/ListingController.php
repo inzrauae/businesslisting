@@ -101,7 +101,11 @@ class ListingController extends Controller
             'beds' => 'nullable|integer|min:0|max:50', 'baths' => 'nullable|integer|min:0|max:50',
         ], ['phone.regex' => 'Enter a Sri Lankan mobile number like 0771234567.', 'agree.accepted' => 'Please accept the posting rules.',
             'photos.required' => 'Please add at least 1 photo.', 'photos.min' => 'Please add at least 1 photo.',
-            'photos.max' => 'Your package allows :max photos. Remove some or choose a bigger package.']);
+            'photos.max' => 'Your package allows :max photos. Remove some or choose a bigger package.',
+            'photos.*.uploaded' => 'A photo is too large to upload. Please choose a smaller photo (under 8 MB).',
+            'photos.*.max' => 'A photo is too large. Please choose one under 8 MB.',
+            'photos.*.image' => 'Please add photos only (JPG, PNG or WEBP).',
+            'photos.*.mimes' => 'Please add photos only (JPG, PNG or WEBP).']);
 
         $user = $this->sellerFor($request, $v);
         $deal = $v['group'] === 'property' ? ($v['deal'] ?? 'sale') : 'sale';

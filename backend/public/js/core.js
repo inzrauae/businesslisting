@@ -108,7 +108,7 @@ function renderLayout() {
       <a href="/saved" class="icon-btn hide-mobile" title="Saved ads" aria-label="Saved ads">${icon('heart')}<span class="badge" id="wishCount">0</span></a>
       <a href="/ads" class="icon-btn show-mobile" aria-label="Search">${icon('search')}</a>
       <a href="/saved" class="icon-btn show-mobile" aria-label="Saved ads and alerts">${icon('bell')}<span class="dot-badge" id="wishDot" hidden></span></a>
-      ${USER ? `<a href="/my-ads" class="btn btn-ghost btn-sm" title="${esc(USER.name)}">My Ads</a>` : '<a href="/login" class="btn btn-ghost btn-sm">Login</a>'}
+      ${USER ? `<a href="/my-ads" class="btn btn-ghost btn-sm" title="${esc(USER.name)}">My Ads</a><button type="button" class="btn btn-ghost btn-sm hide-mobile" data-logout title="Log out of ${esc(USER.name)}">Log out</button>` : '<a href="/login" class="btn btn-ghost btn-sm">Login</a>'}
       <a href="/post-ad" class="btn btn-gold btn-sm">+ Post Free Ad</a>
       <button class="menu-toggle" id="menuToggle" aria-label="Open menu"><span></span><span></span><span></span></button>
     </div>

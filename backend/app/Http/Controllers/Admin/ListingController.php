@@ -31,6 +31,12 @@ class ListingController extends Controller
             $q->where(fn ($w) => $w->where('ref', $term)->orWhere('title', 'like', "%{$term}%")
                 ->orWhere('contact_phone', 'like', "%{$term}%")->orWhere('contact_name', 'like', "%{$term}%"));
         }
+        if (in_array($deal = $request->query('deal'), ['sale', 'rent'], true)) {
+            $q->where('deal', $deal);
+        }
+        if ($group = $request->query('group')) {
+            $q->whereHas('category', fn ($c) => $c->where('group', $group));
+        }
         if ($plan = $request->query('plan')) {
             $q->whereHas('plan', fn ($p) => $p->where('key', $plan));
         }
@@ -64,6 +70,7 @@ class ListingController extends Controller
             'price' => 'required|integer|min:1',
             'negotiable' => 'nullable|boolean',
             'deal' => 'required|in:sale,rent',
+            'rent_period' => 'nullable|in:day,week,month',
             'category_id' => 'required|exists:categories,id',
             'district_id' => 'required|exists:districts,id',
             'plan_id' => 'required|exists:plans,id',
@@ -89,6 +96,7 @@ class ListingController extends Controller
         }
         $v['details'] = $details;
         $v['negotiable'] = $request->boolean('negotiable');
+        $v['rent_period'] = $v['deal'] === 'rent' ? ($v['rent_period'] ?? 'month') : null;
 
         $listing->update($v);
 

@@ -5,18 +5,28 @@
 @php $tabs = ['pending' => 'Waiting for review', 'live' => 'Live', 'rejected' => 'Rejected', 'expired' => 'Expired', 'sold' => 'Sold', 'all' => 'All']; @endphp
 <div class="tabs">
   @foreach ($tabs as $key => $label)
-    <a href="{{ route('admin.listings.index', ['status' => $key] + request()->only('q', 'plan')) }}" class="{{ $status === $key ? 'on' : '' }}">{{ $label }}@if (isset($counts[$key === 'live' ? 'active' : $key]))<b>{{ $counts[$key === 'live' ? 'active' : $key] }}</b>@endif</a>
+    <a href="{{ route('admin.listings.index', ['status' => $key] + request()->only('q', 'plan', 'deal', 'group')) }}" class="{{ $status === $key ? 'on' : '' }}">{{ $label }}@if (isset($counts[$key === 'live' ? 'active' : $key]))<b>{{ $counts[$key === 'live' ? 'active' : $key] }}</b>@endif</a>
   @endforeach
 </div>
 <form class="toolbar" method="get">
   <input type="hidden" name="status" value="{{ $status }}">
   <input class="input" name="q" value="{{ request('q') }}" placeholder="Search ad ID, title, phone or name">
+  <select class="input" name="group" style="min-width:130px">
+    <option value="">Property &amp; vehicles</option>
+    <option value="property" @selected(request('group') === 'property')>Property</option>
+    <option value="vehicle" @selected(request('group') === 'vehicle')>Vehicles</option>
+  </select>
+  <select class="input" name="deal" style="min-width:130px">
+    <option value="">Sale &amp; rent</option>
+    <option value="sale" @selected(request('deal') === 'sale')>For sale</option>
+    <option value="rent" @selected(request('deal') === 'rent')>For rent</option>
+  </select>
   <select class="input" name="plan" style="min-width:150px">
     <option value="">All packages</option>
     @foreach ($plans as $p)<option value="{{ $p->key }}" @selected(request('plan') === $p->key)>{{ $p->name }}</option>@endforeach
   </select>
   <button class="btn btn-dark">Search</button>
-  @if (request('q') || request('plan'))<a class="btn btn-out" href="{{ route('admin.listings.index', ['status' => $status]) }}">Clear</a>@endif
+  @if (request('q') || request('plan') || request('deal') || request('group'))<a class="btn btn-out" href="{{ route('admin.listings.index', ['status' => $status]) }}">Clear</a>@endif
 </form>
 
 <div class="table-wrap">
@@ -28,9 +38,9 @@
       <tr>
         <td><a class="ad-cell" href="{{ route('admin.listings.show', $l) }}">
           @if ($l->photos->first())<img src="{{ $l->photos->first()->thumbUrl() }}" alt="">@else<span class="ph"></span>@endif
-          <span><b>{{ \Illuminate\Support\Str::limit($l->title, 55) }}</b><small>{{ $l->ref }} · {{ $l->category->name }}{{ $l->deal === 'rent' ? ' (rent)' : '' }} · {{ $l->district->name }}</small></span>
+          <span><b>{{ \Illuminate\Support\Str::limit($l->title, 55) }}</b><small>{{ $l->ref }} · {{ $l->category->name }}@if ($l->deal === 'rent') <span class="b b-rent">For rent</span>@endif · {{ $l->district->name }}</small></span>
         </a></td>
-        <td class="nowrap">Rs. {{ number_format($l->price) }}</td>
+        <td class="nowrap">Rs. {{ number_format($l->price) }}@if ($l->deal === 'rent')<br><span class="muted small">per {{ $l->rent_period ?: 'month' }}</span>@endif</td>
         <td><span class="b b-{{ $l->plan->key }}">{{ $l->plan->name }}</span>@unless ($paid)<br><span class="b b-pending" style="margin-top:4px">Unpaid</span>@endunless</td>
         <td class="small">{{ $l->contact_name }}<br><span class="muted">{{ $l->contact_phone }}</span>@if ($l->user?->is_verified) ✔@endif</td>
         <td><span class="b b-{{ $l->status }}">{{ $l->isLive() ? 'live' : $l->status }}</span>

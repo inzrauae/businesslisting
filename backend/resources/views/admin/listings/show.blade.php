@@ -14,7 +14,7 @@
     <div class="card">
       <h2>{{ $l->title }} <span class="b b-{{ $l->status }}" style="margin-left:auto">{{ $l->isLive() ? 'live' : $l->status }}</span></h2>
       <dl class="kv">
-        <dt>Price</dt><dd>Rs. {{ number_format($l->price) }}{{ $l->deal === 'rent' ? ' / month' : '' }}{{ $l->negotiable ? ' (negotiable)' : '' }}</dd>
+        <dt>Price</dt><dd>Rs. {{ number_format($l->price) }}{{ $l->deal === 'rent' ? ' / ' . ($l->rent_period ?: 'month') : '' }}{{ $l->negotiable ? ' (negotiable)' : '' }}</dd>
         <dt>Category</dt><dd>{{ $l->category->name }} · {{ $l->deal === 'rent' ? 'For rent' : 'For sale' }}</dd>
         <dt>Location</dt><dd>{{ $l->town }}, {{ $l->district->name }}</dd>
         <dt>Package</dt><dd><span class="b b-{{ $l->plan->key }}">{{ $l->plan->name }}</span> {{ $l->plan->priceLabel() }} · {{ $l->plan->days }} days · {{ $l->plan->photo_limit }} photos</dd>
@@ -52,6 +52,7 @@
       <div class="row3">
         <label class="f"><span>Price (Rs.)</span><input class="input" type="number" name="price" value="{{ old('price', $l->price) }}" required></label>
         <label class="f"><span>Deal</span><select class="input" name="deal"><option value="sale" @selected($l->deal === 'sale')>For sale</option><option value="rent" @selected($l->deal === 'rent')>For rent</option></select></label>
+        <label class="f"><span>Rent per (rentals)</span><select class="input" name="rent_period">@foreach (['month' => 'Month', 'week' => 'Week', 'day' => 'Day'] as $k => $t)<option value="{{ $k }}" @selected(($l->rent_period ?: 'month') === $k)>{{ $t }}</option>@endforeach</select></label>
         <label class="f"><span>Package</span><select class="input" name="plan_id">@foreach ($plans as $p)<option value="{{ $p->id }}" @selected($l->plan_id === $p->id)>{{ $p->name }}</option>@endforeach</select></label>
       </div>
       <div class="row3">

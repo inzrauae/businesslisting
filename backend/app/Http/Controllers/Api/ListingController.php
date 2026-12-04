@@ -78,6 +78,7 @@ class ListingController extends Controller
         $v = $request->validate([
             'group' => 'required|in:property,vehicle',
             'deal' => 'nullable|in:sale,rent',
+            'rent_period' => 'nullable|in:day,week,month',
             'cat' => ['required', Rule::exists('categories', 'key')->where('group', $request->input('group'))->where('is_active', true)],
             'title' => 'required|string|min:5|max:80',
             'price' => 'required|integer|min:1|max:99999999999',
@@ -108,16 +109,17 @@ class ListingController extends Controller
             'photos.*.mimes' => 'Please add photos only (JPG, PNG or WEBP).']);
 
         $user = $this->sellerFor($request, $v);
-        $deal = $v['group'] === 'property' ? ($v['deal'] ?? 'sale') : 'sale';
+        $deal = $v['deal'] ?? 'sale';
+        $rentPeriod = $deal === 'rent' ? ($v['rent_period'] ?? ($v['group'] === 'vehicle' ? 'day' : 'month')) : null;
         [$specs, $details] = $this->specsAndDetails($v);
 
-        $listing = DB::transaction(function () use ($v, $user, $plan, $deal, $specs, $details) {
+        $listing = DB::transaction(function () use ($v, $user, $plan, $deal, $rentPeriod, $specs, $details) {
             $listing = Listing::create([
                 'user_id' => $user->id,
                 'category_id' => Category::where('key', $v['cat'])->value('id'),
                 'district_id' => District::where('name', $v['district'])->value('id'),
                 'plan_id' => $plan->id,
-                'deal' => $deal, 'town' => $v['town'], 'title' => $v['title'], 'description' => $v['desc'],
+                'deal' => $deal, 'rent_period' => $rentPeriod, 'town' => $v['town'], 'title' => $v['title'], 'description' => $v['desc'],
                 'price' => $v['price'], 'negotiable' => (bool) ($v['negotiable'] ?? false),
                 'specs' => $specs, 'details' => $details,
                 'contact_name' => $v['name'], 'contact_phone' => $v['phone'], 'whatsapp' => (bool) ($v['whatsapp'] ?? true),

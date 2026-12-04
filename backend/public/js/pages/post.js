@@ -15,10 +15,18 @@ function renderTiles() {
   const cats = CATEGORIES[g].filter(c => c.key !== 'rent');
   $('#catTiles').innerHTML = cats.map(c => `
     <label class="tile"><input type="radio" name="cat" value="${c.key}"><span>${icon(c.key)}<b>${c.name}</b></span></label>`).join('');
-  $('#dealRadios').hidden = g !== 'property';
-  if (g !== 'property') f.deal.value = 'sale';
   renderExtra();
+  renderDeal();
 }
+/* rentals: property or vehicles, rent per month / week / day */
+function renderDeal() {
+  const rent = f.deal.value === 'rent';
+  $('#rentPeriod').hidden = !rent;
+  if (rent && !renderDeal.touched) f.rent_period.value = f.group.value === 'vehicle' ? 'day' : 'month';
+  f.price.placeholder = rent ? (f.group.value === 'vehicle' ? 'e.g. 8000' : 'e.g. 65000') : 'e.g. 7500000';
+}
+f.rent_period.addEventListener('change', () => { renderDeal.touched = true; });
+$('#dealRadios').addEventListener('change', renderDeal);
 $('#groupRadios').addEventListener('change', renderTiles);
 $('#catTiles').addEventListener('change', () => { $('[data-for="cat"]').classList.remove('show'); renderExtra(); });
 
@@ -132,7 +140,7 @@ function summary() {
   return {
     p, cat,
     lines: [
-      `Category: ${cat}${f.group.value === 'property' ? (f.deal.value === 'rent' ? ' (for rent)' : ' (for sale)') : ''}`,
+      `Category: ${cat}${f.deal.value === 'rent' ? ` (for rent, per ${f.rent_period.value})` : ' (for sale)'}`,
       `Title: ${f.title.value}`,
       `Price: ${formatPrice(f.price.value)}${f.negotiable.checked ? ' (negotiable)' : ''}`,
       `Location: ${f.town.value}, ${f.district.value}`,
@@ -187,7 +195,7 @@ f.addEventListener('submit', e => e.preventDefault());
 async function submitAd() {
   const fd = new FormData();
   const val = n => f.elements[n] ? f.elements[n].value : '';
-  ['group', 'deal', 'cat', 'title', 'price', 'district', 'town', 'desc', 'plan', 'name', 'phone', 'email'].forEach(n => fd.append(n, val(n)));
+  ['group', 'deal', 'rent_period', 'cat', 'title', 'price', 'district', 'town', 'desc', 'plan', 'name', 'phone', 'email'].forEach(n => fd.append(n, val(n)));
   fd.append('negotiable', f.negotiable.checked ? 1 : 0);
   fd.append('whatsapp', f.whatsapp.checked ? 1 : 0);
   fd.append('agree', f.agree.checked ? 1 : 0);

@@ -29,7 +29,7 @@
       <form id="postForm" novalidate>
         <!-- STEP 1 -->
         <fieldset class="wstep active" data-step="1">
-          <legend>What are you selling?</legend>
+          <legend>What are you posting?</legend>
           <div class="seg-radio big" id="groupRadios">
             <label><input type="radio" name="group" value="property" checked><span>Property</span></label>
             <label><input type="radio" name="group" value="vehicle"><span>Vehicle</span></label>
@@ -53,6 +53,8 @@
           <div class="f-row">
             <label class="f-block"><span class="f-label">Price (LKR)</span>
               <input class="input" name="price" type="number" min="1" required inputmode="numeric" placeholder="e.g. 7500000"></label>
+            <label class="f-block" id="rentPeriod" hidden><span class="f-label">Rent is per</span>
+              <select class="input" name="rent_period"><option value="month">Month</option><option value="week">Week</option><option value="day">Day</option></select></label>
             <label class="f-block check-inline"><input type="checkbox" name="negotiable"><span>Price is negotiable</span></label>
           </div>
           <div class="f-row">

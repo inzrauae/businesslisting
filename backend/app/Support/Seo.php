@@ -219,6 +219,6 @@ class Seo
 
     public static function price(Listing $l): string
     {
-        return 'Rs. ' . number_format((float) $l->price) . ($l->deal === 'rent' ? ' per month' : '');
+        return 'Rs. ' . number_format((float) $l->price) . ($l->deal === 'rent' ? ' per ' . ($l->rent_period ?: 'month') : '');
     }
 }

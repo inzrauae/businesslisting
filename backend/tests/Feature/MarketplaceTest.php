@@ -279,6 +279,30 @@ class MarketplaceTest extends TestCase
         Mail::assertSent(NoticeMail::class, fn ($m) => $m->hasTo('seller@test.lk') && $m->subjectLine === "New offer on your ad {$ref}");
     }
 
+    public function test_vehicles_and_property_can_be_posted_for_rent(): void
+    {
+        $res = $this->post('/api/listings', $this->adPayload([
+            'group' => 'vehicle', 'cat' => 'car', 'deal' => 'rent', 'title' => 'Toyota Prius for rent', 'price' => 9000, 'beds' => null,
+        ]), ['Accept' => 'application/json'])->assertCreated();
+        $car = Listing::where('ref', $res->json('ref'))->firstOrFail();
+        $this->assertSame(['rent', 'day'], [$car->deal, $car->rent_period]); // vehicles default to per day
+        $this->assertSame('/day', $car->toCard()['per']);
+
+        $res = $this->post('/api/listings', $this->adPayload(['deal' => 'rent', 'rent_period' => 'week']), ['Accept' => 'application/json'])->assertCreated();
+        $this->assertSame('week', Listing::where('ref', $res->json('ref'))->value('rent_period'));
+
+        // admin can filter rentals and change the period
+        $admin = $this->admin();
+        $this->actingAs($admin)->get('/admin/listings?status=all&deal=rent&group=vehicle')
+            ->assertOk()->assertSee('Toyota Prius for rent')->assertDontSee('Nice family house');
+        $this->actingAs($admin)->get('/admin')->assertOk()->assertSee('for rent');
+
+        foreach (Listing::with('photos')->whereIn('deal', ['rent'])->get()->pluck('photos')->flatten() as $p) {
+            @unlink(public_path($p->path));
+            @unlink(public_path($p->thumb_path));
+        }
+    }
+
     public function test_admin_pages_need_an_admin(): void
     {
         $this->get('/admin')->assertRedirect('/admin/login');

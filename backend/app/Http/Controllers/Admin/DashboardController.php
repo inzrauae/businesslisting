@@ -20,6 +20,7 @@ class DashboardController extends Controller
             'stats' => [
                 'pending' => Listing::where('status', 'pending')->count(),
                 'live' => Listing::live()->count(),
+                'live_rent' => Listing::live()->where('deal', 'rent')->count(),
                 'unpaid' => Payment::where('status', 'pending')->count(),
                 'unpaid_sum' => (int) Payment::where('status', 'pending')->sum('amount'),
                 'revenue_month' => (int) Payment::where('status', 'paid')->where('paid_at', '>=', $monthStart)->sum('amount'),

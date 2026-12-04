@@ -4,7 +4,7 @@
 @section('content')
 <div class="grid g4" style="margin-bottom:16px">
   <a class="stat hl" href="{{ route('admin.listings.index', ['status' => 'pending']) }}"><span>Waiting for review</span><b>{{ $stats['pending'] }}</b><small>ads to approve</small></a>
-  <a class="stat" href="{{ route('admin.listings.index', ['status' => 'live']) }}"><span>Live ads</span><b>{{ number_format($stats['live']) }}</b><small>{{ $stats['expiring'] }} ending in 3 days</small></a>
+  <a class="stat" href="{{ route('admin.listings.index', ['status' => 'live']) }}"><span>Live ads</span><b>{{ number_format($stats['live']) }}</b><small>{{ $stats['live_rent'] }} for rent · {{ $stats['expiring'] }} ending in 3 days</small></a>
   <a class="stat" href="{{ route('admin.payments.index') }}"><span>Unpaid packages</span><b>{{ $stats['unpaid'] }}</b><small>Rs. {{ number_format($stats['unpaid_sum']) }} to collect</small></a>
   <a class="stat" href="{{ route('admin.payments.index', ['status' => 'paid']) }}"><span>Revenue this month</span><b>Rs. {{ number_format($stats['revenue_month']) }}</b><small>paid packages</small></a>
 </div>

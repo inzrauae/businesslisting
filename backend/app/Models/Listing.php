@@ -17,7 +17,7 @@ class Listing extends Model
     public const STATUSES = ['pending', 'active', 'rejected', 'expired', 'sold'];
 
     protected $fillable = [
-        'ref', 'user_id', 'category_id', 'district_id', 'plan_id', 'deal', 'town', 'title', 'description',
+        'ref', 'user_id', 'category_id', 'district_id', 'plan_id', 'deal', 'rent_period', 'town', 'title', 'description',
         'price', 'negotiable', 'specs', 'details', 'contact_name', 'contact_phone', 'whatsapp',
         'status', 'rejection_reason', 'published_at', 'expires_at', 'views',
     ];
@@ -189,7 +189,7 @@ class Listing extends Model
             'district' => $this->district->name,
             'town' => $this->town,
             'price' => (int) $this->price,
-            'per' => $this->deal === 'rent' ? '/month' : '',
+            'per' => $this->rentSuffix(),
             'negotiable' => $this->negotiable,
             'cond' => $this->details['Condition'] ?? null,
             'specs' => $this->specs ?? [],
@@ -208,6 +208,12 @@ class Listing extends Model
                 'ads' => $u ? ($u->live_ads ?? $u->listings()->live()->count()) : 0,
             ],
         ];
+    }
+
+    /** "/month", "/day" or "/week" for rentals, empty for sales. */
+    public function rentSuffix(): string
+    {
+        return $this->deal === 'rent' ? '/' . ($this->rent_period ?: 'month') : '';
     }
 
     public function toDetail(): array

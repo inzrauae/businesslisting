@@ -44,14 +44,27 @@ class Listing extends Model
         'whatsapp' => 'boolean',
         'published_at' => 'datetime',
         'expires_at' => 'datetime',
+        'expiry_reminded_at' => 'datetime',
         'price' => 'integer',
     ];
+
+    /** How long before the end date the seller gets the "ends soon" email (short packages get less notice). */
+    public function reminderLeadDays(): int
+    {
+        return ($this->plan?->days ?? 30) >= 14 ? 3 : 1;
+    }
 
     protected static function booted(): void
     {
         // public ad ID: TL + 6 digits, e.g. TL100001 (demo ads use TL901001-TL901018)
         static::creating(function (Listing $l) {
             $l->ref ??= 'TMP' . Str::upper(Str::random(8));
+        });
+        // a new end date (renewal, upgrade, admin edit) needs a fresh reminder
+        static::updating(function (Listing $l) {
+            if ($l->isDirty('expires_at') && ! $l->isDirty('expiry_reminded_at')) {
+                $l->expiry_reminded_at = null;
+            }
         });
         static::created(function (Listing $l) {
             if (str_starts_with($l->ref, 'TMP')) {

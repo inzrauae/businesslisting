@@ -504,6 +504,45 @@ class MarketplaceTest extends TestCase
         $this->assertSame('expired', Listing::where('ref', 'TL901001')->value('status'));
     }
 
+    public function test_seller_is_emailed_once_before_the_ad_ends_and_when_it_ends(): void
+    {
+        $ref = $this->postJson('/api/listings', $this->adPayload(['plan' => 'basic']))->json('ref');
+        $ad = Listing::where('ref', $ref)->first();
+        $ad->update(['status' => 'active', 'published_at' => now(), 'expires_at' => now()->addDays(5)]);
+        $soon = fn ($m) => $m->hasTo('seller@test.lk') && str_starts_with($m->subjectLine, "Your ad {$ref} ends");
+
+        // 5 days left: too early for a 30-day package
+        $this->artisan('ads:remind-expiring')->assertSuccessful();
+        Mail::assertNotSent(NoticeMail::class, $soon);
+
+        // 2 days left: one reminder, and running again does not repeat it
+        $ad->update(['expires_at' => now()->addDays(2)->addMinute()]);
+        $this->artisan('ads:remind-expiring');
+        $this->artisan('ads:remind-expiring');
+        Mail::assertSent(NoticeMail::class, fn ($m) => $soon($m) && $m->subjectLine === "Your ad {$ref} ends in 2 days");
+        $this->assertCount(1, Mail::sent(NoticeMail::class, $soon));
+        $this->assertNotNull($ad->fresh()->expiry_reminded_at);
+
+        // renewed: the new end date gets its own reminder later
+        $ad->fresh()->update(['expires_at' => now()->addDays(30)]);
+        $this->assertNull($ad->fresh()->expiry_reminded_at);
+
+        // short Free package: reminded only on the last day
+        $ad->plan()->associate(\App\Models\Plan::where('key', 'free')->first())->save();
+        $ad->update(['expires_at' => now()->addDays(2)]);
+        $this->artisan('ads:remind-expiring');
+        $this->assertNull($ad->fresh()->expiry_reminded_at);
+        $ad->update(['expires_at' => now()->addHours(20)]);
+        $this->artisan('ads:remind-expiring');
+        Mail::assertSent(NoticeMail::class, fn ($m) => $m->subjectLine === "Your ad {$ref} ends tomorrow");
+
+        // ended: marked expired and the seller is told
+        $ad->update(['expires_at' => now()->subMinute()]);
+        $this->artisan('ads:expire')->assertSuccessful();
+        $this->assertSame('expired', $ad->fresh()->status);
+        Mail::assertSent(NoticeMail::class, fn ($m) => $m->hasTo('seller@test.lk') && $m->subjectLine === "Your ad {$ref} has ended");
+    }
+
     public function test_contact_form_and_spam_trap(): void
     {
         $this->postJson('/api/contact', ['name' => 'Ann', 'phone' => '0712345678', 'topic' => 'general', 'msg' => 'Hello, I have a question about packages.'])

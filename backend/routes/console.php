@@ -12,27 +12,38 @@ use Illuminate\Support\Facades\Schedule;
 |   /usr/local/bin/php /home/USERNAME/trilink/artisan schedule:run >> /dev/null 2>&1
 */
 
-Artisan::command('ads:expire', function () {
-    $n = Listing::where('status', 'active')->whereNotNull('expires_at')->where('expires_at', '<=', now())
-        ->update(['status' => 'expired']);
-    if ($n) {
-        SiteData::forget();
+Artisan::command('ads:expire', function (Notifier $notifier) {
+    $ads = Listing::where('status', 'active')->whereNotNull('expires_at')->where('expires_at', '<=', now())
+        ->with('user')->get();
+    foreach ($ads as $l) {
+        $l->update(['status' => 'expired']);
+        $notifier->toUser($l->user, "Your ad {$l->ref} has ended", 'Your ad has ended', [
+            "{$l->title} ({$l->ref}) ended on {$l->expires_at->format('d M Y')} and is no longer shown to buyers.",
+            'Still selling? Contact us to renew it, or post it again with a bigger package for more buyers.',
+        ], 'View my ads', route('my-ads'),
+            "Your Trilink ad {$l->ref} has ended. Still selling? Contact us to renew it.");
     }
-    $this->info("{$n} ads expired.");
-})->purpose('Mark ads whose package period has ended as expired');
+    $this->info($ads->count() . ' ads expired.');
+})->purpose('Mark ads whose package period has ended as expired and tell the sellers');
 
 Artisan::command('ads:remind-expiring', function (Notifier $notifier) {
-    // one reminder, about 2 days before the ad ends
-    $ads = Listing::live()->with('user')->whereBetween('expires_at', [now()->addDays(2), now()->addDays(2)->addHour()])->get();
+    // one reminder per end date: 3 days before (1 day for short packages like Free)
+    $ads = Listing::live()->with(['user', 'plan'])->whereNull('expiry_reminded_at')
+        ->whereNotNull('expires_at')->where('expires_at', '<=', now()->addDays(3))->get()
+        ->filter(fn (Listing $l) => $l->expires_at->lte(now()->addDays($l->reminderLeadDays())));
     foreach ($ads as $l) {
-        $notifier->toUser($l->user, "Your ad {$l->ref} ends on {$l->expires_at->format('d M')}", 'Your ad ends soon', [
-            "{$l->title} ({$l->ref}) ends on {$l->expires_at->format('d M Y')}.",
+        $left = max(1, (int) round(now()->diffInHours($l->expires_at) / 24));
+        $when = $left === 1 ? 'tomorrow' : "in {$left} days";
+        $notifier->toUser($l->user, "Your ad {$l->ref} ends {$when}", 'Your ad ends soon', [
+            "{$l->title} ({$l->ref}) ends {$when}, on {$l->expires_at->format('d M Y, g:i A')}.",
+            'It has had ' . number_format((int) $l->views) . ' views so far.',
             'Still selling? Contact us to renew it or upgrade to a bigger package for more buyers.',
-        ], 'Contact us', route('contact'),
-            "Your Trilink ad {$l->ref} ends on {$l->expires_at->format('d M')}. Still selling? Call us to renew or upgrade.");
+        ], 'View my ads', route('my-ads'),
+            "Your Trilink ad {$l->ref} ends {$when}. Still selling? Contact us to renew or upgrade.");
+        $l->forceFill(['expiry_reminded_at' => now()])->saveQuietly();
     }
     $this->info($ads->count() . ' reminders sent.');
-})->purpose('Remind sellers before their ad expires');
+})->purpose('Email sellers once, shortly before their ad ends');
 
 Artisan::command('otp:prune', function () {
     $n = OtpCode::where('created_at', '<', now()->subDay())->delete();

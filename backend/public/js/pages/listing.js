@@ -24,7 +24,7 @@ function renderAd(l) {
   const priceTxt = `${formatPrice(l.price)}${l.per ? ` <small>${l.per}</small>` : ''}`;
   const canOffer = l.can_offer;
   const canMessage = l.can_message;
-  const waText = `Hi, I'm interested in your ad on Trilink Holdings: ${l.title} (Ad ${l.id})`;
+  const waText = adWaText(l);
   const [mx, my] = MAP_POS[l.district] || [50, 50];
 
   root.innerHTML = `

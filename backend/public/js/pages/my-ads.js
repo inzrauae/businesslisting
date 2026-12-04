@@ -1,5 +1,13 @@
 /* Seller account: my ads + buyer messages */
 
+/** Seller's WhatsApp reply to a buyer: names the offer and links the ad (WhatsApp shows its photo). */
+const replyText = m => [
+  `Hi ${m.name}, about your ${m.type === 'offer' ? `offer of ${formatPrice(m.amount)}` : 'message'} on my Trilink ad:`,
+  `*${m.ad_title || m.ad}* (Ad ${m.ad})`,
+  '',
+  adLink(m.ad),
+].join('\n');
+
 const STATUS = {
   pending: ['Waiting for review', 'st-pending'],
   active: ['Live', 'st-live'],
@@ -77,7 +85,7 @@ async function loadMsgs() {
         ${m.message ? `<p>${esc(m.message)}</p>` : ''}
         <div class="msg-from"><b>${esc(m.name)}</b>
           <a class="btn btn-sm btn-dark" href="tel:${esc(m.phone)}">${icon('phone')} Call</a>
-          <a class="btn btn-sm btn-wa" href="${WA(`Hi ${m.name}, about your ${m.type} on my Trilink ad ${m.ad}`, intlPhone(m.phone))}" target="_blank" rel="noopener">${icon('chat')} WhatsApp</a>
+          <a class="btn btn-sm btn-wa" href="${WA(replyText(m), intlPhone(m.phone))}" target="_blank" rel="noopener">${icon('chat')} WhatsApp</a>
         </div>
       </article>`).join('')
       : emptyState('No messages yet', 'When buyers message you or make an offer, it shows here.');

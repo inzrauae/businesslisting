@@ -112,7 +112,7 @@ class SiteController extends Controller
         ], [
             'title' => "{$listing->title} – " . Seo::price($listing) . " – {$where}",
             'description' => Str::limit(Seo::price($listing) . " · {$where}. " . preg_replace('/\s+/', ' ', $listing->description), 158),
-            'image' => $listing->photos->first()?->url(),
+            'image' => $listing->photos->first()?->thumbUrl(), // 600px copy: small enough for WhatsApp/Facebook link previews
             'og_type' => 'product',
             'robots' => $listing->isLive() ? null : 'noindex',
             'jsonld' => Seo::graph(

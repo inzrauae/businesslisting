@@ -11,6 +11,15 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const formatPrice = n => 'Rs. ' + Number(n).toLocaleString('en-US');
 const ago = d => d < 1 ? `${Math.max(1, Math.round(d * 24))} hours ago` : d < 2 ? 'Yesterday' : `${Math.round(d)} days ago`;
 const listingUrl = l => `/ad/${encodeURIComponent(l.id)}`;
+const adLink = id => `${location.origin}/ad/${encodeURIComponent(id)}`;
+/** WhatsApp text about an ad: the link on its own line makes WhatsApp show the ad photo as a preview. */
+const adWaText = l => [
+  "Hi, I'm interested in your ad on Trilink Holdings:",
+  `*${l.title}* (Ad ${l.id})`,
+  `${formatPrice(l.price)}${l.per ? ' ' + l.per : ''}`,
+  '',
+  adLink(l.id),
+].join('\n');
 const findListing = id => [PAGE_DATA.listing, ...(PAGE_DATA.listings || []), ...(PAGE_DATA.featured || []), ...(PAGE_DATA.latest || [])].find(l => l && l.id === id);
 const USER = BOOT.user || null;
 const cardImg = l => (l.thumbs && l.thumbs[0]) || l.photos[0] || '';
@@ -312,7 +321,7 @@ function cardHTML(l) {
     <div class="card-foot">
       <span class="loc">${icon('pin')}${esc(l.town)}, ${esc(l.district)}</span>
       <div class="card-actions">
-        ${l.wa !== false ? `<a href="${WA(`Hi, I'm interested in your ad on Trilink Holdings: ${l.title} (${l.id})`, intlPhone(l.phone))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+        ${l.wa !== false ? `<a href="${WA(adWaText(l), intlPhone(l.phone))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
         <a href="tel:${esc(l.phone || PHONE)}" class="call">Call</a>
       </div>
     </div>

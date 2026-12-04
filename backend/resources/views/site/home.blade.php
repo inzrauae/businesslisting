@@ -50,13 +50,14 @@
           <span>Category</span>
           <select name="cat" id="catSelect"></select>
         </label>
-        <label class="price-field">
-          <span>Max Price (LKR)</span>
-          <select name="max">
-            <option value="">Any Price</option><option value="1000000">Up to 1 Million</option><option value="5000000">Up to 5 Million</option>
-            <option value="10000000">Up to 10 Million</option><option value="25000000">Up to 25 Million</option><option value="50000000">Up to 50 Million</option>
-          </select>
-        </label>
+        <div class="price-field" role="group" aria-labelledby="priceLbl">
+          <span id="priceLbl">Price (LKR)</span>
+          <div class="price-pair">
+            <input type="text" name="min" inputmode="numeric" autocomplete="off" placeholder="Min" aria-label="Minimum price in rupees" data-money>
+            <i aria-hidden="true">–</i>
+            <input type="text" name="max" inputmode="numeric" autocomplete="off" placeholder="Max" aria-label="Maximum price in rupees" data-money>
+          </div>
+        </div>
         <button class="btn btn-gold btn-search" type="submit"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> Search</button>
       </form>
 

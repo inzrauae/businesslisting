@@ -51,7 +51,7 @@ function setMode(m) {
   const small = window.matchMedia('(max-width:760px)').matches;
   $('#kw').placeholder = m === 'vehicle'
     ? (small ? 'Search Toyota, Honda, bikes…' : 'e.g. Toyota Aqua, Honda Vezel')
-    : (small ? (m === 'rent' ? 'Search rentals by town…' : 'Search land, houses, towns…') : 'e.g. Land in Kandy, House in Gampaha');
+    : (small ? (m === 'rent' ? 'Search rentals by town…' : 'Search land, houses, towns…') : 'e.g. Land in Kandy, house in Galle');
 }
 $$('.search-tabs button').forEach(b => b.addEventListener('click', () => {
   $$('.search-tabs button').forEach(x => x.classList.toggle('active', x === b));
@@ -61,7 +61,19 @@ setMode('property');
 window.matchMedia('(max-width:760px)').addEventListener('change', () => setMode($('.search-tabs button.active').dataset.mode));
 
 /* don't send empty fields in the search URL */
+/* price boxes: digits only, shown with commas (7,500,000) */
+const digitsOf = v => v.replace(/\D/g, '');
+$$('[data-money]').forEach(inp => inp.addEventListener('input', () => {
+  const d = digitsOf(inp.value).slice(0, 11);
+  inp.value = d ? Number(d).toLocaleString('en-US') : '';
+}));
 $('.search-grid').addEventListener('submit', e => {
+  const [minBox, maxBox] = $$('[data-money]', e.target);
+  let lo = Number(digitsOf(minBox.value)) || 0;
+  let hi = Number(digitsOf(maxBox.value)) || 0;
+  if (lo && hi && lo > hi) { const t = lo; lo = hi; hi = t; } // typed the wrong way round
+  minBox.value = lo ? String(lo) : '';
+  maxBox.value = hi ? String(hi) : '';
   // rentals: "@vehicle" means all vehicle rentals
   const cat = $('#catSelect');
   if (cat.value.startsWith('@')) {

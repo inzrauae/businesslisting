@@ -106,7 +106,7 @@ h2{font-size:clamp(24px,3vw,32px);font-weight:700}
 .search-tabs button{padding:8px 16px;border-radius:8px;font-weight:600;font-size:13px;color:var(--muted);border:1.5px solid var(--line)}
 .search-tabs button.active{background:var(--black);color:var(--gold);border-color:var(--black)}
 .search-post{margin-left:auto;font-size:13px;font-weight:600;color:var(--gold-600)}
-.search-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr auto;gap:12px;align-items:end}
+.search-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.35fr auto;gap:12px;align-items:end}
 .search-grid label{display:flex;flex-direction:column;gap:5px}
 .search-grid label span{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .search-grid input,.search-grid select{height:46px;border:1.5px solid var(--line);border-radius:8px;padding:0 12px;background:#fff;outline:none;width:100%}
@@ -858,7 +858,7 @@ body.drawer-open{overflow:hidden}
   .search-grid .kw-field input{padding-left:42px;background:var(--bg-alt);border-color:transparent}
   .search-grid .kw-field input:focus{background:#fff;border-color:var(--gold)}
   .search-grid label:nth-child(4){grid-column:auto}
-  .search-grid .price-field{display:none}
+  .search-grid .price-field{grid-column:1/-1}
   .search-grid select{font-size:14px;padding:0 10px;height:46px;background-color:var(--bg-alt);border-color:transparent}
   .search-grid input{height:50px}
   .btn-search{height:50px;margin-top:2px}
@@ -973,3 +973,11 @@ body.drawer-open{overflow:hidden}
 .card-foot .loc{flex:1 1 100%}
 .card-foot .card-actions{flex:1}
 .card-foot .card-actions a{flex:1;text-align:center}
+
+/* hero search: typed min / max price */
+.price-field{display:flex;flex-direction:column;gap:5px}
+.price-field>span{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.price-pair{display:flex;align-items:center;gap:6px}
+.price-pair input{min-width:0;flex:1}
+.price-pair i{font-style:normal;color:var(--muted)}
+.search-grid .price-pair input{padding:0 10px}

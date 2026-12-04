@@ -251,8 +251,7 @@ h2{font-size:clamp(24px,3vw,32px);font-weight:700}
 .pin::after{content:"";display:block;width:8px;height:8px;margin:0 auto;background:var(--gold);transform:rotate(45deg) translateY(-5px)}
 .pin.car span{background:#fff}
 .pin.car::after{background:#fff}
-.p1{left:40%;top:62%;animation-delay:.1s}.p2{left:62%;top:44%;animation-delay:.3s}.p3{left:46%;top:80%;animation-delay:.5s}
-.p4{left:30%;top:42%;animation-delay:.7s}.p5{left:58%;top:24%;animation-delay:.9s}.p6{left:70%;top:68%;animation-delay:1.1s}
+.p1{left:35%;top:68%;animation-delay:.1s}.p2{left:50%;top:61%;animation-delay:.3s}.p3{left:41%;top:80%;animation-delay:.5s}.p4{left:44%;top:43%;animation-delay:.7s}.p5{left:58%;top:39%;animation-delay:.9s}.p6{left:67%;top:53%;animation-delay:1.1s}
 @keyframes pop{from{opacity:0;transform:translate(-50%,-80%)}to{opacity:1;transform:translate(-50%,-100%)}}
 .map-legend{position:absolute;left:16px;bottom:14px;display:flex;gap:14px;font-size:12px;color:#b8b8be}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
@@ -487,7 +486,7 @@ h2{font-size:clamp(24px,3vw,32px);font-weight:700}
 @keyframes pinDrop{from{opacity:0;transform:translate(-50%,-180%)}to{opacity:1;transform:translate(-50%,-100%)}}
 .map-visual.in .pin span{animation:pinFloat 3s ease-in-out infinite}
 @keyframes pinFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-.anim .map-visual .sl-map path{stroke-dasharray:1400;stroke-dashoffset:1400;fill-opacity:0;transition:stroke-dashoffset 2.2s ease,fill-opacity 1s 1.2s}
+.anim .map-visual .sl-map path{stroke-dasharray:1100;stroke-dashoffset:1100;fill-opacity:0;transition:stroke-dashoffset 2.2s ease,fill-opacity 1s 1.2s}
 .anim .map-visual.in .sl-map path{stroke-dashoffset:0;fill-opacity:1}
 .map-visual::after{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;border:2px solid var(--gold);opacity:0;animation:radar 3.2s ease-out infinite;pointer-events:none}
 @keyframes radar{0%{transform:scale(.4);opacity:.7}100%{transform:scale(14);opacity:0}}

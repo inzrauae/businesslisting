@@ -34,16 +34,16 @@ class CatalogSeeder extends Seeder
 
         // [province, district, map x%, map y%]
         $districts = [
-            ['Western', 'Colombo', 32, 69], ['Western', 'Gampaha', 34, 61], ['Western', 'Kalutara', 35, 78],
-            ['Central', 'Kandy', 52, 58], ['Central', 'Matale', 51, 51], ['Central', 'Nuwara Eliya', 55, 66],
-            ['Southern', 'Galle', 40, 88], ['Southern', 'Matara', 50, 91], ['Southern', 'Hambantota', 62, 86],
-            ['Northern', 'Jaffna', 40, 9], ['Northern', 'Kilinochchi', 44, 15], ['Northern', 'Mannar', 33, 24],
-            ['Northern', 'Vavuniya', 46, 25], ['Northern', 'Mullaitivu', 52, 19],
-            ['Eastern', 'Batticaloa', 72, 51], ['Eastern', 'Ampara', 70, 63], ['Eastern', 'Trincomalee', 62, 32],
-            ['North Western', 'Kurunegala', 40, 51], ['North Western', 'Puttalam', 30, 41],
-            ['North Central', 'Anuradhapura', 43, 35], ['North Central', 'Polonnaruwa', 58, 43],
-            ['Uva', 'Badulla', 63, 64], ['Uva', 'Monaragala', 66, 73],
-            ['Sabaragamuwa', 'Ratnapura', 47, 74], ['Sabaragamuwa', 'Kegalle', 43, 62],
+            ['Western', 'Colombo', 25, 74], ['Western', 'Gampaha', 28, 69], ['Western', 'Kalutara', 31, 81],
+            ['Central', 'Kandy', 49, 65], ['Central', 'Matale', 48, 56], ['Central', 'Nuwara Eliya', 52, 72],
+            ['Southern', 'Galle', 35, 91], ['Southern', 'Matara', 44, 94], ['Southern', 'Hambantota', 63, 89],
+            ['Northern', 'Jaffna', 28, 9], ['Northern', 'Kilinochchi', 39, 15], ['Northern', 'Mannar', 28, 27],
+            ['Northern', 'Vavuniya', 43, 30], ['Northern', 'Mullaitivu', 48, 20],
+            ['Eastern', 'Batticaloa', 78, 54], ['Eastern', 'Ampara', 78, 64], ['Eastern', 'Trincomalee', 63, 35],
+            ['North Western', 'Kurunegala', 36, 58], ['North Western', 'Puttalam', 24, 46],
+            ['North Central', 'Anuradhapura', 41, 40], ['North Central', 'Polonnaruwa', 59, 49],
+            ['Uva', 'Badulla', 61, 72], ['Uva', 'Monaragala', 71, 76],
+            ['Sabaragamuwa', 'Ratnapura', 41, 80], ['Sabaragamuwa', 'Kegalle', 38, 65],
         ];
         $towns = [
             'Colombo' => ['Colombo 03', 'Colombo 05', 'Dehiwala', 'Nugegoda', 'Maharagama', 'Battaramulla', 'Kottawa', 'Homagama', 'Moratuwa', 'Kaduwela', 'Malabe', 'Piliyandala'],

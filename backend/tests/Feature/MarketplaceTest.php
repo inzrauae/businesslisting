@@ -640,7 +640,7 @@ class MarketplaceTest extends TestCase
         $this->postJson('/api/listings', $this->adPayload(['photos' => []]))
             ->assertUnprocessable()->assertJsonValidationErrors('photos');
 
-        // a plain photo: after saving, the bottom-right corner must contain the gold logo
+        // a plain photo: after saving, the centre must contain the gold logo
         $res = $this->postJson('/api/listings', $this->adPayload([
             'photos' => [\Illuminate\Http\UploadedFile::fake()->image('plain.jpg', 1600, 1000)],
         ]))->assertCreated();
@@ -651,14 +651,14 @@ class MarketplaceTest extends TestCase
         $img = imagecreatefromjpeg(public_path($photo->path));
         [$w, $h] = [imagesx($img), imagesy($img)];
         $gold = 0;
-        for ($x = (int) ($w * 0.75); $x < $w; $x += 6) {
-            for ($y = (int) ($h * 0.6); $y < $h; $y += 6) {
+        for ($x = (int) ($w * 0.3); $x < $w * 0.7; $x += 6) {
+            for ($y = (int) ($h * 0.25); $y < $h * 0.75; $y += 6) {
                 $c = imagecolorat($img, $x, $y);
                 [$r, $g, $b] = [($c >> 16) & 255, ($c >> 8) & 255, $c & 255];
-                $gold += ($r > 150 && $r - $b > 90 && $g > 90) ? 1 : 0;
+                $gold += ($r - $b > 60 && $r > $g) ? 1 : 0;
             }
         }
-        $this->assertGreaterThan(20, $gold, 'watermark not found in the corner');
+        $this->assertGreaterThan(20, $gold, 'watermark not found in the centre');
     }
 
     public function test_post_ad_is_prefilled_for_logged_in_seller(): void

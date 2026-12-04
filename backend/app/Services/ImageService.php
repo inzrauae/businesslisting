@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 /**
  * Saves listing photos straight into public/uploads (works on cPanel without storage:link).
  * With GD it saves a large JPEG (max 1600px) and a thumbnail (max 600px), both with the Trilink
- * watermark (public/assets/watermark.png) in the bottom-right corner.
+ * watermark (public/assets/watermark.png) in the centre.
  */
 class ImageService
 {
@@ -59,7 +59,7 @@ class ImageService
         imagedestroy($dst);
     }
 
-    /** Logo in the bottom-right corner, about a fifth of the photo width (never tiny on small photos). */
+    /** See-through logo in the centre, about 40% of the photo width (smaller on wide, short photos). */
     private function watermark(\GdImage $img): void
     {
         static $mark = null;
@@ -68,14 +68,14 @@ class ImageService
             return;
         }
         [$w, $h] = [imagesx($img), imagesy($img)];
-        $mw = (int) max(90, min($w * 0.2, 340));
-        $mh = (int) round(imagesy($mark) * $mw / imagesx($mark));
-        if ($mw > $w * 0.6 || $mh > $h * 0.6) {
+        [$lw, $lh] = [imagesx($mark), imagesy($mark)];
+        $mw = (int) min($w * 0.4, $h * 0.45 * $lw / $lh);
+        $mh = (int) round($lh * $mw / $lw);
+        if ($mw < 60) {
             return; // photo too small to mark sensibly
         }
-        $margin = (int) max(8, $w * 0.02);
         imagealphablending($img, true);
-        imagecopyresampled($img, $mark, $w - $mw - $margin, $h - $mh - $margin, 0, 0, $mw, $mh, imagesx($mark), imagesy($mark));
+        imagecopyresampled($img, $mark, intdiv($w - $mw, 2), intdiv($h - $mh, 2), 0, 0, $mw, $mh, $lw, $lh);
     }
 
     /** Phone photos are often stored sideways with an EXIF rotation flag. */

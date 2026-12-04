@@ -217,6 +217,9 @@ class ListingController extends Controller
     private function sellerFor(Request $request, array $v): User
     {
         $user = $request->user();
+        if (! $user && Notifier::channel() === 'mail' && ! empty($v['email']) && User::where('email', $v['email'])->exists()) {
+            throw ValidationException::withMessages(['email' => 'This email is already registered. Please log in first, then post your ad.']);
+        }
         if (! $user || $user->isAdmin()) {
             $user = Notifier::channel() === 'mail' && ! empty($v['email'])
                 ? User::firstOrCreate(['email' => $v['email']], ['name' => $v['name']])

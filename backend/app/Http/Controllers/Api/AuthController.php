@@ -31,6 +31,11 @@ class AuthController extends Controller
         if ($user?->isAdmin()) {
             throw ValidationException::withMessages([$field => 'Admins log in at /admin.']);
         }
+        if ($user && ($v['mode'] ?? null) === 'register') {
+            throw ValidationException::withMessages([$field => $field === 'email'
+                ? 'This email is already registered. Please log in instead.'
+                : 'This number is already registered. Please log in instead.']);
+        }
         if (! $user && empty($v['name'])) {
             throw ValidationException::withMessages(['name' => 'Please enter your name to create your account.']);
         }

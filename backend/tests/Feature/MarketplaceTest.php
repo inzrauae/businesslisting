@@ -288,7 +288,7 @@ class MarketplaceTest extends TestCase
         $this->assertSame(['rent', 'day'], [$car->deal, $car->rent_period]); // vehicles default to per day
         $this->assertSame('/day', $car->toCard()['per']);
 
-        $res = $this->post('/api/listings', $this->adPayload(['deal' => 'rent', 'rent_period' => 'week']), ['Accept' => 'application/json'])->assertCreated();
+        $res = $this->post('/api/listings', $this->adPayload(['deal' => 'rent', 'rent_period' => 'week', 'email' => 'landlord@test.lk', 'phone' => '0771239999']), ['Accept' => 'application/json'])->assertCreated();
         $this->assertSame('week', Listing::where('ref', $res->json('ref'))->value('rent_period'));
 
         // admin can filter rentals and change the period
@@ -301,6 +301,22 @@ class MarketplaceTest extends TestCase
             @unlink(public_path($p->path));
             @unlink(public_path($p->thumb_path));
         }
+    }
+
+    public function test_an_email_can_register_only_once(): void
+    {
+        User::create(['name' => 'Kamal', 'email' => 'kamal@test.lk', 'phone' => '0779990001']);
+
+        // Register with a used email is refused; Log in with it still works
+        $this->postJson('/api/auth/otp', ['email' => 'Kamal@Test.lk', 'name' => 'Someone else', 'mode' => 'register'])
+            ->assertStatus(422)->assertJsonPath('errors.email.0', 'This email is already registered. Please log in instead.');
+        $this->postJson('/api/auth/otp', ['email' => 'kamal@test.lk', 'mode' => 'login'])->assertOk();
+        $this->postJson('/api/auth/otp', ['email' => 'new.person@test.lk', 'name' => 'New Person', 'mode' => 'register'])->assertOk();
+
+        // a guest cannot post an ad under someone else's registered email
+        $this->post('/api/listings', $this->adPayload(['email' => 'kamal@test.lk', 'phone' => '0771112223']), ['Accept' => 'application/json'])
+            ->assertStatus(422)->assertJsonValidationErrors('email');
+        $this->assertSame(0, User::where('email', 'kamal@test.lk')->firstOrFail()->listings()->count());
     }
 
     public function test_only_the_super_admin_can_delete_users(): void

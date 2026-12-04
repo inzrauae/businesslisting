@@ -54,6 +54,13 @@ async function sendCode() {
       $('#authTabs [data-mode="register"]').click();
       pf.name.focus();
       toast("We don't have an account with that address yet. Add your name to register.");
+    } else if (mode === 'register' && /already registered/.test(err.errors?.[FIELD]?.[0] || '')) {
+      // this address already has an account: go to "Log in" with it filled in
+      $('#authTabs [data-mode="login"]').click();
+      $$('.f-msg', pf).forEach(x => x.remove());
+      (pf[FIELD].closest('.f-block, .f') || pf[FIELD]).insertAdjacentHTML('afterend', `<p class="f-msg">${esc(err.errors[FIELD][0])} Tap "Send code" to log in.</p>`);
+      toast(err.errors[FIELD][0]);
+      $('button[type=submit]', pf).focus();
     } else {
       showErrors(pf, err);
     }

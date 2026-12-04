@@ -726,3 +726,23 @@ pre.bank-box{white-space:pre-wrap;font-family:var(--font);font-size:14px;line-he
 
 .d-map-fig{position:relative}
 .d-map-fig .sl-map{display:block}
+
+/* Post Ad: facilities tick boxes */
+.feat-boxes{border:0;padding:0;margin:0 0 16px}
+.feat-boxes legend{margin-bottom:8px}
+.feat-boxes legend small{font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted)}
+.feat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.feat-box{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer;font-size:13.5px;font-weight:500;transition:.15s}
+.feat-box input{width:17px;height:17px;accent-color:var(--black);flex:none}
+.feat-box:has(input:checked){border-color:var(--gold);background:var(--gold-50)}
+@media (max-width:900px){.feat-grid{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:560px){.feat-grid{grid-template-columns:1fr 1fr}}
+/* Ad page: facilities */
+.d-feats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 16px;list-style:none;margin:0;padding:0}
+.d-feats li{display:flex;align-items:center;gap:8px;font-size:14.5px}
+.d-feats li i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--gold);display:grid;place-items:center}
+.d-feats li svg{width:12px;height:12px;fill:none;stroke:var(--black);stroke-width:3}
+@media (max-width:560px){.d-feats{grid-template-columns:1fr 1fr}}
+.feat-boxes legend.f-label{font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:0}
+.f-row.four{grid-template-columns:repeat(4,1fr)}
+@media (max-width:900px){.f-row.four{grid-template-columns:1fr 1fr}}

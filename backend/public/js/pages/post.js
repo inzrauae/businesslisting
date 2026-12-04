@@ -37,20 +37,34 @@ function renderExtra() {
   const cat = f.cat?.value || '';
   const g = f.group.value;
   let html = '';
+  const yr = new Date().getFullYear() + 1;
   if (g === 'vehicle') {
     html = field('make', 'Make', 'placeholder="e.g. Toyota"') + field('model', 'Model', 'placeholder="e.g. Aqua"') +
-      field('year', 'Year', 'type="number" min="1950" max="2027" inputmode="numeric" placeholder="e.g. 2018"') +
-      field('mileage', 'Mileage (km)', 'type="number" min="0" inputmode="numeric"') +
-      select('fuel', 'Fuel', ['Petrol', 'Diesel', 'Hybrid', 'Electric']) +
-      select('gear', 'Transmission', ['Automatic', 'Manual']) +
+      field('grade', 'Grade', 'placeholder="e.g. G, S, X Package"') +
+      field('year', 'Manufacture year', `type="number" min="1950" max="${yr}" inputmode="numeric" placeholder="e.g. 2018"`) +
+      field('reg_year', 'Registration year', `type="number" min="1950" max="${yr}" inputmode="numeric" placeholder="e.g. 2019"`) +
+      field('engine', 'Engine capacity (cc)', 'type="number" min="50" max="20000" inputmode="numeric" placeholder="e.g. 1500"') +
+      select('fuel', 'Fuel type', ['Petrol', 'Diesel', 'Hybrid', 'Electric', 'Gas']) +
+      select('gear', 'Transmission', ['Automatic', 'Manual', 'Tiptronic']) +
+      field('mileage', 'Mileage (km)', 'type="number" min="0" inputmode="numeric" placeholder="e.g. 45000"') +
       select('condition', 'Condition', ['Brand New', 'Reconditioned', 'Used – Like New', 'Used – Good', 'Used – Fair']);
   } else if (cat === 'land') {
-    html = field('size', 'Land size', 'placeholder="e.g. 20 perches"') + select('landType', 'Land type', ['Residential', 'Agricultural', 'Commercial', 'Tea / Rubber / Coconut']);
+    html = field('size', 'Extent', 'placeholder="e.g. 20 perches"') + select('landType', 'Land type', ['Residential', 'Agricultural', 'Commercial', 'Tea / Rubber / Coconut']);
   } else {
-    html = field('beds', 'Bedrooms', 'type="number" min="0" inputmode="numeric"') + field('baths', 'Bathrooms', 'type="number" min="0" inputmode="numeric"') +
-      field('size', cat === 'commercial' ? 'Floor area' : 'Land / floor size', 'placeholder="e.g. 10 perches or 1,800 sqft"');
+    html = field('size', 'Extent', 'placeholder="e.g. 10 perches"') +
+      field('floor_area', 'Floor area', 'placeholder="e.g. 1,800 sqft"') +
+      field('beds', 'No. of bedrooms', 'type="number" min="0" max="50" inputmode="numeric"') +
+      field('baths', 'No. of bathrooms', 'type="number" min="0" max="50" inputmode="numeric"');
   }
   $('#extraFields').innerHTML = html;
+  $('#extraFields').classList.toggle('four', g !== 'vehicle' && cat !== 'land');
+
+  /* facilities tick boxes (kept when switching between categories of the same kind) */
+  const kind = g === 'vehicle' ? 'vehicle' : cat === 'land' ? 'land' : 'property';
+  const ticked = new Set($$('#featureGrid input:checked').map(x => x.value));
+  const list = (window.BOOT.features || {})[kind] || [];
+  $('#featureGrid').innerHTML = list.map(x => `<label class="feat-box"><input type="checkbox" name="features" value="${esc(x)}"${ticked.has(x) ? ' checked' : ''}><span>${esc(x)}</span></label>`).join('');
+  $('#featureBoxes').hidden = !list.length;
 }
 
 f.title.addEventListener('input', () => { $('#titleCount').textContent = f.title.value.length; });
@@ -200,6 +214,7 @@ async function submitAd() {
   fd.append('whatsapp', f.whatsapp.checked ? 1 : 0);
   fd.append('agree', f.agree.checked ? 1 : 0);
   $$('#extraFields .input').forEach(x => { if (x.value) fd.append(x.name, x.value); });
+  $$('#featureGrid input:checked').forEach(x => fd.append('features[]', x.value));
   photos.forEach(x => fd.append('photos[]', x.file, x.file.name));
 
   const btn = $('#nextBtn');

@@ -64,6 +64,10 @@
               <input class="input" name="town" required placeholder="e.g. Peradeniya"></label>
           </div>
           <div class="f-row three" id="extraFields"></div>
+          <fieldset class="feat-boxes" id="featureBoxes" hidden>
+            <legend class="f-label">Facilities <small>(tick all that apply)</small></legend>
+            <div class="feat-grid" id="featureGrid"></div>
+          </fieldset>
           <label class="f-block"><span class="f-label">Description</span>
             <textarea class="input" name="desc" rows="5" required minlength="30" maxlength="1500" placeholder="Describe condition, features, documents, nearby places…"></textarea>
             <small class="hint">At least 30 characters. Good descriptions get more calls.</small>

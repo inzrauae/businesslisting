@@ -69,6 +69,10 @@ function renderAd(l) {
           <div><dt>Location</dt><dd>${esc(l.town)}, ${esc(l.district)}</dd></div>
         </dl>
       </section>
+      ${(l.features || []).length ? `<section class="d-card">
+        <h2>Facilities</h2>
+        <ul class="d-feats">${l.features.map(x => `<li><i>${icon('check')}</i>${esc(x)}</li>`).join('')}</ul>
+      </section>` : ''}
 
       <section class="d-card">
         <h2>Location</h2>

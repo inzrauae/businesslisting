@@ -16,15 +16,23 @@ class Listing extends Model
 
     public const STATUSES = ['pending', 'active', 'rejected', 'expired', 'sold'];
 
+    /** Facilities the seller can tick when posting. */
+    public const FEATURES = [
+        'property' => ['Living Room', 'Dining Room', 'Kitchen', 'Water', 'Electricity', 'Telephone', 'Wi-Fi', 'Veranda', 'Garden', 'Rooftop', 'Garage', 'Parking Space'],
+        'land' => ['Water', 'Electricity', 'Telephone'],
+        'vehicle' => ['Sunroof', 'Alloy Wheels', 'Fog Lights', 'LED Headlights', 'Power Mirrors', 'Power Shutters', 'Reverse Camera', 'Parking Sensors', 'Push Start', 'Cruise Control', 'ABS', 'Airbags'],
+    ];
+
     protected $fillable = [
         'ref', 'user_id', 'category_id', 'district_id', 'plan_id', 'deal', 'rent_period', 'town', 'title', 'description',
-        'price', 'negotiable', 'specs', 'details', 'contact_name', 'contact_phone', 'whatsapp',
+        'price', 'negotiable', 'specs', 'details', 'features', 'contact_name', 'contact_phone', 'whatsapp',
         'status', 'rejection_reason', 'published_at', 'expires_at', 'views',
     ];
 
     protected $casts = [
         'specs' => 'array',
         'details' => 'array',
+        'features' => 'array',
         'negotiable' => 'boolean',
         'whatsapp' => 'boolean',
         'published_at' => 'datetime',
@@ -225,6 +233,7 @@ class Listing extends Model
         return $this->toCard() + [
             'desc' => $this->description,
             'details' => $this->details ?? [],
+            'features' => $this->features ?? [],
             'can_offer' => (bool) $this->plan?->can_receive_offers,
             'can_message' => (bool) $this->plan?->can_receive_messages,
             'views' => $this->views,

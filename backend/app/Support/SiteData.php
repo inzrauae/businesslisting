@@ -59,6 +59,7 @@ class SiteData
                 'name' => $d->name, 'province' => $d->province, 'x' => $d->map_x, 'y' => $d->map_y,
                 'towns' => $d->towns ?? [], 'n' => (int) ($liveByDistrict[$d->id] ?? 0),
             ])->values()->all(),
+            'features' => Listing::FEATURES,
             'plans' => Plan::where('is_active', true)->orderBy('sort')->get()->map(fn ($p) => [
                 'key' => $p->key, 'name' => $p->name, 'price' => $p->priceLabel(), 'amount' => $p->price,
                 'days' => $p->days, 'photos' => $p->photo_limit, 'ribbon' => $p->ribbon, 'desc' => $p->description,

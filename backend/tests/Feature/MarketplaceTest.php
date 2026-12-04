@@ -316,6 +316,39 @@ class MarketplaceTest extends TestCase
         }
     }
 
+    public function test_ads_save_the_new_property_and_vehicle_fields_and_facilities(): void
+    {
+        $res = $this->post('/api/listings', $this->adPayload([
+            'size' => '12 perches', 'floor_area' => '2,100 sqft', 'beds' => 4, 'baths' => 3,
+            'features' => ['Garden', 'Water', 'Parking Space'],
+        ]), ['Accept' => 'application/json'])->assertCreated();
+        $house = Listing::where('ref', $res->json('ref'))->firstOrFail();
+        $this->assertSame(['Extent' => '12 perches', 'Floor area' => '2,100 sqft', 'No. of bedrooms' => '4', 'No. of bathrooms' => '3'], $house->details);
+        $this->assertSame(['Water', 'Garden', 'Parking Space'], $house->features); // in the standard order
+
+        $res = $this->post('/api/listings', $this->adPayload([
+            'group' => 'vehicle', 'cat' => 'car', 'title' => 'Toyota Premio 2018', 'beds' => null, 'email' => 'car@test.lk', 'phone' => '0771230000',
+            'make' => 'Toyota', 'model' => 'Premio', 'grade' => 'G Superior', 'year' => 2018, 'reg_year' => 2019, 'engine' => 1500,
+            'fuel' => 'Petrol', 'gear' => 'Automatic', 'mileage' => 45000,
+            'features' => ['ABS', 'Reverse Camera', 'Garden'], // Garden is not a vehicle feature: dropped
+        ]), ['Accept' => 'application/json'])->assertCreated();
+        $car = Listing::where('ref', $res->json('ref'))->firstOrFail();
+        $this->assertSame('G Superior', $car->details['Grade']);
+        $this->assertSame('2019', $car->details['Registration year']);
+        $this->assertSame('1,500 cc', $car->details['Engine capacity']);
+        $this->assertSame(['Reverse Camera', 'ABS'], $car->features);
+
+        $this->post('/api/listings', $this->adPayload(['features' => ['Helipad']]), ['Accept' => 'application/json'])
+            ->assertStatus(422)->assertJsonValidationErrors('features.0');
+
+        foreach ([$house, $car] as $l) {
+            foreach ($l->photos as $p) {
+                @unlink(public_path($p->path));
+                @unlink(public_path($p->thumb_path));
+            }
+        }
+    }
+
     public function test_an_email_can_register_only_once(): void
     {
         User::create(['name' => 'Kamal', 'email' => 'kamal@test.lk', 'phone' => '0779990001']);

@@ -94,6 +94,11 @@ class ListingController extends Controller
             'agree' => 'accepted',
             'make' => 'nullable|string|max:40', 'model' => 'nullable|string|max:40',
             'year' => 'nullable|integer|min:1950|max:' . (date('Y') + 1),
+            'reg_year' => 'nullable|integer|min:1950|max:' . (date('Y') + 1),
+            'grade' => 'nullable|string|max:40', 'engine' => 'nullable|integer|min:50|max:20000',
+            'floor_area' => 'nullable|string|max:40',
+            'features' => 'nullable|array|max:30',
+            'features.*' => ['string', Rule::in(array_merge(...array_values(Listing::FEATURES)))],
             'mileage' => 'nullable|integer|min:0|max:2000000',
             'fuel' => 'nullable|string|max:20', 'gear' => 'nullable|string|max:20', 'condition' => 'nullable|string|max:30',
             'size' => 'nullable|string|max:40', 'landType' => 'nullable|string|max:40',
@@ -110,8 +115,10 @@ class ListingController extends Controller
         $deal = $v['deal'] ?? 'sale';
         $rentPeriod = $deal === 'rent' ? ($v['rent_period'] ?? ($v['group'] === 'vehicle' ? 'day' : 'month')) : null;
         [$specs, $details] = $this->specsAndDetails($v);
+        $allowed = Listing::FEATURES[$v['group'] === 'vehicle' ? 'vehicle' : ($v['cat'] === 'land' ? 'land' : 'property')];
+        $features = array_values(array_intersect($allowed, $v['features'] ?? [])); // keeps the list order
 
-        $listing = DB::transaction(function () use ($v, $user, $plan, $deal, $rentPeriod, $specs, $details) {
+        $listing = DB::transaction(function () use ($v, $user, $plan, $deal, $rentPeriod, $specs, $details, $features) {
             $listing = Listing::create([
                 'user_id' => $user->id,
                 'category_id' => Category::where('key', $v['cat'])->value('id'),
@@ -119,7 +126,7 @@ class ListingController extends Controller
                 'plan_id' => $plan->id,
                 'deal' => $deal, 'rent_period' => $rentPeriod, 'town' => $v['town'], 'title' => $v['title'], 'description' => $v['desc'],
                 'price' => $v['price'], 'negotiable' => (bool) ($v['negotiable'] ?? false),
-                'specs' => $specs, 'details' => $details,
+                'specs' => $specs, 'details' => $details, 'features' => $features ?: null,
                 'contact_name' => $v['name'], 'contact_phone' => $v['phone'], 'whatsapp' => (bool) ($v['whatsapp'] ?? true),
                 'status' => 'pending',
             ]);
@@ -242,9 +249,11 @@ class ListingController extends Controller
     {
         if ($v['group'] === 'vehicle') {
             $details = array_filter([
-                'Make' => $v['make'] ?? null, 'Model' => $v['model'] ?? null, 'Year' => $v['year'] ?? null,
+                'Make' => $v['make'] ?? null, 'Model' => $v['model'] ?? null, 'Grade' => $v['grade'] ?? null,
+                'Manufacture year' => $v['year'] ?? null, 'Registration year' => $v['reg_year'] ?? null,
+                'Engine capacity' => isset($v['engine']) ? number_format($v['engine']) . ' cc' : null,
+                'Fuel type' => $v['fuel'] ?? null, 'Transmission' => $v['gear'] ?? null,
                 'Mileage' => isset($v['mileage']) ? number_format($v['mileage']) . ' km' : null,
-                'Fuel' => $v['fuel'] ?? null, 'Transmission' => $v['gear'] ?? null,
                 'Condition' => $v['condition'] ?? null,
             ]);
             $specs = array_values(array_filter([
@@ -252,14 +261,15 @@ class ListingController extends Controller
                 isset($v['gear']) ? ($v['gear'] === 'Automatic' ? 'Auto' : $v['gear']) : null,
             ]));
         } elseif ($v['cat'] === 'land') {
-            $details = array_filter(['Land size' => $v['size'] ?? null, 'Land type' => $v['landType'] ?? null]);
+            $details = array_filter(['Extent' => $v['size'] ?? null, 'Land type' => $v['landType'] ?? null]);
             $specs = array_values(array_filter([$v['size'] ?? null, $v['landType'] ?? null]));
         } else {
             $details = array_filter([
-                'Bedrooms' => $v['beds'] ?? null, 'Bathrooms' => $v['baths'] ?? null, 'Size' => $v['size'] ?? null,
+                'Extent' => $v['size'] ?? null, 'Floor area' => $v['floor_area'] ?? null,
+                'No. of bedrooms' => $v['beds'] ?? null, 'No. of bathrooms' => $v['baths'] ?? null,
             ], fn ($x) => $x !== null && $x !== '');
             $specs = array_values(array_filter([
-                isset($v['beds']) ? "{$v['beds']} Bed" : null, isset($v['baths']) ? "{$v['baths']} Bath" : null, $v['size'] ?? null,
+                isset($v['beds']) ? "{$v['beds']} Bed" : null, isset($v['baths']) ? "{$v['baths']} Bath" : null, $v['size'] ?? ($v['floor_area'] ?? null),
             ]));
         }
         if (! empty($v['negotiable'])) {

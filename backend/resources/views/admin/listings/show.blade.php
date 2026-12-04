@@ -29,6 +29,9 @@
           @foreach ($l->details as $k => $v)<dt>{{ $k }}</dt><dd>{{ $v }}</dd>@endforeach
         </dl>
       @endif
+      @if ($l->features)
+        <p class="small" style="margin-top:10px"><b>Facilities:</b> {{ implode(' · ', $l->features) }}</p>
+      @endif
     </div>
 
     <div class="card">
@@ -62,6 +65,7 @@
       </div>
       <label class="f"><span>Description</span><textarea class="input" name="description" rows="5" required>{{ old('description', $l->description) }}</textarea></label>
       <label class="f"><span>Card chips (comma separated)</span><input class="input" name="specs" value="{{ old('specs', implode(', ', $l->specs ?? [])) }}" placeholder="4 Bed, 3 Bath, 12 Perches"></label>
+      <label class="f"><span>Facilities (comma separated)</span><input class="input" name="features" value="{{ old('features', implode(', ', $l->features ?? [])) }}" placeholder="Garden, Parking Space, Water"></label>
       <label class="f"><span>Details (one per line, "Label: value")</span><textarea class="input" name="details" rows="5">{{ old('details', collect($l->details ?? [])->map(fn ($v, $k) => "{$k}: {$v}")->implode("\n")) }}</textarea></label>
       <div class="row3">
         <label class="f"><span>Contact name</span><input class="input" name="contact_name" value="{{ old('contact_name', $l->contact_name) }}" required></label>

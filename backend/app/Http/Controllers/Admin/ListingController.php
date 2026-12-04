@@ -78,6 +78,7 @@ class ListingController extends Controller
             'description' => 'required|string|min:10|max:3000',
             'specs' => 'nullable|string|max:300',
             'details' => 'nullable|string|max:2000',
+            'features' => 'nullable|string|max:600',
             'contact_name' => 'required|string|max:80',
             'contact_phone' => ['required', 'regex:/^07\d{8}$/'],
             'expires_at' => 'nullable|date',
@@ -95,6 +96,8 @@ class ListingController extends Controller
             }
         }
         $v['details'] = $details;
+        $feats = array_values(array_unique(array_filter(array_map('trim', explode(',', (string) ($v['features'] ?? ''))))));
+        $v['features'] = $feats ? array_slice($feats, 0, 30) : null;
         $v['negotiable'] = $request->boolean('negotiable');
         $v['rent_period'] = $v['deal'] === 'rent' ? ($v['rent_period'] ?? 'month') : null;
 

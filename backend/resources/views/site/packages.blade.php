@@ -17,7 +17,7 @@
   <h2>Package prices</h2>
   <ul>
     @foreach ($plans as $p)
-    <li><b>{{ $p->name }}: {{ $p->priceLabel() }}</b> per ad – live for {{ $p->days }} days, up to {{ $p->photo_limit }} {{ \Illuminate\Support\Str::plural('photo', $p->photo_limit) }}.
+    <li><b>{{ $p->name }}: {{ $p->isFree() ? 'free' : $p->priceLabel() . ' per ad' }}</b> – live for {{ $p->days }} days, up to {{ $p->photo_limit }} {{ \Illuminate\Support\Str::plural('photo', $p->photo_limit) }}.
       {{ $p->description }}
       @foreach (array_merge($p->features['seller'] ?? [], $p->features['buyer'] ?? [], $p->features['both'] ?? []) as $feat){{ is_array($feat) ? implode(' ', $feat) : $feat }}. @endforeach</li>
     @endforeach

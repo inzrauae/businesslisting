@@ -313,7 +313,7 @@ function planHTML(p, { cta = 'post' } = {}) {
   <div class="plan ${p.cls || ''}">
     ${p.ribbon ? `<span class="ribbon">${p.ribbon}</span>` : ''}
     <div class="plan-name">${p.name}</div>
-    <div class="plan-price"><b>${p.price}</b><span class="per">/ ad</span></div>
+    <div class="plan-price">${p.amount > 0 ? `<b>${p.price}</b><span class="per">/ ad</span>` : '<b class="free">Free</b>'}</div>
     <span class="plan-dur">${p.days} days · ${p.photos} photo${p.photos > 1 ? 's' : ''}</span>
     <p class="plan-desc">${p.desc}</p>
     <hr>

@@ -980,3 +980,6 @@ body.drawer-open{overflow:hidden}
 .price-pair input{min-width:0;flex:1}
 .price-pair i{font-style:normal;color:var(--muted)}
 .search-grid .price-pair input{padding:0 10px}
+
+/* Free package: the word Free in place of Rs. 0, highlighted */
+.plan-price b.free{background:linear-gradient(135deg,#F9B233,#ffd57a);color:var(--black);padding:4px 16px 6px;border-radius:10px;box-shadow:0 6px 18px rgba(249,178,51,.35)}

@@ -27,6 +27,6 @@ class Plan extends Model
 
     public function priceLabel(): string
     {
-        return 'Rs. ' . number_format($this->price);
+        return $this->price > 0 ? 'Rs. ' . number_format($this->price) : 'Free';
     }
 }

@@ -152,7 +152,7 @@ class Seo
             'priceValidUntil' => $l->expires_at?->toDateString(),
             'availableAtOrFrom' => $place,
             'seller' => array_filter([
-                '@type' => $l->user?->seller_type === 'dealer' || $l->user?->seller_type === 'agent' ? 'Organization' : 'Person',
+                '@type' => $l->user?->seller_type === 'broker' || $l->user?->seller_type === 'agent' ? 'Organization' : 'Person',
                 'name' => $l->contact_name ?: $l->user?->name,
             ]),
         ]);

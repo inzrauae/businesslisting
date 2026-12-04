@@ -21,7 +21,7 @@ return new class extends Migration
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password')->nullable();
             $table->string('role', 20)->default('user')->index();          // user | admin
-            $table->string('seller_type', 20)->default('owner');            // owner | dealer | agent
+            $table->string('seller_type', 20)->default('owner');            // owner | broker | agent
             $table->boolean('is_verified')->default(false);                 // "Verified" badge shown on ads
             $table->string('status', 20)->default('active')->index();       // active | blocked
             $table->timestamp('last_login_at')->nullable();

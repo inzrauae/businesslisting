@@ -35,7 +35,7 @@ class UserController extends Controller
         $v = $request->validate([
             'is_verified' => 'nullable|boolean',
             'status' => 'nullable|in:active,blocked',
-            'seller_type' => 'nullable|in:owner,dealer,agent',
+            'seller_type' => 'nullable|in:owner,broker,agent',
         ]);
         $user->update(array_filter($v, fn ($x) => $x !== null));
 

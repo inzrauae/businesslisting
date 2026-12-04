@@ -31,7 +31,7 @@ class DemoListingsSeeder extends Seeder
 
         $sellers = [
             'np' => ['Nimal Perera', '0770000001', 'owner', true, '-1 year'],
-            'lm' => ['Lanka Motors', '0770000002', 'dealer', true, '-2 years'],
+            'lm' => ['Lanka Motors', '0770000002', 'broker', true, '-2 years'],
             'sr' => ['Shanika Rajapaksha', '0770000003', 'owner', true, '-1 year'],
             'kd' => ['K. Dissanayake', '0770000004', 'agent', false, '-3 months'],
             'hp' => ['Hill Country Properties', '0770000005', 'agent', true, '-2 years'],

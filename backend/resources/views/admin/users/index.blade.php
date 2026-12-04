@@ -22,7 +22,7 @@
         <td>
           <form method="post" action="{{ route('admin.users.update', $u) }}">@csrf @method('put')
             <select class="input" name="seller_type" onchange="this.form.submit()" style="height:34px;width:auto">
-              @foreach (['owner', 'dealer', 'agent'] as $t)<option value="{{ $t }}" @selected($u->seller_type === $t)>{{ ucfirst($t) }}</option>@endforeach
+              @foreach (['owner', 'broker', 'agent'] as $t)<option value="{{ $t }}" @selected($u->seller_type === $t)>{{ ucfirst($t) }}</option>@endforeach
             </select>
           </form>
         </td>

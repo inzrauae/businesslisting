@@ -1,6 +1,6 @@
 @extends('site.layout')
 
-@section('title', 'Trilink Holdings — Property & Vehicle Classifieds in Sri Lanka')
+@section('title', 'Buy, Sell & Rent Properties and Vehicles in Sri Lanka | Trilink Holdings')
 @section('description', 'Buy, sell and rent properties and vehicles across Sri Lanka. Free and affordable classified advertising packages. Your Link to Better Deals.')
 @section('page', 'home')
 
@@ -22,7 +22,7 @@
   <div class="hero-bg"></div>
   <div class="container hero-inner">
     <p class="eyebrow gold hero-eyebrow"><span class="hide-mobile">Sri Lanka's property &amp; vehicle marketplace · All 25 districts</span><span class="show-mobile-inline">Sri Lanka · All 25 Districts</span></p>
-    <h1>Buy &amp; Sell <span>Properties</span> and <span>Vehicles</span> Across Sri Lanka</h1>
+    <h1>Buy, Sell &amp; Rent <span>Properties</span> and <span>Vehicles</span> Across Sri Lanka</h1>
     <p class="hero-sub"><span class="hide-mobile">Lands, houses, apartments, cars, SUVs, bikes and more, all on one platform. Contact sellers directly, compare deals, and post your ad for free.</span><span class="show-mobile-inline">Lands, houses, cars, bikes &amp; more. Contact sellers directly. Post your ad free.</span></p>
     <ul class="hero-checks">
       <li>Free to post</li><li>No hidden fees</li><li>Verified sellers</li><li>Local support</li>

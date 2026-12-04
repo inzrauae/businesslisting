@@ -640,7 +640,7 @@ class MarketplaceTest extends TestCase
         $this->postJson('/api/listings', $this->adPayload(['photos' => []]))
             ->assertUnprocessable()->assertJsonValidationErrors('photos');
 
-        // a plain photo: after saving, the centre must contain the gold logo
+        // a plain photo: after saving, the centre must contain the logo
         $res = $this->postJson('/api/listings', $this->adPayload([
             'photos' => [\Illuminate\Http\UploadedFile::fake()->image('plain.jpg', 1600, 1000)],
         ]))->assertCreated();
@@ -650,15 +650,16 @@ class MarketplaceTest extends TestCase
         $photo = Listing::where('ref', $ref)->first()->photos()->first();
         $img = imagecreatefromjpeg(public_path($photo->path));
         [$w, $h] = [imagesx($img), imagesy($img)];
-        $gold = 0;
+        // the plain photo is one colour, so any much brighter pixel in the middle is the white logo
+        $bright = fn ($c) => ((($c >> 16) & 255) + (($c >> 8) & 255) + ($c & 255)) / 3;
+        $plain = $bright(imagecolorat($img, 5, 5));
+        $marked = 0;
         for ($x = (int) ($w * 0.3); $x < $w * 0.7; $x += 6) {
             for ($y = (int) ($h * 0.25); $y < $h * 0.75; $y += 6) {
-                $c = imagecolorat($img, $x, $y);
-                [$r, $g, $b] = [($c >> 16) & 255, ($c >> 8) & 255, $c & 255];
-                $gold += ($r - $b > 60 && $r > $g) ? 1 : 0;
+                $marked += $bright(imagecolorat($img, $x, $y)) - $plain > 40 ? 1 : 0;
             }
         }
-        $this->assertGreaterThan(20, $gold, 'watermark not found in the centre');
+        $this->assertGreaterThan(20, $marked, 'watermark not found in the centre');
     }
 
     public function test_post_ad_is_prefilled_for_logged_in_seller(): void

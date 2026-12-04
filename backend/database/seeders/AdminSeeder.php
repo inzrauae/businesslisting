@@ -22,6 +22,7 @@ class AdminSeeder extends Seeder
             'email' => $email,
             'password' => $password,
             'role' => 'admin',
+            'is_super_admin' => ! User::where('role', 'admin')->exists(),
             'is_verified' => true,
         ]);
         $this->command?->info("Admin created: {$email} / " . ($given ? '(password from ADMIN_PASSWORD)' : $password));

@@ -3,7 +3,7 @@
 
 @section('content')
 <form class="toolbar" method="get">
-  <input class="input" name="q" value="{{ request('q') }}" placeholder="Search name or phone">
+  <input class="input" name="q" value="{{ request('q') }}" placeholder="Search name, email or phone">
   <select class="input" name="filter" style="min-width:160px">
     <option value="">Everyone</option>
     <option value="unverified" @selected(request('filter') === 'unverified')>Not verified</option>
@@ -13,11 +13,11 @@
 </form>
 <div class="table-wrap">
   <table>
-    <thead><tr><th>User</th><th>Type</th><th>Ads</th><th>Joined</th><th>Verified badge</th><th>Account</th></tr></thead>
+    <thead><tr><th>User</th><th>Type</th><th>Ads</th><th>Joined</th><th>Verified badge</th><th>Account</th>@if (auth()->user()->isSuperAdmin())<th></th>@endif</tr></thead>
     <tbody>
     @forelse ($users as $u)
       <tr>
-        <td><b>{{ $u->name }}</b><br><a class="muted small" href="tel:{{ $u->phone }}">{{ $u->phone }}</a>
+        <td><b>{{ $u->name }}</b>@if ($u->email)<br><a class="muted small" href="mailto:{{ $u->email }}">{{ $u->email }}</a>@endif<br><a class="muted small" href="tel:{{ $u->phone }}">{{ $u->phone }}</a>
           <span class="muted small">{{ $u->phone_verified_at ? '· phone confirmed' : '· phone not confirmed' }}</span></td>
         <td>
           <form method="post" action="{{ route('admin.users.update', $u) }}">@csrf @method('put')
@@ -40,9 +40,16 @@
             <button class="btn btn-sm {{ $u->status === 'active' ? 'btn-danger' : 'btn-out' }}">{{ $u->status === 'active' ? 'Block' : 'Unblock' }}</button>
           </form>
         </td>
+        @if (auth()->user()->isSuperAdmin())
+        <td>
+          <form method="post" action="{{ route('admin.users.destroy', $u) }}" data-confirm="Delete {{ $u->name ?: $u->email }} permanently? Their {{ $u->listings_count }} ad(s), photos and payments will also be deleted. This cannot be undone.">@csrf @method('delete')
+            <button class="btn btn-sm btn-danger">Delete</button>
+          </form>
+        </td>
+        @endif
       </tr>
     @empty
-      <tr><td colspan="6" class="empty">No users found.</td></tr>
+      <tr><td colspan="7" class="empty">No users found.</td></tr>
     @endforelse
     </tbody>
   </table>

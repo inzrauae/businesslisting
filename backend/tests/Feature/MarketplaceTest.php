@@ -303,6 +303,61 @@ class MarketplaceTest extends TestCase
         }
     }
 
+    public function test_only_the_super_admin_can_delete_users(): void
+    {
+        $seller = Listing::where('ref', 'TL901001')->firstOrFail()->user;
+        $adCount = $seller->listings()->count();
+        $this->assertGreaterThan(0, $adCount);
+
+        $admin = $this->admin();
+        $this->actingAs($admin)->get('/admin/users')->assertOk()->assertDontSee('permanently');
+        $this->actingAs($admin)->delete("/admin/users/{$seller->id}")->assertForbidden();
+
+        $admin->forceFill(['is_super_admin' => true])->save();
+        $this->actingAs($admin)->get('/admin/users')->assertOk()->assertSee('permanently');
+        $this->actingAs($admin)->delete("/admin/users/{$admin->id}")->assertForbidden(); // admins cannot be deleted here
+        $this->actingAs($admin)->delete("/admin/users/{$seller->id}")->assertRedirect('/admin/users');
+
+        $this->assertNull(User::find($seller->id));
+        $this->assertSame(0, Listing::where('user_id', $seller->id)->count());
+        $this->getJson('/api/listings/by-refs?refs=TL901001')->assertJsonCount(0, 'data');
+    }
+
+    public function test_admin_forgot_password_emails_a_reset_link(): void
+    {
+        $admin = $this->admin();
+        $this->get('/admin/login')->assertSee('Forgot password?');
+
+        // unknown email: same answer, nothing sent
+        $this->post('/admin/forgot-password', ['email' => 'nobody@t.lk'])->assertSessionHas('ok');
+        Mail::assertNothingSent();
+
+        $this->post('/admin/forgot-password', ['email' => 'A@T.lk'])->assertSessionHas('ok');
+        $url = null;
+        Mail::assertSent(NoticeMail::class, function ($m) use (&$url) {
+            $url = $m->actionUrl;
+
+            return $m->hasTo('a@t.lk') && str_contains($m->actionUrl, '/admin/reset-password/');
+        });
+        $token = basename(parse_url($url, PHP_URL_PATH));
+        $this->get(parse_url($url, PHP_URL_PATH) . '?' . parse_url($url, PHP_URL_QUERY))->assertOk()->assertSee('Choose a new password');
+
+        // wrong token and weak password are refused
+        $this->post('/admin/reset-password', ['token' => 'bad', 'email' => 'a@t.lk', 'password' => 'NewPass12345', 'password_confirmation' => 'NewPass12345'])
+            ->assertSessionHasErrors('email');
+        $this->post('/admin/reset-password', ['token' => $token, 'email' => 'a@t.lk', 'password' => 'short', 'password_confirmation' => 'short'])
+            ->assertSessionHasErrors('password');
+
+        $this->post('/admin/reset-password', ['token' => $token, 'email' => 'a@t.lk', 'password' => 'NewPass12345', 'password_confirmation' => 'NewPass12345'])
+            ->assertRedirect('/admin/login');
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('NewPass12345', $admin->fresh()->password));
+
+        // the link works only once
+        $this->post('/admin/reset-password', ['token' => $token, 'email' => 'a@t.lk', 'password' => 'Other12345x', 'password_confirmation' => 'Other12345x'])
+            ->assertSessionHasErrors('email');
+        $this->post('/admin/login', ['email' => 'a@t.lk', 'password' => 'NewPass12345'])->assertRedirect('/admin');
+    }
+
     public function test_admin_pages_need_an_admin(): void
     {
         $this->get('/admin')->assertRedirect('/admin/login');

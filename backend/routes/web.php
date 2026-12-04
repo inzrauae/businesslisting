@@ -81,6 +81,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('login', [Admin\AuthController::class, 'form'])->name('login');
     Route::post('login', [Admin\AuthController::class, 'login'])->middleware('throttle:admin-login');
     Route::post('logout', [Admin\AuthController::class, 'logout'])->name('logout');
+    Route::get('forgot-password', [Admin\PasswordController::class, 'requestForm'])->name('password.request');
+    Route::post('forgot-password', [Admin\PasswordController::class, 'sendLink'])->middleware('throttle:forms')->name('password.email');
+    Route::get('reset-password/{token}', [Admin\PasswordController::class, 'resetForm'])->name('password.reset');
+    Route::post('reset-password', [Admin\PasswordController::class, 'reset'])->middleware('throttle:forms')->name('password.update');
 
     Route::middleware('admin')->group(function () {
         Route::get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
@@ -102,6 +106,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('users', [Admin\UserController::class, 'index'])->name('users.index');
         Route::put('users/{user}', [Admin\UserController::class, 'update'])->name('users.update');
+        Route::delete('users/{user}', [Admin\UserController::class, 'destroy'])->name('users.destroy');
 
         Route::get('messages', [Admin\MessageController::class, 'index'])->name('messages.index');
         Route::post('messages/{message}/handled', [Admin\MessageController::class, 'handled'])->name('messages.handled');

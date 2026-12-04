@@ -15,7 +15,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     protected $fillable = [
-        'name', 'phone', 'email', 'password', 'role', 'seller_type',
+        'name', 'phone', 'email', 'password', 'role', 'is_super_admin', 'seller_type',
         'is_verified', 'status', 'phone_verified_at', 'last_login_at',
     ];
 
@@ -28,6 +28,7 @@ class User extends Authenticatable
             'phone_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'is_verified' => 'boolean',
+            'is_super_admin' => 'boolean',
             'password' => 'hashed',
         ];
     }
@@ -41,6 +42,12 @@ class User extends Authenticatable
     {
         return $this->belongsToMany(Listing::class, 'saved_listings')
             ->withPivot('price_when_saved')->withTimestamps();
+    }
+
+    /** The super admin can also delete registered users. */
+    public function isSuperAdmin(): bool
+    {
+        return $this->isAdmin() && $this->is_super_admin;
     }
 
     public function isAdmin(): bool

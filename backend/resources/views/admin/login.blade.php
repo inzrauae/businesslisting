@@ -14,11 +14,13 @@
     @csrf
     <img src="{{ asset('assets/logo.png') }}" alt="Trilink Holdings">
     <h1>Admin login</h1>
+    @if (session('ok'))<div class="flash ok">{{ session('ok') }}</div>@endif
     @if ($errors->any())<div class="flash err">{{ $errors->first() }}</div>@endif
     <label class="f"><span>Email</span><input class="input" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username"></label>
     <label class="f"><span>Password</span><input class="input" type="password" name="password" required autocomplete="current-password"></label>
     <label class="check"><input type="checkbox" name="remember" value="1"> Keep me logged in</label>
     <button class="btn btn-gold" style="width:100%;margin-top:10px;height:44px">Log in</button>
+    <p class="small" style="text-align:center;margin-top:14px"><a href="{{ route('admin.password.request') }}">Forgot password?</a></p>
   </form>
 </div>
 </body>

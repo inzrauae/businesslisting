@@ -23,6 +23,13 @@ class Listing extends Model
         'vehicle' => ['Sunroof', 'Alloy Wheels', 'Fog Lights', 'LED Headlights', 'Power Mirrors', 'Power Shutters', 'Reverse Camera', 'Parking Sensors', 'Push Start', 'Cruise Control', 'ABS', 'Airbags'],
     ];
 
+    /** Detail fields a seller fills in, per kind of ad (labels as stored in "details"). */
+    public const DETAIL_FIELDS = [
+        'vehicle' => ['Make', 'Model', 'Grade', 'Manufacture year', 'Registration year', 'Engine capacity', 'Fuel type', 'Transmission', 'Mileage', 'Condition'],
+        'property' => ['Extent', 'Floor area', 'No. of bedrooms', 'No. of bathrooms'],
+        'land' => ['Extent', 'Land type'],
+    ];
+
     protected $fillable = [
         'ref', 'user_id', 'category_id', 'district_id', 'plan_id', 'deal', 'rent_period', 'town', 'title', 'description',
         'price', 'negotiable', 'specs', 'details', 'features', 'contact_name', 'contact_phone', 'whatsapp',
@@ -220,6 +227,27 @@ class Listing extends Model
                 'ads' => $u ? ($u->live_ads ?? $u->listings()->live()->count()) : 0,
             ],
         ];
+    }
+
+    /** vehicle | land | property: decides which details and facilities apply. */
+    public function kind(): string
+    {
+        return $this->category?->group === 'vehicle' ? 'vehicle' : ($this->category?->key === 'land' ? 'land' : 'property');
+    }
+
+    /** The short chips on ad cards, rebuilt from the details. */
+    public static function specsFromDetails(string $kind, array $d): array
+    {
+        $pick = fn (string ...$keys) => collect($keys)->map(fn ($k) => $d[$k] ?? null)->first(fn ($v) => $v !== null && $v !== '');
+        $chips = match ($kind) {
+            'vehicle' => [$pick('Manufacture year', 'Year'), $pick('Mileage'),
+                ($t = $pick('Transmission')) === 'Automatic' ? 'Auto' : $t],
+            'land' => [$pick('Extent', 'Land size'), $pick('Land type')],
+            default => [($b = $pick('No. of bedrooms', 'Bedrooms')) ? "{$b} Bed" : null,
+                ($b = $pick('No. of bathrooms', 'Bathrooms')) ? "{$b} Bath" : null, $pick('Extent', 'Floor area', 'Size', 'Land size')],
+        };
+
+        return array_values(array_map('strval', array_filter($chips)));
     }
 
     /** "/month", "/day" or "/week" for rentals, empty for sales. */

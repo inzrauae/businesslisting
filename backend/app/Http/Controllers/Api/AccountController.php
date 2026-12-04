@@ -7,6 +7,9 @@ use App\Models\Inquiry;
 use App\Models\Listing;
 use App\Models\Payment;
 use App\Models\Plan;
+use App\Models\District;
+use App\Models\ListingPhoto;
+use Illuminate\Validation\Rule;
 use App\Models\Setting;
 use App\Services\ImageService;
 use App\Services\Notifier;
@@ -114,6 +117,129 @@ class AccountController extends Controller
 
         return response()->json([
             'ok' => true, 'ref' => $listing->ref, 'plan' => $plan->name, 'amount' => $amount, 'bank_details' => $bank,
+        ]);
+    }
+
+    /** Ads the seller may still edit (not sold, not expired). */
+    public const EDITABLE = ['pending', 'active', 'rejected'];
+
+    /** Everything the edit page needs about one of the seller's ads. */
+    public static function editData(Listing $l): array
+    {
+        $kind = $l->kind();
+        $details = collect($l->details ?? [])->except('Price')->all();
+
+        return [
+            'id' => $l->ref, 'status' => $l->status, 'title' => $l->title, 'price' => (int) $l->price,
+            'negotiable' => (bool) $l->negotiable, 'deal' => $l->deal, 'rent_period' => $l->rent_period ?: 'month',
+            'kind' => $kind, 'cat' => $l->category->name, 'plan' => $l->plan->name, 'photo_limit' => (int) $l->plan->photo_limit,
+            'district' => $l->district->name, 'town' => $l->town, 'desc' => $l->description,
+            // the standard fields first, then any older labels the ad already has
+            'fields' => array_values(array_unique(array_merge(Listing::DETAIL_FIELDS[$kind], array_keys($details)))),
+            'details' => $details, 'features' => $l->features ?? [], 'feature_list' => Listing::FEATURES[$kind],
+            'photos' => $l->photos->sortBy('sort')->map(fn ($p) => ['id' => $p->id, 'url' => $p->thumbUrl()])->values()->all(),
+        ];
+    }
+
+    /**
+     * POST /api/my/listings/{ref}/edit — the seller changes their own ad.
+     * Price, "negotiable" and rent period apply straight away (and send price drop alerts);
+     * changes to the text, details, facilities or photos send a live ad back to review.
+     */
+    public function update(Request $request, string $ref, ImageService $images, Notifier $notifier): JsonResponse
+    {
+        $listing = $request->user()->listings()->with(['plan', 'category', 'district', 'photos'])->where('ref', $ref)->firstOrFail();
+        if (! in_array($listing->status, self::EDITABLE, true)) {
+            throw ValidationException::withMessages(['title' => 'Sold and expired ads cannot be edited. Please post a new ad.']);
+        }
+        $kind = $listing->kind();
+        $v = $request->validate([
+            'title' => 'required|string|min:5|max:80',
+            'price' => 'required|integer|min:1|max:99999999999',
+            'negotiable' => 'nullable|boolean',
+            'rent_period' => 'nullable|in:day,week,month',
+            'district' => 'required|exists:districts,name',
+            'town' => 'required|string|max:60',
+            'desc' => 'required|string|min:30|max:1500',
+            'details' => 'nullable|array|max:20',
+            'details.*' => 'nullable|string|max:80',
+            'features' => 'nullable|array|max:30',
+            'features.*' => ['string', Rule::in(Listing::FEATURES[$kind])],
+            'remove_photos' => 'nullable|array',
+            'remove_photos.*' => 'integer',
+            'photos' => 'nullable|array|max:10',
+            'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:8192',
+        ], [
+            'photos.*.uploaded' => 'A photo is too large to upload. Please choose a smaller photo (under 8 MB).',
+            'photos.*.max' => 'A photo is too large. Please choose one under 8 MB.',
+            'photos.*.image' => 'Please add photos only (JPG, PNG or WEBP).',
+            'photos.*.mimes' => 'Please add photos only (JPG, PNG or WEBP).',
+        ]);
+
+        $remove = $listing->photos->whereIn('id', $v['remove_photos'] ?? []);
+        $newFiles = $request->file('photos', []);
+        $count = $listing->photos->count() - $remove->count() + count($newFiles);
+        if ($count < 1) {
+            throw ValidationException::withMessages(['photos' => 'Please keep at least 1 photo.']);
+        }
+        if ($count > $listing->plan->photo_limit) {
+            throw ValidationException::withMessages(['photos' => "Your {$listing->plan->name} package allows {$listing->plan->photo_limit} photos. Remove some first, or upgrade your package."]);
+        }
+
+        // details: known labels only, empty values removed; "Price: Negotiable" follows the tick box
+        $allowed = array_unique(array_merge(Listing::DETAIL_FIELDS[$kind], array_keys($listing->details ?? [])));
+        $details = collect((array) $request->input('details', []))->only($allowed)->map(fn ($x) => trim((string) $x))->filter(fn ($x) => $x !== '')->all();
+        $details = collect($allowed)->filter(fn ($k) => isset($details[$k]))->mapWithKeys(fn ($k) => [$k => $details[$k]])->all(); // standard order
+        $features = array_values(array_intersect(Listing::FEATURES[$kind], $v['features'] ?? []));
+        $districtId = District::where('name', $v['district'])->value('id');
+
+        $oldDetails = collect($listing->details ?? [])->except('Price')->all();
+        $contentChanged = $v['title'] !== $listing->title || trim($v['desc']) !== trim($listing->description)
+            || $v['town'] !== $listing->town || (int) $districtId !== (int) $listing->district_id
+            || $details != $oldDetails || $features != ($listing->features ?? [])
+            || $remove->isNotEmpty() || $newFiles;
+
+        if ($request->boolean('negotiable')) {
+            $details['Price'] = 'Negotiable';
+        }
+
+        foreach ($remove as $p) {
+            $images->delete($p->path, $p->thumb_path);
+            $p->delete();
+        }
+        $next = (int) $listing->photos()->max('sort') + 1;
+        foreach (array_values($newFiles) as $i => $file) {
+            $listing->photos()->create($images->store($file) + ['sort' => $next + $i]);
+        }
+
+        $wasLive = $listing->status === 'active';
+        $toReview = $contentChanged && $listing->status !== 'pending';
+        $listing->fill([
+            'title' => $v['title'], 'price' => $v['price'], 'negotiable' => $request->boolean('negotiable'),
+            'rent_period' => $listing->deal === 'rent' ? ($v['rent_period'] ?? $listing->rent_period ?? 'month') : null,
+            'district_id' => $districtId, 'town' => $v['town'], 'description' => trim($v['desc']),
+            'details' => $details, 'features' => $features ?: null,
+            'specs' => Listing::specsFromDetails($kind, $details),
+        ]);
+        if ($toReview) {
+            $listing->status = 'pending';
+            $listing->rejection_reason = null;
+        }
+        $listing->save(); // a lower price on a live ad sends price drop alerts
+        SiteData::forget();
+
+        if ($toReview) {
+            $notifier->toAdmins("Edited ad to review: {$listing->ref}", [
+                "{$listing->title}",
+                $wasLive ? 'The seller edited this live ad. It is hidden until you approve it again (it keeps its end date).' : 'The seller edited and re-sent this ad.',
+            ], route('admin.listings.show', $listing));
+        }
+
+        return response()->json([
+            'ok' => true, 'ref' => $listing->ref, 'status' => $listing->status, 'review' => $toReview,
+            'message' => $toReview
+                ? 'Saved. Your changes are being checked by our team. The ad shows again once approved, usually within a few hours.'
+                : 'Saved. Your changes are live now.',
         ]);
     }
 

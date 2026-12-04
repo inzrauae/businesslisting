@@ -112,7 +112,12 @@ class ListingController extends Controller
         if ($listing->needsPayment() && ! $request->boolean('force')) {
             return back()->withErrors(['approve' => "This is a {$listing->plan->name} ad and payment is not marked as paid yet. Record the payment first, or tick \"approve without payment\"."]);
         }
-        $listing->publish();
+        if ($listing->published_at && $listing->expires_at?->isFuture()) {
+            // an edited ad coming back from review keeps its original end date
+            $listing->forceFill(['status' => 'active', 'rejection_reason' => null])->save();
+        } else {
+            $listing->publish();
+        }
         $notifier->toUser($listing->user, "Your ad {$listing->ref} is now live", 'Good news! Your ad is live', [
             "{$listing->title} ({$listing->ref}) is now on Trilink Holdings.",
             "It stays live until {$listing->expires_at->format('d M Y')}. Buyers will call or WhatsApp you on {$listing->contact_phone}.",
@@ -120,7 +125,7 @@ class ListingController extends Controller
         ], 'View your ad', route('ad', $listing->ref),
             "Good news! Your Trilink ad {$listing->ref} is now live until {$listing->expires_at->format('d M Y')}: " . route('ad', $listing->ref));
 
-        return back()->with('ok', "Ad {$listing->ref} approved and live for {$listing->plan->days} days.");
+        return back()->with('ok', "Ad {$listing->ref} approved and live until {$listing->expires_at->format('d M Y')}.");
     }
 
     public function reject(Request $request, Listing $listing, Notifier $notifier): RedirectResponse

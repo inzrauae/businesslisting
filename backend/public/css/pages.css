@@ -746,3 +746,13 @@ pre.bank-box{white-space:pre-wrap;font-family:var(--font);font-size:14px;line-he
 .feat-boxes legend.f-label{font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:0}
 .f-row.four{grid-template-columns:repeat(4,1fr)}
 @media (max-width:900px){.f-row.four{grid-template-columns:1fr 1fr}}
+
+/* seller: edit ad */
+.edit-wrap{max-width:900px}
+.edit-form{padding:28px}
+.edit-h{font-size:18px;margin:22px 0 12px}
+.edit-h:first-of-type{margin-top:6px}
+.edit-note{background:var(--gold-50);border:1px solid var(--gold);border-radius:12px;padding:12px 14px;font-size:14px;margin:0 0 6px}
+.edit-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.pv-new{position:absolute;left:6px;top:6px;font-size:10px;font-weight:800;text-transform:uppercase;background:#16a34a;color:#fff;padding:2px 7px;border-radius:4px}
+#eDrop{margin-top:12px}

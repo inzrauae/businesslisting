@@ -32,6 +32,7 @@ function adRow(a) {
       ${payNote}${reason}${upNote}
     </div>
     <div class="my-btns">
+      ${['pending', 'active', 'rejected'].includes(a.status) ? `<a class="btn btn-sm btn-dark" href="/my-ads/${encodeURIComponent(a.id)}/edit">Edit</a>` : ''}
       ${canUpgrade ? '<button type="button" class="btn btn-sm btn-gold" data-act="upgrade">Upgrade</button>' : ''}
       ${live ? '<button type="button" class="btn btn-sm btn-outline" data-act="sold">Mark sold</button>' : ''}
       <button type="button" class="btn btn-sm btn-ghost-dark" data-act="delete">Delete</button>
@@ -40,6 +41,8 @@ function adRow(a) {
 }
 
 let ADS = [];
+const flash = sessionStorage.getItem('trilink_flash');
+if (flash) { sessionStorage.removeItem('trilink_flash'); setTimeout(() => toast(flash), 400); }
 async function loadAds() {
   try {
     const { data } = await api('/api/my/listings');

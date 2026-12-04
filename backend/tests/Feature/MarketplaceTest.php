@@ -316,6 +316,73 @@ class MarketplaceTest extends TestCase
         }
     }
 
+    private function editPayload(Listing $l, array $over = []): array
+    {
+        return array_merge([
+            'title' => $l->title, 'price' => $l->price, 'negotiable' => $l->negotiable ? 1 : 0,
+            'district' => $l->district->name, 'town' => $l->town, 'desc' => $l->description,
+            'details' => collect($l->details ?? [])->except('Price')->all(), 'features' => $l->features ?? [],
+        ], $over);
+    }
+
+    public function test_seller_edits_own_ad_price_live_and_content_back_to_review(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class); // many saves in one test
+        $ad = Listing::with(['user', 'district', 'photos'])->where('ref', 'TL901003')->firstOrFail(); // Standard: price alerts on
+        $seller = $ad->user;
+        $seller->forceFill(['email' => 'seller3@test.lk'])->save();
+        $buyer = User::create(['name' => 'Buyer', 'email' => 'buyer@test.lk']);
+        $buyer->savedListings()->attach($ad->id, ['price_when_saved' => $ad->price]);
+        $endDate = $ad->expires_at->toDateTimeString();
+
+        // the edit page opens for the owner only
+        $this->actingAs($seller)->get('/my-ads/TL901003/edit')->assertOk()->assertSee('Edit your ad');
+        $this->actingAs($buyer)->get('/my-ads/TL901003/edit')->assertNotFound();
+        $this->actingAs($buyer)->post('/api/my/listings/TL901003/edit', $this->editPayload($ad), ['Accept' => 'application/json'])->assertNotFound();
+
+        // 1) lower the price only: stays live, buyer gets a price drop email
+        $this->actingAs($seller)->post('/api/my/listings/TL901003/edit', $this->editPayload($ad, ['price' => $ad->price - 500000]), ['Accept' => 'application/json'])
+            ->assertOk()->assertJsonPath('review', false)->assertJsonPath('status', 'active');
+        $this->assertSame($ad->price - 500000, (int) $ad->fresh()->price);
+        Mail::assertSent(NoticeMail::class, fn ($m) => $m->hasTo('buyer@test.lk') && str_contains($m->subjectLine, 'Price drop'));
+
+        // 2) change the title, a detail and facilities: back to review, admins told
+        $ad->refresh()->load('district');
+        $res = $this->actingAs($seller)->post('/api/my/listings/TL901003/edit', $this->editPayload($ad, [
+            'title' => 'Brand new title for this ad', 'details' => ['Grade' => 'G Limited', 'Year' => '2017', 'No. of bedrooms' => 'ignored'], 'features' => ['ABS', 'Airbags'],
+        ]), ['Accept' => 'application/json'])->assertOk()->assertJsonPath('review', true);
+        $ad->refresh();
+        $this->assertSame('pending', $ad->status);
+        $this->assertSame('G Limited', $ad->details['Grade']);
+        $this->assertArrayNotHasKey('No. of bedrooms', $ad->details);     // not a vehicle field
+        $this->assertSame(['ABS', 'Airbags'], $ad->features);
+        $this->assertContains('2017', $ad->specs);
+        Mail::assertSent(NoticeMail::class, fn ($m) => $m->hasTo('owner@trilink.lk') && str_contains($m->subjectLine, 'Edited ad to review'));
+        $this->getJson('/api/listings/by-refs?refs=TL901003')->assertJsonCount(0, 'data'); // hidden while in review
+
+        // 3) admin approves again: the end date does not restart
+        $this->actingAs($this->admin())->post("/admin/listings/{$ad->ref}/approve", ['force' => 1])->assertRedirect();
+        $this->assertSame('active', $ad->fresh()->status);
+        $this->assertSame($endDate, $ad->fresh()->expires_at->toDateTimeString());
+
+        // 4) photos: at least 1, at most the package limit
+        $ad->refresh()->load(['district', 'photos']);
+        $this->actingAs($seller)->post('/api/my/listings/TL901003/edit', $this->editPayload($ad, ['remove_photos' => $ad->photos->pluck('id')->all()]), ['Accept' => 'application/json'])
+            ->assertStatus(422)->assertJsonValidationErrors('photos');
+        $tooMany = array_map(fn ($i) => UploadedFile::fake()->image("p{$i}.jpg", 600, 400), range(1, 3)); // 3 kept + 3 new > 5
+        $this->actingAs($seller)->post('/api/my/listings/TL901003/edit', $this->editPayload($ad, ['photos' => $tooMany]), ['Accept' => 'application/json'])
+            ->assertStatus(422)->assertJsonValidationErrors('photos');
+
+        // house facilities are refused on a car
+        $this->actingAs($seller)->post('/api/my/listings/TL901003/edit', $this->editPayload($ad, ['features' => ['Garden']]), ['Accept' => 'application/json'])
+            ->assertStatus(422)->assertJsonValidationErrors('features.0');
+
+        // 5) sold ads cannot be edited
+        $ad->update(['status' => 'sold']);
+        $this->actingAs($seller)->post('/api/my/listings/TL901003/edit', $this->editPayload($ad), ['Accept' => 'application/json'])->assertStatus(422);
+        $this->actingAs($seller)->get('/my-ads/TL901003/edit')->assertRedirect('/my-ads');
+    }
+
     public function test_ads_save_the_new_property_and_vehicle_fields_and_facilities(): void
     {
         $res = $this->post('/api/listings', $this->adPayload([

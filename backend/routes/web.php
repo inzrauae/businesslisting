@@ -21,6 +21,7 @@ Route::controller(SiteController::class)->group(function () {
     Route::get('/contact', 'contact')->name('contact');
     Route::get('/districts', 'districts')->name('districts');
     Route::get('/my-ads', fn () => app(SiteController::class)->simple('my-ads'))->middleware('auth')->name('my-ads');
+    Route::get('/my-ads/{ref}/edit', 'editAd')->middleware('auth')->name('my-ads.edit')->where('ref', '[A-Za-z0-9]+');
     foreach ([
         'post-ad' => 'post-ad', 'how-it-works' => 'how-it-works', 'about' => 'about',
         'saved' => 'saved', 'login' => 'login', 'legal' => 'legal',
@@ -65,6 +66,7 @@ Route::prefix('api')->name('api.')->group(function () {
         Route::get('saved', [Api\AccountController::class, 'saved'])->name('saved');
         Route::post('saved/{ref}', [Api\AccountController::class, 'toggleSaved'])->name('saved.toggle');
         Route::get('my/listings', [Api\AccountController::class, 'myListings'])->name('my.listings');
+        Route::post('my/listings/{ref}/edit', [Api\AccountController::class, 'update'])->middleware('throttle:forms')->name('my.update');
         Route::post('my/listings/{ref}/sold', [Api\AccountController::class, 'markSold'])->name('my.sold');
         Route::post('my/listings/{ref}/upgrade', [Api\AccountController::class, 'upgrade'])->middleware('throttle:forms')->name('my.upgrade');
         Route::delete('my/listings/{ref}', [Api\AccountController::class, 'destroy'])->name('my.destroy');

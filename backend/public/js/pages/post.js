@@ -97,25 +97,6 @@ function syncPlan() {
 $('#pkgGrid').addEventListener('change', syncPlan);
 
 /* ---------- step 4: photos ---------- */
-/* shrink big phone photos before upload (max 1920px JPEG): faster uploads and under the server's size limit */
-async function shrinkPhoto(file) {
-  if (file.size < 900 * 1024 && /jpe?g|png|webp/.test(file.type)) return file;
-  try {
-    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    const k = Math.min(1, 1920 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement('canvas');
-    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-    const g = c.getContext('2d');
-    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-    g.drawImage(bmp, 0, 0, c.width, c.height);
-    bmp.close?.();
-    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
-    if (!blob || blob.size >= file.size) return file;
-    return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
-  } catch {
-    return file; // the browser cannot read this format: send it as it is
-  }
-}
 async function addFiles(files) {
   const limit = plan().photos;
   const imgs = [...files].filter(x => x.type.startsWith('image/'));

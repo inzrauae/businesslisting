@@ -176,6 +176,17 @@ class SiteController extends Controller
         ]);
     }
 
+    /** /my-ads/{ref}/edit — the seller's edit page for one of their ads. */
+    public function editAd(Request $request, string $ref): View|\Illuminate\Http\RedirectResponse
+    {
+        $listing = $request->user()->listings()->with(['plan', 'category', 'district', 'photos'])->where('ref', $ref)->firstOrFail();
+        if (! in_array($listing->status, \App\Http\Controllers\Api\AccountController::EDITABLE, true)) {
+            return redirect()->route('my-ads');
+        }
+
+        return $this->page('edit-ad', ['ad' => \App\Http\Controllers\Api\AccountController::editData($listing)]);
+    }
+
     public function simple(string $view): View
     {
         return $this->page($view);

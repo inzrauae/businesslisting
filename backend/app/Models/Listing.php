@@ -84,6 +84,9 @@ class Listing extends Model
         $type = $f['type'] ?? null;
         if ($type === 'rent') {
             $q->where('deal', 'rent');
+            if (in_array($f['group'] ?? null, ['property', 'vehicle'], true)) { // property rentals / vehicle rentals
+                $q->whereHas('category', fn ($c) => $c->where('group', $f['group']));
+            }
         } elseif (in_array($type, ['property', 'vehicle'], true)) {
             $q->where('deal', 'sale')->whereHas('category', fn ($c) => $c->where('group', $type));
         }
@@ -195,6 +198,7 @@ class Listing extends Model
             'specs' => $this->specs ?? [],
             'photos' => $this->photos->map(fn ($p) => $p->url())->values()->all(),
             'thumbs' => $this->photos->map(fn ($p) => $p->thumbUrl())->values()->all(),
+            'grp' => $this->category->group,
             'pkg' => $this->packageTag(),
             'days' => round($age / 86400, 2),
             'phone' => $this->contact_phone,

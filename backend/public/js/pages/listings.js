@@ -11,21 +11,24 @@ let reqId = 0;
 /* ----- fill selects ----- */
 DISTRICTS.forEach(d => $('#fDistrict').insertAdjacentHTML('beforeend', `<option value="${d}">${d}</option>`));
 function fillCats(type) {
-  const groups = type === 'vehicle' ? ['vehicle'] : type === 'property' ? ['property'] : type === 'rent' ? [] : ['property', 'vehicle'];
+  const groups = type === 'vehicle' ? ['vehicle'] : type === 'property' ? ['property'] : ['property', 'vehicle'];
   const keep = fCat.value;
-  fCat.innerHTML = '<option value="">All categories</option>' + groups.map(g =>
-    `<optgroup label="${g === 'property' ? 'Property' : 'Vehicles'}">${CATEGORIES[g].filter(c => c.key !== 'rent').map(c => `<option value="${c.key}">${c.name}</option>`).join('')}</optgroup>`).join('');
+  fCat.innerHTML = type === 'rent'
+    ? '<option value="">All rentals</option>' + rentalOptions()
+    : '<option value="">All categories</option>' + groups.map(g =>
+      `<optgroup label="${g === 'property' ? 'Property' : 'Vehicles'}">${CATEGORIES[g].filter(c => !isTile(c)).map(c => `<option value="${c.key}">${c.name}</option>`).join('')}</optgroup>`).join('');
   if ([...fCat.options].some(o => o.value === keep)) fCat.value = keep;
 }
 
 /* ----- read URL into the form ----- */
-const cat0 = qs.get('cat') || '';
+let cat0 = qs.get('cat') || '';
 let type0 = qs.get('type') || '';
-if (cat0 === 'rent') type0 = 'rent';
+let group0 = qs.get('group') || '';
+if (cat0 === 'rent' || cat0 === 'vrent') { type0 = 'rent'; group0 = cat0 === 'rent' ? 'property' : 'vehicle'; cat0 = ''; }
 else if (cat0 && !type0) type0 = CAT_GROUP[cat0] || '';
 form.type.value = type0;
 fillCats(type0);
-fCat.value = cat0 === 'rent' ? '' : cat0;
+fCat.value = cat0 || (type0 === 'rent' && RENT_NAME[group0] ? '@' + group0 : '');
 form.q.value = qs.get('q') || '';
 form.district.value = qs.get('district') || '';
 form.min.value = qs.get('min') || '';
@@ -36,19 +39,20 @@ $('#sortSelect').value = sort;
 
 function state() {
   return {
-    type: form.type.value, q: form.q.value.trim(), cat: fCat.value, district: form.district.value,
+    type: form.type.value, group: fCat.value.startsWith('@') ? fCat.value.slice(1) : '',
+    q: form.q.value.trim(), cat: fCat.value.startsWith('@') ? '' : fCat.value, district: form.district.value,
     min: form.min.value, max: form.max.value,
     verified: form.verified.checked ? '1' : '', featured: form.featured.checked ? '1' : '',
   };
 }
 
 function titleFor(s) {
-  const what = s.cat ? CAT_NAME[s.cat] : s.type === 'property' ? 'Properties' : s.type === 'vehicle' ? 'Vehicles' : s.type === 'rent' ? 'Rentals' : 'All Ads';
-  const verb = s.type === 'rent' ? 'for Rent' : (s.cat || s.type) ? 'for Sale' : '';
+  const what = s.cat ? CAT_NAME[s.cat] : s.type === 'property' ? 'Properties' : s.type === 'vehicle' ? 'Vehicles' : s.type === 'rent' ? (RENT_NAME[s.group] || 'Rentals') : 'All Ads';
+  const verb = s.type === 'rent' ? (s.cat ? 'for Rent' : '') : (s.cat || s.type) ? 'for Sale' : '';
   return `${what} ${verb}${s.district ? ` in ${s.district}` : ''}`.replace(/\s+/g, ' ').trim();
 }
 
-const LABELS = { q: v => `“${v}”`, cat: v => CAT_NAME[v], district: v => v, min: v => `From ${formatPrice(v)}`, max: v => `Up to ${formatPrice(v)}`, verified: () => 'Verified sellers', featured: () => 'Featured ads', type: v => ({ property: 'Property', vehicle: 'Vehicles', rent: 'Rentals' }[v]) };
+const LABELS = { q: v => `“${v}”`, cat: v => CAT_NAME[v], district: v => v, min: v => `From ${formatPrice(v)}`, max: v => `Up to ${formatPrice(v)}`, verified: () => 'Verified sellers', featured: () => 'Featured ads', group: v => RENT_NAME[v], type: v => ({ property: 'Property', vehicle: 'Vehicles', rent: 'Rentals' }[v]) };
 
 function skeleton() {
   return Array.from({ length: 6 }, () => '<div class="card skeleton"><div class="sk-media"></div><div class="sk-line"></div><div class="sk-line short"></div></div>').join('');
@@ -148,7 +152,7 @@ document.addEventListener('click', e => {
     const k = chip.dataset.k;
     if (k === 'verified' || k === 'featured') form[k].checked = false;
     else if (k === 'type') { form.type.value = ''; fillCats(''); }
-    else if (k === 'cat') fCat.value = '';
+    else if (k === 'cat' || k === 'group') fCat.value = '';
     else form[k].value = '';
     page = 1; render();
   }

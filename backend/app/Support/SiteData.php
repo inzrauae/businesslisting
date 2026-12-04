@@ -37,7 +37,8 @@ class SiteData
     public static function catalog(): array
     {
         $liveByCat = Listing::live()->where('deal', 'sale')->selectRaw('category_id, count(*) n')->groupBy('category_id')->pluck('n', 'category_id');
-        $rentals = Listing::live()->where('deal', 'rent')->count();
+        $rentals = Listing::live()->where('deal', 'rent')->join('categories', 'categories.id', '=', 'listings.category_id')
+            ->selectRaw('categories.`group` as g, count(*) n')->groupBy('categories.group')->pluck('n', 'g');
         $liveByDistrict = Listing::live()->selectRaw('district_id, count(*) n')->groupBy('district_id')->pluck('n', 'district_id');
 
         $cats = Category::where('is_active', true)->orderBy('sort')->get();
@@ -45,13 +46,15 @@ class SiteData
             'key' => $c->key, 'name' => $c->name, 'desc' => $c->description, 'n' => (int) ($liveByCat[$c->id] ?? 0),
         ])->values();
         $property = $group('property')->all();
-        // "Rentals" is a deal type, shown as a category tile on the home page
-        array_splice($property, 4, 0, [['key' => 'rent', 'name' => 'Rentals', 'desc' => 'Houses, rooms & annexes', 'n' => $rentals]]);
+        // rentals are a deal type, shown as category tiles: "rent" = property rentals, "vrent" = vehicle rentals
+        array_splice($property, 4, 0, [['key' => 'rent', 'name' => 'Property Rentals', 'desc' => 'Houses, rooms & annexes', 'n' => (int) ($rentals['property'] ?? 0)]]);
+        $vehicle = $group('vehicle')->all();
+        $vehicle[] = ['key' => 'vrent', 'name' => 'Vehicle Rentals', 'desc' => 'Cars, vans & bikes for hire', 'n' => (int) ($rentals['vehicle'] ?? 0)];
 
         $districts = District::orderBy('name')->get();
 
         return [
-            'categories' => ['property' => $property, 'vehicle' => $group('vehicle')->all()],
+            'categories' => ['property' => $property, 'vehicle' => $vehicle],
             'districts' => $districts->map(fn ($d) => [
                 'name' => $d->name, 'province' => $d->province, 'x' => $d->map_x, 'y' => $d->map_y,
                 'towns' => $d->towns ?? [], 'n' => (int) ($liveByDistrict[$d->id] ?? 0),
@@ -87,5 +90,26 @@ class SiteData
     public static function cards($listings): array
     {
         return collect($listings)->map->toCard()->values()->all();
+    }
+
+    /** cat=rent / cat=vrent (the rental tiles) mean type=rent for property / vehicles. */
+    public static function rentalAliases(array $f): array
+    {
+        $alias = ['rent' => 'property', 'vrent' => 'vehicle'][$f['cat'] ?? ''] ?? null;
+        if ($alias) {
+            $f['type'] = 'rent';
+            $f['group'] = $alias;
+            unset($f['cat']);
+        }
+        if (($f['type'] ?? null) !== 'rent') {
+            unset($f['group']);
+        }
+
+        return $f;
+    }
+
+    public static function rentalName(?string $group): string
+    {
+        return ['property' => 'Property Rentals', 'vehicle' => 'Vehicle Rentals'][$group] ?? 'Rentals';
     }
 }

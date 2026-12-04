@@ -100,6 +100,12 @@ class DemoListingsSeeder extends Seeder
             ['V1018', 'truck', 'sale', 'Isuzu ELF 14.5 ft Lorry 2016', 'Anuradhapura', 'Anuradhapura', 8900000, ['2016', '210,000 km'], ['pickup', 'suv'], 'basic', 'lm', 100,
                 ['Make' => 'Isuzu', 'Model' => 'ELF', 'Year' => '2016', 'Mileage' => '210,000 km', 'Fuel' => 'Diesel', 'Body' => '14.5 ft'],
                 'Strong lorry used for agricultural transport. Engine and gearbox in excellent condition.'],
+            ['V1019', 'car', 'rent', 'Toyota Axio Hybrid for Rent – With or Without Driver', 'Colombo', 'Dehiwala', 8500, ['Auto', 'Hybrid', 'A/C'], ['hatch', 'sport'], 'standard', 'lm', 12,
+                ['Make' => 'Toyota', 'Model' => 'Axio Hybrid', 'Year' => '2017', 'Fuel' => 'Hybrid', 'Transmission' => 'Automatic', 'Driver' => 'Optional (Rs. 3,000 per day)', 'Mileage limit' => '100 km per day'],
+                'Clean, well-maintained Axio for daily, weekly or monthly rental. Airport pick-up and drop-off available. Driver on request.'],
+            ['V1020', 'van', 'rent', 'KDH Van for Hire – Tours & Weddings (14 Seats)', 'Kandy', 'Peradeniya', 18000, ['14 Seats', 'A/C', 'With driver'], ['pickup', 'suv'], 'basic', 'kd', 26,
+                ['Make' => 'Toyota', 'Model' => 'KDH High Roof', 'Seats' => '14', 'Driver' => 'Included', 'Fuel' => 'Diesel'],
+                'Comfortable A/C van with an experienced driver for tours, weddings and airport transfers anywhere in the island.'],
         ];
 
         foreach ($ads as [$ref, $cat, $deal, $title, $district, $town, $price, $specs, $photos, $planKey, $sk, $hours, $details, $desc]) {
@@ -113,7 +119,7 @@ class DemoListingsSeeder extends Seeder
                 'ref' => $ref, 'user_id' => $users[$sk]->id,
                 'category_id' => Category::where('key', $cat)->value('id'),
                 'district_id' => District::where('name', $district)->value('id'),
-                'plan_id' => $plan->id, 'deal' => $deal, 'town' => $town, 'title' => $title, 'description' => $desc,
+                'plan_id' => $plan->id, 'deal' => $deal, 'rent_period' => $deal === 'rent' ? (Category::where('key', $cat)->value('group') === 'vehicle' ? 'day' : 'month') : null, 'town' => $town, 'title' => $title, 'description' => $desc,
                 'price' => $price, 'specs' => $specs, 'details' => $details,
                 'contact_name' => $users[$sk]->name, 'contact_phone' => $users[$sk]->phone,
                 'status' => 'active', 'published_at' => $published,

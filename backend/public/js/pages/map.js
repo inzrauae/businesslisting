@@ -27,7 +27,7 @@ function render() {
   $('#mapPins').innerHTML = list.map(l => {
     const i = (seen[l.district] = (seen[l.district] ?? -1) + 1);
     const [x, y] = pinPos(l, i);
-    return `<button class="mpin${l.g === 'vehicle' ? ' car' : ''}" style="left:${x}%;top:${y}%" data-id="${l.id}" aria-label="${esc(l.title)}, ${formatPrice(l.price)}"><span>Rs. ${short(l.price)}${l.per ? ({ '/month': '/mo', '/week': '/wk', '/day': '/day' }[l.per] || '') : ''}</span></button>`;
+    return `<button class="mpin${(l.grp || l.g) === 'vehicle' ? ' car' : ''}" style="left:${x}%;top:${y}%" data-id="${l.id}" aria-label="${esc(l.title)}, ${formatPrice(l.price)}"><span>Rs. ${short(l.price)}${l.per ? ({ '/month': '/mo', '/week': '/wk', '/day': '/day' }[l.per] || '') : ''}</span></button>`;
   }).join('');
   $('#mapList').innerHTML = `<p class="count"><b>${list.length}</b> ad${list.length === 1 ? '' : 's'} on the map${mDistrict ? ` in ${mDistrict}` : ''}</p>` +
     (list.length ? list.map(miniCard).join('') : emptyState('No ads here yet', 'Try another district or category.'));

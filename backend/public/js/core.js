@@ -145,11 +145,11 @@ function renderLayout() {
     </div>
     <div>
       <h5>Property</h5>
-      <a href="/ads?cat=land">Lands for Sale</a><a href="/ads?cat=house">Houses for Sale</a><a href="/ads?cat=apartment">Apartments &amp; Condos</a><a href="/ads?cat=commercial">Commercial Property</a><a href="/ads?type=rent">Rentals</a>
+      <a href="/ads?cat=land">Lands for Sale</a><a href="/ads?cat=house">Houses for Sale</a><a href="/ads?cat=apartment">Apartments &amp; Condos</a><a href="/ads?cat=commercial">Commercial Property</a><a href="/ads?type=rent&group=property">Property Rentals</a>
     </div>
     <div>
       <h5>Vehicles</h5>
-      <a href="/ads?cat=car">Cars</a><a href="/ads?cat=suv">SUVs &amp; Crossovers</a><a href="/ads?cat=van">Vans</a><a href="/ads?cat=bike">Motorcycles</a><a href="/ads?cat=tuk">Three-wheelers</a><a href="/ads?cat=truck">Commercial Vehicles</a>
+      <a href="/ads?cat=car">Cars</a><a href="/ads?cat=suv">SUVs &amp; Crossovers</a><a href="/ads?cat=van">Vans</a><a href="/ads?cat=bike">Motorcycles</a><a href="/ads?cat=tuk">Three-wheelers</a><a href="/ads?cat=truck">Commercial Vehicles</a><a href="/ads?type=rent&group=vehicle">Vehicle Rentals</a>
     </div>
     <div>
       <h5>Company</h5>
@@ -271,12 +271,12 @@ function cardHTML(l) {
   const saved = Wish.has(l.id);
   const pkgTag = l.pkg === 'prem' ? '<span class="tag prem">Premium</span>' : l.pkg === 'feat' ? '<span class="tag feat">Featured</span>' : '';
   const vTag = s.verified ? `<span class="tag verified">${icon('check')}Verified Seller</span>` : '';
-  const badge = l.cond || (l.g === 'rent' ? 'For Rent' : l.g === 'vehicle' ? '' : 'For Sale');
+  const badge = l.g === 'rent' ? 'For Rent' : l.cond || (l.g === 'vehicle' ? '' : 'For Sale');
   return `
   <article class="card" data-t="${l.t}" data-g="${l.g}">
     <a class="card-cover" href="${listingUrl(l)}" aria-label="${esc(l.title)}"></a>
     <div class="card-media">
-      <span class="fallback">${icon(l.t === 'rent' ? 'rent' : l.t)}</span>
+      <span class="fallback">${icon(l.t)}</span>
       <img src="${esc(cardImg(l))}" alt="" loading="lazy" onerror="this.remove()">
       <div class="tags">${vTag}${pkgTag}</div>
       <button class="wish${saved ? ' on' : ''}" data-wish="${l.id}" aria-pressed="${saved}" aria-label="Save ad">${icon('heart')}</button>

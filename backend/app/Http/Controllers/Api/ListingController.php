@@ -28,6 +28,7 @@ class ListingController extends Controller
     {
         $f = $request->validate([
             'type' => 'nullable|in:property,vehicle,rent',
+            'group' => 'nullable|in:property,vehicle',
             'cat' => 'nullable|string|max:40',
             'district' => 'nullable|string|max:60',
             'q' => 'nullable|string|max:100',
@@ -39,10 +40,7 @@ class ListingController extends Controller
             'page' => 'nullable|integer|min:1',
             'per_page' => 'nullable|integer|min:1|max:48',
         ]);
-        if (($f['cat'] ?? null) === 'rent') {
-            $f['type'] = 'rent';
-            unset($f['cat']);
-        }
+        $f = SiteData::rentalAliases($f);
 
         $page = Listing::live()->with(Listing::cardRelations())
             ->filter($f)->sorted($f['sort'] ?? 'rel')

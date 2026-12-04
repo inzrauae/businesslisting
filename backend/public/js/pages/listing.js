@@ -19,8 +19,8 @@ function renderAd(l) {
   const fullImg = i => l.photos[i];
   const thumbImg = i => (l.thumbs && l.thumbs[i]) || l.photos[i];
   const saved = Wish.has(l.id);
-  const groupName = l.g === 'vehicle' ? 'Vehicles' : l.g === 'rent' ? 'Rentals' : 'Properties';
-  const groupHref = `/ads?type=${l.g}`;
+  const groupName = l.g === 'vehicle' ? 'Vehicles' : l.g === 'rent' ? (RENT_NAME[l.grp] || 'Rentals') : 'Properties';
+  const groupHref = l.g === 'rent' ? `/ads?type=rent&group=${l.grp}` : `/ads?type=${l.g}`;
   const priceTxt = `${formatPrice(l.price)}${l.per ? ` <small>${l.per}</small>` : ''}`;
   const canOffer = l.can_offer;
   const canMessage = l.can_message;
@@ -90,7 +90,7 @@ function renderAd(l) {
     <aside class="detail-side">
       <div class="d-card contact-card">
         <div class="cc-price">${priceTxt}</div>
-        <p class="cc-sub">${l.g === 'rent' ? 'Monthly rent' : 'Asking price'} · Contact the seller directly</p>
+        <p class="cc-sub">${l.g === 'rent' ? ({ '/day': 'Daily rent', '/week': 'Weekly rent' }[l.per] || 'Monthly rent') : 'Asking price'} · Contact the seller directly</p>
         <button class="btn btn-dark btn-block" id="revealPhone">${icon('phone')} <span>Show phone number</span></button>
         <a class="btn btn-wa btn-block" href="${WA(waText, sellerWa)}" target="_blank" rel="noopener">${icon('chat')} Chat on WhatsApp</a>
         ${canOffer

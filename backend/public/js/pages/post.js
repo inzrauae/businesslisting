@@ -12,7 +12,7 @@ DISTRICTS.forEach(d => $('#pDistrict').insertAdjacentHTML('beforeend', `<option 
 function renderTiles() {
   const g = f.group.value;
   // "Rentals" is chosen with the For sale / For rent switch, not as a category
-  const cats = CATEGORIES[g].filter(c => c.key !== 'rent');
+  const cats = CATEGORIES[g].filter(c => !isTile(c));
   $('#catTiles').innerHTML = cats.map(c => `
     <label class="tile"><input type="radio" name="cat" value="${c.key}"><span>${icon(c.key)}<b>${c.name}</b></span></label>`).join('');
   renderExtra();

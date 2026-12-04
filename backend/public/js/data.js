@@ -17,6 +17,7 @@ const ICONS = {
   house: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
   apartment: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1"/><path d="M11 21v-3h2v3"/>',
   commercial: '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3"/><path d="M5 12v8h14v-8"/><path d="M10 20v-4h4v4"/>',
+  vrent: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9"/><path d="M17 6l3 3"/><path d="M14 9l2 2"/>',
   rent: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9"/><path d="M17 6l3 3"/><path d="M14 9l2 2"/>',
   chart: '<path d="M3 20h18"/><path d="M5 16l5-5 4 3 6-7"/><path d="M15 7h5v5"/>',
   car: '<path d="M5 16H3v-4l2-5h14l2 5v4h-2"/><path d="M3 12h18"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/><path d="M9.5 16.5h5"/>',
@@ -60,6 +61,11 @@ const icon = (k, cls = '') => `<svg viewBox="0 0 24 24"${cls ? ` class="${cls}"`
 
 /* ---------- Categories, districts, packages (from the server) ---------- */
 const CATEGORIES = BOOT.categories || { property: [], vehicle: [] };
+const isTile = c => c.key === 'rent' || c.key === 'vrent'; // rental tiles are not real categories
+const RENT_NAME = { property: 'Property Rentals', vehicle: 'Vehicle Rentals' };
+/* rentals: "@property" / "@vehicle" pick a whole group, other values are categories */
+const rentalOptions = () => ['property', 'vehicle'].map(g =>
+  `<optgroup label="${RENT_NAME[g]}"><option value="@${g}">All ${RENT_NAME[g].toLowerCase()}</option>${CATEGORIES[g].filter(c => !isTile(c)).map(c => `<option value="${c.key}">${c.name}</option>`).join('')}</optgroup>`).join('');
 const CAT_NAME = Object.fromEntries([...CATEGORIES.property, ...CATEGORIES.vehicle].map(c => [c.key, c.name]));
 const CAT_GROUP = Object.fromEntries([
   ...CATEGORIES.property.map(c => [c.key, 'property']),

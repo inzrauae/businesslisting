@@ -7,7 +7,7 @@
     · Support hours: {{ \App\Models\Setting::get('support_hours') }}</p>
   <p><b>Property:</b>
     @foreach ($catsSeo->where('group', 'property') as $c)<a href="{{ url('/ads?cat=' . $c->key) }}">{{ $c->name }}</a> · @endforeach
-    <a href="{{ url('/ads?type=rent') }}">Rentals</a></p>
+    <a href="{{ url('/ads?type=rent&group=property') }}">Property Rentals</a> · <a href="{{ url('/ads?type=rent&group=vehicle') }}">Vehicle Rentals</a></p>
   <p><b>Vehicles:</b>
     @foreach ($catsSeo->where('group', 'vehicle') as $c)<a href="{{ url('/ads?cat=' . $c->key) }}">{{ $c->name }}</a>@if (! $loop->last) · @endif @endforeach</p>
   <p><a href="{{ url('/about') }}">About us</a> · <a href="{{ url('/how-it-works') }}">How it works &amp; safety tips</a>

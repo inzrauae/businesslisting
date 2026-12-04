@@ -1,6 +1,6 @@
 {{-- The ad as plain HTML for crawlers and AI assistants; listing.js replaces it with the full page. --}}
 <article class="ssr-only">
-  <nav aria-label="Breadcrumb"><a href="{{ url('/') }}">Home</a> / <a href="{{ $catUrl }}">{{ $ad->deal === 'rent' ? 'Rentals' : $ad->category->name }}</a> / {{ $ad->title }}</nav>
+  <nav aria-label="Breadcrumb"><a href="{{ url('/') }}">Home</a> / <a href="{{ $catUrl }}">{{ $ad->deal === 'rent' ? \App\Support\SiteData::rentalName($ad->category->group) : $ad->category->name }}</a> / {{ $ad->title }}</nav>
   <h1>{{ $ad->title }}</h1>
   <p><b>{{ \App\Support\Seo::price($ad) }}</b>@if ($ad->negotiable) (negotiable)@endif
     · {{ $ad->deal === 'rent' ? 'For rent' : 'For sale' }} · {{ $ad->category->name }}

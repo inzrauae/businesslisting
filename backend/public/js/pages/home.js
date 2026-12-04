@@ -3,7 +3,7 @@
 /* categories */
 function renderCatPanel(group, elId, totalId, label) {
   const list = CATEGORIES[group];
-  const total = list.reduce((s, c) => s + c.n, 0);
+  const total = list.filter(c => !isTile(c)).reduce((s, c) => s + c.n, 0);
   $('#' + totalId).textContent = total;
   const items = list.map(catItemHTML);
   items.push(`<a href="/ads?type=${group}" class="cat-item all"><span class="cat-ico">${icon('grid')}</span>
@@ -40,13 +40,14 @@ $('#howSeg').addEventListener('click', e => {
 /* hero search: tabs switch the category list */
 DISTRICTS.forEach(d => $('#districtSelect').insertAdjacentHTML('beforeend', `<option value="${d}">${d}</option>`));
 const catOptions = {
-  property: [['', 'All Categories'], ...CATEGORIES.property.filter(c => c.key !== 'rent').map(c => [c.key, c.name])],
-  vehicle: [['', 'All Vehicles'], ...CATEGORIES.vehicle.map(c => [c.key, c.name])],
-  rent: [['', 'All Rentals']],
+  property: [['', 'All Categories'], ...CATEGORIES.property.filter(c => !isTile(c)).map(c => [c.key, c.name])],
+  vehicle: [['', 'All Vehicles'], ...CATEGORIES.vehicle.filter(c => !isTile(c)).map(c => [c.key, c.name])],
 };
 function setMode(m) {
   $('#typeInput').value = m;
-  $('#catSelect').innerHTML = catOptions[m].map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+  $('#catSelect').innerHTML = m === 'rent'
+    ? '<option value="">All Rentals</option>' + rentalOptions()
+    : catOptions[m].map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
   const small = window.matchMedia('(max-width:760px)').matches;
   $('#kw').placeholder = m === 'vehicle'
     ? (small ? 'Search Toyota, Honda, bikes…' : 'e.g. Toyota Aqua, Honda Vezel')
@@ -61,6 +62,13 @@ window.matchMedia('(max-width:760px)').addEventListener('change', () => setMode(
 
 /* don't send empty fields in the search URL */
 $('.search-grid').addEventListener('submit', e => {
+  // rentals: "@vehicle" means all vehicle rentals
+  const cat = $('#catSelect');
+  if (cat.value.startsWith('@')) {
+    e.target.insertAdjacentHTML('beforeend', `<input type="hidden" name="group" value="${cat.value.slice(1)}" data-tmp>`);
+    cat.disabled = true;
+    setTimeout(() => $$('[data-tmp]', e.target).forEach(x => x.remove()), 0);
+  }
   $$('input, select', e.target).forEach(f => { if (!f.value) f.disabled = true; });
   setTimeout(() => $$('input, select', e.target).forEach(f => { f.disabled = false; }), 0);
 });

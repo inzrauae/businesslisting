@@ -39,31 +39,31 @@ class SiteController extends Controller
 
     public function listings(Request $request): View
     {
-        $f = array_filter($request->only(['type', 'cat', 'district', 'q', 'min', 'max', 'verified', 'featured', 'sort']), fn ($v) => is_string($v) && $v !== '');
-        if (($f['cat'] ?? null) === 'rent') {
-            $f['type'] = 'rent';
-            unset($f['cat']);
-        }
+        $f = array_filter($request->only(['type', 'group', 'cat', 'district', 'q', 'min', 'max', 'verified', 'featured', 'sort']), fn ($v) => is_string($v) && $v !== '');
+        $f = SiteData::rentalAliases($f);
         if (isset($f['type']) && ! in_array($f['type'], ['property', 'vehicle', 'rent'], true)) {
             unset($f['type']);
         }
         $cat = isset($f['cat']) ? Category::where('key', $f['cat'])->first() : null;
         $district = isset($f['district']) ? District::where('name', $f['district'])->first() : null;
         $type = $f['type'] ?? $cat?->group;
+        $rentGroup = $type === 'rent' ? ($cat?->group ?? ($f['group'] ?? null)) : null;
 
         $ads = Listing::live()->with(['category', 'district'])
             ->filter($f)->sorted(in_array($f['sort'] ?? '', ['rel', 'new', 'low', 'high'], true) ? $f['sort'] : 'rel')
             ->paginate(self::PER_PAGE)->withQueryString();
 
         // same wording as titleFor() in listings.js
-        $what = $cat?->name ?? match ($type) { 'property' => 'Properties', 'vehicle' => 'Vehicles', 'rent' => 'Rentals', default => 'All Ads' };
-        $verb = $type === 'rent' ? 'for Rent' : (($cat || $type) ? 'for Sale' : '');
+        $what = $cat?->name ?? match ($type) {
+            'property' => 'Properties', 'vehicle' => 'Vehicles',
+            'rent' => ['property' => 'Property Rentals', 'vehicle' => 'Vehicle Rentals'][$rentGroup] ?? 'Rentals', default => 'All Ads' };
+        $verb = $type === 'rent' ? ($cat ? 'for Rent' : '') : (($cat || $type) ? 'for Sale' : '');
         $heading = trim(preg_replace('/\s+/', ' ', "{$what} {$verb}" . ($district ? " in {$district->name}" : '')));
         $place = $district ? "{$district->name}, Sri Lanka" : 'all 25 districts of Sri Lanka';
         $noun = $heading === 'All Ads' ? 'property and vehicle ads' : Str::lower(preg_replace('/ in .*$/', '', $heading));
 
         // filtered landing pages (category / type / district) are indexable; keyword and price searches are not
-        $keep = array_filter(['type' => $type === 'rent' ? 'rent' : ($cat ? null : $type), 'cat' => $cat?->key, 'district' => $district?->name,
+        $keep = array_filter(['type' => $type === 'rent' ? 'rent' : ($cat ? null : $type), 'group' => $cat ? null : $rentGroup, 'cat' => $cat?->key, 'district' => $district?->name,
             'page' => $ads->currentPage() > 1 ? $ads->currentPage() : null]);
         $searchOnly = isset($f['q']) || isset($f['min']) || isset($f['max']) || isset($f['verified']) || isset($f['featured']) || isset($f['sort']);
 
@@ -102,7 +102,7 @@ class SiteController extends Controller
             ->where(fn ($q) => $q->where('category_id', $listing->category_id)->orWhere('deal', $listing->deal))
             ->sorted('rel')->limit(6)->get();
 
-        $catUrl = url('/ads?' . ($listing->deal === 'rent' ? 'type=rent' : 'cat=' . $listing->category->key));
+        $catUrl = url('/ads?' . ($listing->deal === 'rent' ? 'type=rent&group=' . $listing->category->group : 'cat=' . $listing->category->key));
         $where = $listing->town && strcasecmp($listing->town, $listing->district->name) !== 0
             ? "{$listing->town}, {$listing->district->name}" : $listing->district->name;
 
@@ -116,7 +116,7 @@ class SiteController extends Controller
             'og_type' => 'product',
             'robots' => $listing->isLive() ? null : 'noindex',
             'jsonld' => Seo::graph(
-                Seo::breadcrumbs(['Home' => url('/'), $listing->deal === 'rent' ? 'Rentals' : $listing->category->name => $catUrl, $listing->title => null]),
+                Seo::breadcrumbs(['Home' => url('/'), $listing->deal === 'rent' ? SiteData::rentalName($listing->category->group) : $listing->category->name => $catUrl, $listing->title => null]),
                 Seo::listing($listing),
             ),
         ], ['ad' => $listing, 'catUrl' => $catUrl, 'similarAds' => $similar]);

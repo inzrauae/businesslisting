@@ -48,7 +48,7 @@
             <option value="general">General question</option>
             <option value="post">Help posting an ad</option>
             <option value="package">Packages &amp; payment</option>
-            <option value="request">Find a property or vehicle for me</option>
+            <option value="request">Find a property or vehicle for me (to buy or rent)</option>
             <option value="report">Report an ad or a scam</option>
           </select>
         </label>

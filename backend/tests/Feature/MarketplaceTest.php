@@ -88,7 +88,9 @@ class MarketplaceTest extends TestCase
         $this->assertSame(585000, $low);
 
         $this->getJson('/api/listings?cat=rent')->assertJsonPath('meta.total', 2);
-        $this->getJson('/api/listings?q=Toyota')->assertJsonPath('meta.total', 2);
+        $this->getJson('/api/listings?cat=vrent')->assertJsonPath('meta.total', 2);
+        $this->getJson('/api/listings?type=rent')->assertJsonPath('meta.total', 4);
+        $this->getJson('/api/listings?q=Toyota')->assertJsonPath('meta.total', 3);
     }
 
     public function test_pending_and_expired_ads_are_hidden(): void
@@ -296,6 +298,17 @@ class MarketplaceTest extends TestCase
         $this->actingAs($admin)->get('/admin/listings?status=all&deal=rent&group=vehicle')
             ->assertOk()->assertSee('Toyota Prius for rent')->assertDontSee('Nice family house');
         $this->actingAs($admin)->get('/admin')->assertOk()->assertSee('for rent');
+
+        // once live, vehicle rentals are found by the rentals search, separately from property rentals
+        Listing::whereIn('id', [$car->id])->update(['status' => 'active', 'published_at' => now(), 'expires_at' => now()->addDays(5)]);
+        $refs = fn ($url) => collect($this->getJson($url)->assertOk()->json('data'))->pluck('id')->all();
+        $this->assertContains($car->ref, $refs('/api/listings?type=rent&group=vehicle'));
+        $this->assertContains($car->ref, $refs('/api/listings?cat=vrent'));
+        $this->assertContains($car->ref, $refs('/api/listings?type=rent&cat=car'));
+        $this->assertNotContains($car->ref, $refs('/api/listings?type=rent&group=property'));
+        $this->assertNotContains($car->ref, $refs('/api/listings?type=vehicle')); // "Vehicles" = for sale
+        $this->get('/ads?type=rent&group=vehicle')->assertOk()->assertSee('Vehicle Rentals')->assertSee('Toyota Prius for rent');
+        $this->get('/ad/' . $car->ref)->assertOk()->assertSee('Vehicle Rentals');
 
         foreach (Listing::with('photos')->whereIn('deal', ['rent'])->get()->pluck('photos')->flatten() as $p) {
             @unlink(public_path($p->path));

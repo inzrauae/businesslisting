@@ -388,8 +388,8 @@ textarea.input{height:auto;padding:12px;resize:vertical;line-height:1.5}
 .phone-input:focus-within{border-color:var(--gold);box-shadow:0 0 0 3px rgba(249,178,51,.18)}
 .phone-input span{display:grid;place-items:center;padding:0 12px;background:var(--bg-alt);font-weight:600;border-right:1px solid var(--line)}
 .phone-input .input{border:0;box-shadow:none;border-radius:0}
-.otp{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:8px 0 18px}
-.otp input{height:56px;text-align:center;font-size:22px;font-weight:700;border:1.5px solid var(--line);border-radius:12px;outline:none}
+.otp{display:flex;justify-content:center;gap:10px;margin:8px 0 18px}
+.otp input{width:50px;height:56px;padding:0;text-align:center;font-size:22px;font-weight:700;border:1.5px solid var(--line);border-radius:12px;outline:none}
 .otp input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(249,178,51,.18)}
 .back-link{font-size:13.5px;font-weight:600;color:var(--muted);margin-bottom:10px}
 .auth-help{display:flex;justify-content:center;gap:6px;font-size:13.5px;color:var(--muted);margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
@@ -576,8 +576,8 @@ a.district{display:block}
   .auth-card{padding:24px 18px}
   .auth-step{text-align:center}
   .auth-step .f-block{text-align:left}
-  .otp{gap:6px}
-  .otp input{height:50px;font-size:20px}
+  .otp{gap:7px}
+  .otp input{width:44px;height:52px;font-size:20px}
 
   /* legal */
   .legal-text h2{font-size:22px}

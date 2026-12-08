@@ -221,11 +221,8 @@ class ListingController extends Controller
     /** The logged-in user, or an account created from the phone number (verified later by our team). */
     private function sellerFor(Request $request, array $v): User
     {
-        $user = $request->user();
-        if (! $user && Notifier::channel() === 'mail' && ! empty($v['email']) && User::where('email', $v['email'])->exists()) {
-            throw ValidationException::withMessages(['email' => 'This email is already registered. Please log in first, then post your ad.']);
-        }
-        if (! $user || $user->isAdmin()) {
+        $user = $request->user(); // the route requires a logged-in account
+        if ($user->isAdmin()) { // an admin posting for a customer: the ad goes to the customer's account
             $user = Notifier::channel() === 'mail' && ! empty($v['email'])
                 ? User::firstOrCreate(['email' => $v['email']], ['name' => $v['name']])
                 : User::firstOrCreate(['phone' => $v['phone']], ['name' => $v['name'], 'email' => $v['email'] ?? null]);

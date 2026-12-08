@@ -22,8 +22,10 @@ Route::controller(SiteController::class)->group(function () {
     Route::get('/districts', 'districts')->name('districts');
     Route::get('/my-ads', fn () => app(SiteController::class)->simple('my-ads'))->middleware('auth')->name('my-ads');
     Route::get('/my-ads/{ref}/edit', 'editAd')->middleware('auth')->name('my-ads.edit')->where('ref', '[A-Za-z0-9]+');
+    // posting needs an account: guests go to Log in / Register first, then come back here
+    Route::get('/post-ad', fn () => app(SiteController::class)->simple('post-ad'))->middleware('auth')->name('post-ad');
     foreach ([
-        'post-ad' => 'post-ad', 'how-it-works' => 'how-it-works', 'about' => 'about',
+        'how-it-works' => 'how-it-works', 'about' => 'about',
         'saved' => 'saved', 'login' => 'login', 'legal' => 'legal',
     ] as $uri => $view) {
         Route::get("/{$uri}", fn () => app(SiteController::class)->simple($view))->name($uri);
@@ -53,7 +55,7 @@ Route::get('/listing.html', fn () => redirect('/ad/' . request('id'), 301));
 Route::prefix('api')->name('api.')->group(function () {
     Route::get('listings', [Api\ListingController::class, 'index'])->name('listings');
     Route::get('listings/by-refs', [Api\ListingController::class, 'byRefs'])->name('listings.refs');
-    Route::post('listings', [Api\ListingController::class, 'store'])->middleware('throttle:post-ad')->name('listings.store');
+    Route::post('listings', [Api\ListingController::class, 'store'])->middleware(['auth', 'throttle:post-ad'])->name('listings.store');
     Route::post('listings/{ref}/inquiries', [Api\ListingController::class, 'inquiry'])->middleware('throttle:forms')->name('inquiries.store');
     Route::post('contact', [Api\ContactController::class, 'store'])->middleware('throttle:forms')->name('contact');
 

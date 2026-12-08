@@ -3,6 +3,8 @@
 // only same-site paths are allowed after login (no redirects to other websites)
 const NEXT = (n => (n && n.startsWith('/') && !n.startsWith('//') ? n : '/my-ads'))(qs.get('next'));
 if (USER) location.replace(NEXT);
+// came from Post Free Ad: say why, and open Register for new visitors
+if (NEXT.startsWith('/post-ad')) $('#postNote').hidden = false;
 
 let mode = 'login';
 let target = '';

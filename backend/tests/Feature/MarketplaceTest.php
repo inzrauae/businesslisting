@@ -58,8 +58,12 @@ class MarketplaceTest extends TestCase
         return User::create(['name' => 'Admin', 'email' => 'a@t.lk', 'password' => 'secret123', 'role' => 'admin']);
     }
 
+    /** Ad form data. Posting needs an account, so this also logs in as the seller whose email is in the form. */
     private function adPayload(array $over = []): array
     {
+        $email = strtolower(($over['email'] ?? '') ?: 'seller@test.lk');
+        $this->actingAs(User::firstOrCreate(['email' => $email], ['name' => 'Test Seller']));
+
         return array_merge([
             'group' => 'property', 'deal' => 'sale', 'cat' => 'house', 'title' => 'Nice family house',
             'price' => 15000000, 'district' => 'Kandy', 'town' => 'Peradeniya', 'plan' => 'free',
@@ -71,7 +75,7 @@ class MarketplaceTest extends TestCase
 
     public function test_public_pages_load(): void
     {
-        foreach (['/', '/ads', '/ad/TL901002', '/districts', '/map', '/packages', '/post-ad', '/how-it-works', '/about', '/contact', '/saved', '/login', '/legal'] as $url) {
+        foreach (['/', '/ads', '/ad/TL901002', '/districts', '/map', '/packages', '/how-it-works', '/about', '/contact', '/saved', '/login', '/legal'] as $url) {
             $this->get($url)->assertOk();
         }
         $this->get('/ad/UNKNOWN')->assertNotFound();
@@ -141,7 +145,7 @@ class MarketplaceTest extends TestCase
     public function test_ad_validation_messages(): void
     {
         $this->postJson('/api/listings', $this->adPayload(['phone' => '12345', 'agree' => 0, 'cat' => 'car', 'email' => '']))
-            ->assertUnprocessable()->assertJsonValidationErrors(['phone', 'agree', 'cat', 'email']);
+            ->assertUnprocessable()->assertJsonValidationErrors(['phone', 'agree', 'cat']);
     }
 
     public function test_email_code_login_flow(): void
@@ -426,10 +430,22 @@ class MarketplaceTest extends TestCase
         $this->postJson('/api/auth/otp', ['email' => 'kamal@test.lk', 'mode' => 'login'])->assertOk();
         $this->postJson('/api/auth/otp', ['email' => 'new.person@test.lk', 'name' => 'New Person', 'mode' => 'register'])->assertOk();
 
-        // a guest cannot post an ad under someone else's registered email
-        $this->post('/api/listings', $this->adPayload(['email' => 'kamal@test.lk', 'phone' => '0771112223']), ['Accept' => 'application/json'])
-            ->assertStatus(422)->assertJsonValidationErrors('email');
-        $this->assertSame(0, User::where('email', 'kamal@test.lk')->firstOrFail()->listings()->count());
+    }
+
+    public function test_posting_an_ad_needs_an_account(): void
+    {
+        // Post Free Ad sends guests to Log in / Register, then back to the form
+        $this->get('/post-ad?plan=premium')->assertRedirect('/login?next=' . urlencode('/post-ad?plan=premium'));
+        $payload = $this->adPayload();
+        auth()->logout();
+        $this->postJson('/api/listings', $payload)->assertUnauthorized();
+        $this->assertSame(0, Listing::where('title', 'Nice family house')->count());
+
+        // logged in, the ad goes to the seller's own account
+        $seller = User::where('email', 'seller@test.lk')->first();
+        $this->actingAs($seller)->get('/post-ad')->assertOk();
+        $this->actingAs($seller)->postJson('/api/listings', $this->adPayload())->assertCreated();
+        $this->assertSame(1, $seller->listings()->count());
     }
 
     public function test_only_the_super_admin_can_delete_users(): void

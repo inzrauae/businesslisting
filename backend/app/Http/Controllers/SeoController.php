@@ -21,7 +21,6 @@ class SeoController extends Controller
         '/districts' => ['weekly', '0.6'],
         '/map' => ['weekly', '0.5'],
         '/packages' => ['monthly', '0.6'],
-        '/post-ad' => ['monthly', '0.7'],
         '/how-it-works' => ['monthly', '0.4'],
         '/about' => ['monthly', '0.4'],
         '/contact' => ['monthly', '0.4'],

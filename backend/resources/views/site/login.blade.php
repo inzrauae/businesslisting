@@ -26,6 +26,8 @@
         <button data-mode="register">Register</button>
       </div>
 
+      <p class="auth-note" id="postNote" hidden>Please log in or create a free account to post your ad. It only takes a minute, and you can manage your ads any time.</p>
+
       <!-- step 1: phone -->
       <form id="phoneForm" class="auth-step" novalidate>
         <h1 id="authTitle">Welcome back</h1>

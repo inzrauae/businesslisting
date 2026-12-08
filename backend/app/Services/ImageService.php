@@ -59,7 +59,7 @@ class ImageService
         imagedestroy($dst);
     }
 
-    /** See-through logo in the centre, about 40% of the photo width (smaller on wide, short photos). */
+    /** See-through logo in the centre, about a third of the photo width (smaller on wide, short photos). */
     private function watermark(\GdImage $img): void
     {
         static $mark = null;
@@ -69,7 +69,7 @@ class ImageService
         }
         [$w, $h] = [imagesx($img), imagesy($img)];
         [$lw, $lh] = [imagesx($mark), imagesy($mark)];
-        $mw = (int) min($w * 0.4, $h * 0.45 * $lw / $lh);
+        $mw = (int) min($w * 0.32, $h * 0.38 * $lw / $lh);
         $mh = (int) round($lh * $mw / $lw);
         if ($mw < 60) {
             return; // photo too small to mark sensibly

@@ -49,9 +49,13 @@ function setMode(m) {
     ? '<option value="">All Rentals</option>' + rentalOptions()
     : catOptions[m].map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
   const small = window.matchMedia('(max-width:760px)').matches;
-  $('#kw').placeholder = m === 'vehicle'
-    ? (small ? 'Search Toyota, Honda, bikes…' : 'e.g. Toyota Aqua, Honda Vezel')
-    : (small ? (m === 'rent' ? 'Search rentals by town…' : 'Search land, houses, towns…') : 'e.g. Land in Kandy, house in Galle');
+  // example text follows the chosen tab (short versions on phones)
+  const examples = {
+    property: ['e.g. Land in Kandy, house in Galle', 'Search land, houses, towns…'],
+    vehicle: ['e.g. Toyota Aqua, Honda Vezel', 'Search Toyota, Honda, bikes…'],
+    rent: ['e.g. Annex in Colombo, van for hire', 'Search house or vehicle rentals…'],
+  };
+  $('#kw').placeholder = (examples[m] || examples.property)[small ? 1 : 0];
 }
 $$('.search-tabs button').forEach(b => b.addEventListener('click', () => {
   $$('.search-tabs button').forEach(x => x.classList.toggle('active', x === b));

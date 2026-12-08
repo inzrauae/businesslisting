@@ -39,7 +39,7 @@ class Seo
 
         return [
             'free' => ['Is it really free to post an ad?', 'Yes. The Free package lets you publish a property or vehicle ad with 1 photo for 3 days at no cost. Upgrade anytime for longer listings and more photos.'],
-            'what' => ['What can I advertise on Trilink Holdings?', 'Lands, houses, apartments, commercial and rental properties, plus cars, SUVs, vans, motorcycles, three-wheelers, commercial vehicles and other motor vehicles anywhere in Sri Lanka.'],
+            'what' => ['What can I advertise on Trilink Holdings?', 'Lands, houses, apartments and commercial properties, plus cars, SUVs, vans, motorcycles, three-wheelers, commercial vehicles and other motor vehicles anywhere in Sri Lanka. You can post them for sale or for rent, including property rentals (houses, annexes, rooms, shops) and vehicle rentals (cars, vans and other vehicles for hire by the day, week or month).'],
             'featured' => ['What is a featured listing?', 'Featured ads (Basic, Standard and Premium) appear in highlighted spots on the home page and in search results, so more buyers see them.'],
             'pro' => ['What does "Professional advertisement" mean?', 'On the Premium package our team writes and designs your ad for you, then publishes it on the Trilink Holdings Facebook page.'],
             'alerts' => ['How do price drop alerts work?', 'Buyers who save an ad get an email when the seller lowers its price (Standard and Premium ads).'],

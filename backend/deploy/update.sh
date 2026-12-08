@@ -32,6 +32,14 @@ echo "== Database changes"
 "$PHP" artisan migrate --force
 "$PHP" artisan db:seed --class=CatalogSeeder --force
 
+# keep people logged in for 30 days (older .env files had 2 hours or 7 days)
+if grep -q '^SESSION_LIFETIME=' .env; then
+  CUR="$(grep '^SESSION_LIFETIME=' .env | head -1 | cut -d= -f2 | tr -dc '0-9')"
+  if [ "${CUR:-0}" -lt 43200 ]; then sed -i 's/^SESSION_LIFETIME=.*/SESSION_LIFETIME=43200/' .env; echo "Login now lasts 30 days."; fi
+else
+  echo 'SESSION_LIFETIME=43200' >> .env; echo "Login now lasts 30 days."
+fi
+
 echo "== Caches"
 "$PHP" artisan optimize:clear >/dev/null
 "$PHP" artisan optimize

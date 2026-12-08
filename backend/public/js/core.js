@@ -25,14 +25,22 @@ const USER = BOOT.user || null;
 const cardImg = l => (l.thumbs && l.thumbs[0]) || l.photos[0] || '';
 
 /* JSON API helper: same-origin session + CSRF token */
-async function api(url, { method = 'GET', body, form } = {}) {
+async function api(url, { method = 'GET', body, form } = {}, retried = false) {
   const headers = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
-  const token = document.querySelector('meta[name="csrf-token"]')?.content;
-  if (token) headers['X-CSRF-TOKEN'] = token;
+  const meta = document.querySelector('meta[name="csrf-token"]');
+  if (meta?.content) headers['X-CSRF-TOKEN'] = meta.content;
   let payload;
   if (form) payload = form;
   else if (body !== undefined) { headers['Content-Type'] = 'application/json'; payload = JSON.stringify(body); }
   const res = await fetch(url, { method, headers, body: payload, credentials: 'same-origin' });
+  // 419 = the page was open so long its security token went stale: get a fresh one and try once more
+  if (res.status === 419 && !retried) {
+    const fresh = await fetch('/api/auth/me', { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).then(r => r.json()).catch(() => null);
+    if (fresh?.csrf && meta) {
+      meta.content = fresh.csrf;
+      return api(url, { method, body, form }, true);
+    }
+  }
   let data = null;
   try { data = await res.json(); } catch { /* empty body */ }
   if (!res.ok) {

@@ -83,7 +83,8 @@ class AuthController extends Controller
     {
         $u = $request->user();
 
-        return response()->json(['user' => $u && ! $u->isAdmin() ? $this->me($u) : null]);
+        // csrf: a page left open past the session time fetches a fresh token here (see api() in core.js)
+        return response()->json(['user' => $u && ! $u->isAdmin() ? $this->me($u) : null, 'csrf' => csrf_token()]);
     }
 
     public function logout(Request $request): JsonResponse

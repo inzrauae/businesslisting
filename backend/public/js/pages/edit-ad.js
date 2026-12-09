@@ -33,7 +33,7 @@ const SELECTS = {
 $('#detailFields').innerHTML = AD.fields.map(k => {
   const v = AD.details[k] || '';
   const opts = SELECTS[k];
-  const input = opts
+  const input = k === 'Extent' ? extentHTML(v, 'data-detail="Extent"') : opts
     ? `<select class="input" data-detail="${esc(k)}"><option value="">Select</option>${[...new Set([...opts, v].filter(Boolean))].map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`
     : `<input class="input" data-detail="${esc(k)}" value="${esc(v)}" maxlength="80">`;
   return `<label class="f-block"><span class="f-label">${esc(k)}</span>${input}</label>`;
@@ -89,7 +89,8 @@ ef.addEventListener('submit', async e => {
   ['title', 'price', 'district', 'town', 'desc'].forEach(n => fd.append(n, ef[n].value));
   fd.append('negotiable', ef.negotiable.checked ? 1 : 0);
   if (AD.deal === 'rent') fd.append('rent_period', ef.rent_period.value);
-  $$('[data-detail]', ef).forEach(x => fd.append(`details[${x.dataset.detail}]`, x.value));
+  $$('[data-detail]', ef).forEach(x => fd.append(`details[${x.dataset.detail}]`,
+    x.dataset.detail === 'Extent' ? extentValue(x.value, x.parentElement.querySelector('.unit').value) : x.value));
   $$('#featureGrid input:checked').forEach(x => fd.append('features[]', x.value));
   removed.forEach(id => fd.append('remove_photos[]', id));
   added.forEach(p => fd.append('photos[]', p.file, p.file.name));

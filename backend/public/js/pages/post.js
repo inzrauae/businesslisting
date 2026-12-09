@@ -32,7 +32,10 @@ $('#catTiles').addEventListener('change', () => { $('[data-for="cat"]').classLis
 
 /* ---------- step 2: fields depend on the category ---------- */
 const field = (name, label, attrs = '') => `<label class="f-block"><span class="f-label">${label}</span><input class="input" name="${name}" ${attrs}></label>`;
+const extent = () => `<label class="f-block"><span class="f-label">Extent</span>${extentHTML('', 'name="size"')}</label>`;
 const select = (name, label, opts) => `<label class="f-block"><span class="f-label">${label}</span><select class="input" name="${name}"><option value="">Select</option>${opts.map(o => `<option>${o}</option>`).join('')}</select></label>`;
+/** the Extent number goes out with its unit, e.g. "20 Perches" */
+const withUnit = x => (x.name === 'size' ? extentValue(x.value, x.parentElement.querySelector('.unit').value) : x.value);
 function renderExtra() {
   const cat = f.cat?.value || '';
   const g = f.group.value;
@@ -49,9 +52,9 @@ function renderExtra() {
       field('mileage', 'Mileage (km)', 'type="number" min="0" inputmode="numeric" placeholder="e.g. 45000"') +
       select('condition', 'Condition', ['Brand New', 'Reconditioned', 'Used – Like New', 'Used – Good', 'Used – Fair']);
   } else if (cat === 'land') {
-    html = field('size', 'Extent', 'placeholder="e.g. 20 perches"') + select('landType', 'Land type', ['Residential', 'Agricultural', 'Commercial', 'Tea / Rubber / Coconut']);
+    html = extent() + select('landType', 'Land type', ['Residential', 'Agricultural', 'Commercial', 'Tea / Rubber / Coconut']);
   } else {
-    html = field('size', 'Extent', 'placeholder="e.g. 10 perches"') +
+    html = extent() +
       field('floor_area', 'Floor area', 'placeholder="e.g. 1,800 sqft"') +
       field('beds', 'No. of bedrooms', 'type="number" min="0" max="50" inputmode="numeric"') +
       field('baths', 'No. of bathrooms', 'type="number" min="0" max="50" inputmode="numeric"');
@@ -131,7 +134,7 @@ dz.addEventListener('drop', e => addFiles(e.dataTransfer.files));
 function summary() {
   const p = plan();
   const cat = CAT_NAME[f.cat.value] || '';
-  const extras = $$('#extraFields .input').filter(x => x.value).map(x => `${x.closest('label').querySelector('.f-label').textContent}: ${x.value}`);
+  const extras = $$('#extraFields .input').filter(x => x.value).map(x => `${x.closest('label').querySelector('.f-label').textContent}: ${withUnit(x)}`);
   return {
     p, cat,
     lines: [
@@ -194,7 +197,7 @@ async function submitAd() {
   fd.append('negotiable', f.negotiable.checked ? 1 : 0);
   fd.append('whatsapp', f.whatsapp.checked ? 1 : 0);
   fd.append('agree', f.agree.checked ? 1 : 0);
-  $$('#extraFields .input').forEach(x => { if (x.value) fd.append(x.name, x.value); });
+  $$('#extraFields .input').forEach(x => { if (x.value) fd.append(x.name, withUnit(x)); });
   $$('#featureGrid input:checked').forEach(x => fd.append('features[]', x.value));
   photos.forEach(x => fd.append('photos[]', x.file, x.file.name));
 

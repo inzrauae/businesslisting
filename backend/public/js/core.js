@@ -13,6 +13,19 @@ const ago = d => d < 1 ? `${Math.max(1, Math.round(d * 24))} hours ago` : d < 2 
 const listingUrl = l => `/ad/${encodeURIComponent(l.id)}`;
 const adLink = id => `${location.origin}/ad/${encodeURIComponent(id)}`;
 /** WhatsApp text about an ad: the link on its own line makes WhatsApp show the ad photo as a preview. */
+/* Extent: a number plus a Perches / Acres choice, saved as text like "20 Perches" */
+const EXTENT_UNITS = ['Perches', 'Acres'];
+function parseExtent(v = '') {
+  const m = String(v).trim().match(/^([\d.,]+)\s*(.*)$/);
+  if (!m) return { num: '', unit: 'Perches' };
+  return { num: m[1].replace(/,/g, ''), unit: /^a/i.test(m[2]) ? 'Acres' : 'Perches' };
+}
+const extentValue = (num, unit) => (String(num).trim() ? `${String(num).trim()} ${unit}` : '');
+function extentHTML(value = '', attrs = '') {
+  const { num, unit } = parseExtent(value);
+  return `<div class="unit-input"><input class="input" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 20" value="${esc(num)}" ${attrs}>`
+    + `<select class="unit" aria-label="Extent unit">${EXTENT_UNITS.map(u => `<option${u === unit ? ' selected' : ''}>${u}</option>`).join('')}</select></div>`;
+}
 const adWaText = l => [
   "Hi, I'm interested in your ad on Trilink Holdings:",
   `*${l.title}* (Ad ${l.id})`,

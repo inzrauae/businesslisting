@@ -759,3 +759,8 @@ pre.bank-box{white-space:pre-wrap;font-family:var(--font);font-size:14px;line-he
 
 /* login page: why you were sent here (from Post Free Ad) */
 .auth-note{margin:0 0 16px;padding:10px 14px;border-radius:10px;background:rgba(249,178,51,.14);border:1px solid rgba(249,178,51,.45);font-size:14px;line-height:1.45}
+
+/* Extent: number + Perches/Acres in one box */
+.unit-input{display:flex;align-items:stretch}
+.unit-input .input{flex:1;min-width:0;border-top-right-radius:0;border-bottom-right-radius:0}
+.unit-input .unit{flex:none;width:auto;padding:0 10px;border:1.5px solid var(--line);border-left:0;border-radius:0 10px 10px 0;background:var(--bg-alt,#f6f6f4);font:inherit;font-size:14px;font-weight:600;cursor:pointer}

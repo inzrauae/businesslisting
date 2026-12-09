@@ -44,7 +44,15 @@ async function api(url, { method = 'GET', body, form } = {}, retried = false) {
   let data = null;
   try { data = await res.json(); } catch { /* empty body */ }
   if (!res.ok) {
-    const err = new Error(data?.message || (res.status === 429 ? 'Too many tries. Please wait a minute.' : 'Something went wrong. Please try again.'));
+    // plain-language reasons, so an error says what actually happened (code at the end helps support)
+    const why = {
+      401: 'You were logged out. Please log in again, then try once more.',
+      403: 'The server blocked this request. Please try again, or contact us if it keeps happening.',
+      413: 'The photos are too large to upload together. Please use fewer or smaller photos.',
+      419: 'This page was open too long. Please refresh the page and try again.',
+      429: 'Too many tries. Please wait a minute.',
+    }[res.status];
+    const err = new Error((res.status === 422 && data?.message) || why || data?.message || `Something went wrong (error ${res.status}). Please try again.`);
     err.status = res.status;
     err.errors = data?.errors || {};
     throw err;

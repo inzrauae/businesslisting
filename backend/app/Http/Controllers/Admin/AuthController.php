@@ -61,8 +61,9 @@ class AuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
-        Auth::logout();
-        $request->session()->invalidate();
+        // this device only, and the website login in the same browser is kept
+        Auth::guard('admin')->logoutCurrentDevice();
+        $request->session()->regenerate(true);
         $request->session()->regenerateToken();
 
         return redirect()->route('admin.login');

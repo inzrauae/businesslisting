@@ -19,6 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
         // after TrustProxies, so HTTPS behind the host's proxy is detected
         $middleware->append(\App\Http\Middleware\CanonicalHost::class);
+        // admin panel and website have separate logins; pick the right one before any auth check
+        $middleware->prependToGroup('web', \App\Http\Middleware\PickGuard::class);
+        $middleware->prependToPriorityList(\Illuminate\Session\Middleware\StartSession::class, \App\Http\Middleware\PickGuard::class);
         $middleware->redirectGuestsTo(fn (Request $r) => $r->is('admin', 'admin/*') ? route('admin.login') : route('login', ['next' => $r->getRequestUri()]));
     })
     ->withExceptions(function (Exceptions $exceptions): void {

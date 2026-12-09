@@ -229,7 +229,7 @@ class MarketplaceTest extends TestCase
         $this->assertSame('basic', $ad->fresh()->plan->key); // nothing changes before payment
 
         $payment = \App\Models\Payment::where('kind', 'upgrade')->firstOrFail();
-        $this->actingAs($this->admin())->post("/admin/payments/{$payment->id}/paid", ['method' => 'bank_transfer', 'reference' => 'SLIP1'])
+        $this->actingAs($this->admin(), 'admin')->post("/admin/payments/{$payment->id}/paid", ['method' => 'bank_transfer', 'reference' => 'SLIP1'])
             ->assertSessionHasNoErrors();
 
         $ad->refresh();
@@ -259,11 +259,11 @@ class MarketplaceTest extends TestCase
         $listing = Listing::where('ref', $ref)->first();
         $admin = $this->admin();
 
-        $this->actingAs($admin)->post("/admin/listings/{$ref}/approve")->assertSessionHasErrors('approve');
+        $this->actingAs($admin, 'admin')->post("/admin/listings/{$ref}/approve")->assertSessionHasErrors('approve');
         $this->assertSame('pending', $listing->fresh()->status);
 
         $payment = Payment::where('listing_id', $listing->id)->first();
-        $this->actingAs($admin)->post("/admin/payments/{$payment->id}/paid", ['method' => 'bank_transfer', 'reference' => 'X1', 'publish' => 1])
+        $this->actingAs($admin, 'admin')->post("/admin/payments/{$payment->id}/paid", ['method' => 'bank_transfer', 'reference' => 'X1', 'publish' => 1])
             ->assertSessionHas('ok');
 
         $listing->refresh();
@@ -276,7 +276,7 @@ class MarketplaceTest extends TestCase
     public function test_seller_is_emailed_about_approval_and_buyer_offers(): void
     {
         $ref = $this->postJson('/api/listings', $this->adPayload(['plan' => 'free']))->json('ref');
-        $this->actingAs($this->admin())->post("/admin/listings/{$ref}/approve")->assertSessionHas('ok');
+        $this->actingAs($this->admin(), 'admin')->post("/admin/listings/{$ref}/approve")->assertSessionHas('ok');
         Mail::assertSent(NoticeMail::class, fn ($m) => $m->hasTo('seller@test.lk') && $m->subjectLine === "Your ad {$ref} is now live");
 
         auth()->logout();
@@ -299,9 +299,9 @@ class MarketplaceTest extends TestCase
 
         // admin can filter rentals and change the period
         $admin = $this->admin();
-        $this->actingAs($admin)->get('/admin/listings?status=all&deal=rent&group=vehicle')
+        $this->actingAs($admin, 'admin')->get('/admin/listings?status=all&deal=rent&group=vehicle')
             ->assertOk()->assertSee('Toyota Prius for rent')->assertDontSee('Nice family house');
-        $this->actingAs($admin)->get('/admin')->assertOk()->assertSee('for rent');
+        $this->actingAs($admin, 'admin')->get('/admin')->assertOk()->assertSee('for rent');
 
         // once live, vehicle rentals are found by the rentals search, separately from property rentals
         Listing::whereIn('id', [$car->id])->update(['status' => 'active', 'published_at' => now(), 'expires_at' => now()->addDays(5)]);
@@ -365,7 +365,7 @@ class MarketplaceTest extends TestCase
         $this->getJson('/api/listings/by-refs?refs=TL901003')->assertJsonCount(0, 'data'); // hidden while in review
 
         // 3) admin approves again: the end date does not restart
-        $this->actingAs($this->admin())->post("/admin/listings/{$ad->ref}/approve", ['force' => 1])->assertRedirect();
+        $this->actingAs($this->admin(), 'admin')->post("/admin/listings/{$ad->ref}/approve", ['force' => 1])->assertRedirect();
         $this->assertSame('active', $ad->fresh()->status);
         $this->assertSame($endDate, $ad->fresh()->expires_at->toDateTimeString());
 
@@ -455,13 +455,13 @@ class MarketplaceTest extends TestCase
         $this->assertGreaterThan(0, $adCount);
 
         $admin = $this->admin();
-        $this->actingAs($admin)->get('/admin/users')->assertOk()->assertDontSee('permanently');
-        $this->actingAs($admin)->delete("/admin/users/{$seller->id}")->assertForbidden();
+        $this->actingAs($admin, 'admin')->get('/admin/users')->assertOk()->assertDontSee('permanently');
+        $this->actingAs($admin, 'admin')->delete("/admin/users/{$seller->id}")->assertForbidden();
 
         $admin->forceFill(['is_super_admin' => true])->save();
-        $this->actingAs($admin)->get('/admin/users')->assertOk()->assertSee('permanently');
-        $this->actingAs($admin)->delete("/admin/users/{$admin->id}")->assertForbidden(); // admins cannot be deleted here
-        $this->actingAs($admin)->delete("/admin/users/{$seller->id}")->assertRedirect('/admin/users');
+        $this->actingAs($admin, 'admin')->get('/admin/users')->assertOk()->assertSee('permanently');
+        $this->actingAs($admin, 'admin')->delete("/admin/users/{$admin->id}")->assertForbidden(); // admins cannot be deleted here
+        $this->actingAs($admin, 'admin')->delete("/admin/users/{$seller->id}")->assertRedirect('/admin/users');
 
         $this->assertNull(User::find($seller->id));
         $this->assertSame(0, Listing::where('user_id', $seller->id)->count());
@@ -509,7 +509,7 @@ class MarketplaceTest extends TestCase
         $this->actingAs(User::where('role', 'user')->first())->get('/admin')->assertRedirect('/admin/login');
         $admin = $this->admin();
         foreach (['/admin', '/admin/listings', '/admin/listings/TL901001', '/admin/payments', '/admin/users', '/admin/messages', '/admin/settings', '/admin/sms-log'] as $url) {
-            $this->actingAs($admin)->get($url)->assertOk();
+            $this->actingAs($admin, 'admin')->get($url)->assertOk();
         }
     }
 
@@ -625,19 +625,44 @@ class MarketplaceTest extends TestCase
         $this->get('https://trilink.lk/packages')->assertOk();
     }
 
+    public function test_admin_panel_and_website_logins_do_not_log_each_other_out(): void
+    {
+        $admin = $this->admin();
+        $seller = User::where('phone', '0770000001')->firstOrFail();
+
+        // one browser: logged in to the admin panel with a password...
+        $this->post('/admin/login', ['email' => 'a@t.lk', 'password' => 'secret123'])->assertRedirect('/admin');
+        // ...and to the website as a seller
+        $this->actingAs($seller, 'web');
+        $this->get('/admin')->assertOk();
+        $this->getJson('/api/auth/me')->assertJsonPath('user.email', $seller->email);
+        $this->assertSame($admin->id, auth('admin')->id());
+
+        // website log out keeps the admin panel logged in
+        $this->postJson('/api/auth/logout')->assertOk();
+        $this->getJson('/api/auth/me')->assertJsonPath('user', null);
+        $this->get('/admin')->assertOk();
+
+        // admin log out keeps the website login
+        $this->actingAs($seller, 'web');
+        $this->post('/admin/logout')->assertRedirect('/admin/login');
+        $this->get('/admin')->assertRedirect('/admin/login');
+        $this->getJson('/api/auth/me')->assertJsonPath('user.email', $seller->email);
+    }
+
     public function test_admin_can_change_own_password(): void
     {
         $admin = $this->admin(); // password: secret123
-        $this->actingAs($admin)->get('/admin/account')->assertOk()->assertSee('Change password');
+        $this->actingAs($admin, 'admin')->get('/admin/account')->assertOk()->assertSee('Change password');
 
         // wrong current password: nothing changes
-        $this->actingAs($admin)->put('/admin/account', ['name' => 'Admin', 'email' => 'a@t.lk', 'current_password' => 'nope',
+        $this->actingAs($admin, 'admin')->put('/admin/account', ['name' => 'Admin', 'email' => 'a@t.lk', 'current_password' => 'nope',
             'password' => 'NewPass2026x', 'password_confirmation' => 'NewPass2026x'])->assertSessionHasErrors('current_password');
         // too weak
-        $this->actingAs($admin)->put('/admin/account', ['name' => 'Admin', 'email' => 'a@t.lk', 'current_password' => 'secret123',
+        $this->actingAs($admin, 'admin')->put('/admin/account', ['name' => 'Admin', 'email' => 'a@t.lk', 'current_password' => 'secret123',
             'password' => 'short', 'password_confirmation' => 'short'])->assertSessionHasErrors('password');
 
-        $this->actingAs($admin)->put('/admin/account', ['name' => 'Owner', 'email' => 'Owner@T.lk', 'current_password' => 'secret123',
+        $this->actingAs($admin, 'admin')->put('/admin/account', ['name' => 'Owner', 'email' => 'Owner@T.lk', 'current_password' => 'secret123',
             'password' => 'NewPass2026x', 'password_confirmation' => 'NewPass2026x'])->assertSessionHasNoErrors();
         $this->post('/admin/logout');
         $this->post('/admin/login', ['email' => 'owner@t.lk', 'password' => 'secret123'])->assertSessionHasErrors('email');

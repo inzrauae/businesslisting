@@ -89,8 +89,9 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        Auth::logout();
-        $request->session()->invalidate();
+        // this device only (other phones/computers stay logged in), and the admin login is kept
+        Auth::guard('web')->logoutCurrentDevice();
+        $request->session()->regenerate(true);
         $request->session()->regenerateToken();
 
         return response()->json(['ok' => true, 'csrf' => csrf_token()]);

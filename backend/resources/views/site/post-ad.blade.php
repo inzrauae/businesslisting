@@ -55,6 +55,8 @@
               <input class="input" name="price" type="number" min="1" required inputmode="numeric" placeholder="e.g. 7500000"></label>
             <label class="f-block" id="rentPeriod" hidden><span class="f-label">Rent is per</span>
               <select class="input" name="rent_period"><option value="month">Month</option><option value="week">Week</option><option value="day">Day</option></select></label>
+            <label class="f-block" id="priceUnit" hidden><span class="f-label">Price is</span>
+              <select class="input" name="price_unit"><option value="total">Total price</option><option value="perch">Per perch</option></select></label>
             <label class="f-block check-inline"><input type="checkbox" name="negotiable"><span>Price is negotiable</span></label>
           </div>
           <div class="f-row">
@@ -84,7 +86,7 @@
         <!-- STEP 4 -->
         <fieldset class="wstep" data-step="4">
           <legend>Add photos</legend>
-          <p class="muted"><b>At least 1 photo is required.</b> Your <b id="pkgName">Free</b> package allows up to <b id="photoLimit">1</b> photo<span id="photoPlural"></span>. Clear, bright photos get more interest. Photos are marked with the Trilink logo.</p>
+          <p class="muted"><b>At least 1 photo is required.</b> The <b>cover</b> photo is shown first on your ad; tap <b>Make cover</b> on any photo to change it. Your <b id="pkgName">Free</b> package allows up to <b id="photoLimit">1</b> photo<span id="photoPlural"></span>. Clear, bright photos get more interest. Photos are marked with the Trilink logo.</p>
           <label class="dropzone" id="dropzone">
             <input type="file" id="photoInput" accept="image/*" multiple hidden>
             <span class="dz-ico"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></svg></span>

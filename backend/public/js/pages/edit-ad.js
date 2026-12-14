@@ -5,6 +5,7 @@ const ef = $('#editForm');
 let keep = [...AD.photos];   // existing photos still kept
 const removed = [];          // ids of existing photos to delete
 const added = [];            // { file, url } new photos
+let cover = null;            // the photo chosen as cover (an item of keep or added); null = the first
 
 $('#editFor').textContent = `${AD.id} · ${AD.cat} · ${AD.plan} package`;
 $('#editNote').innerHTML = AD.status === 'active'
@@ -22,6 +23,8 @@ ef.district.value = AD.district;
 ef.town.value = AD.town;
 ef.desc.value = AD.desc;
 $('#rentPeriod').hidden = AD.deal !== 'rent';
+$('#priceUnit').hidden = !AD.per_perch_ok;
+ef.price_unit.value = AD.price_unit;
 ef.rent_period.value = AD.rent_period;
 
 const SELECTS = {
@@ -48,15 +51,22 @@ $('#featureBoxes').hidden = !AD.feature_list.length;
 $('#ePlan').textContent = AD.plan;
 $('#eLimit').textContent = AD.photo_limit;
 function renderPhotos() {
-  const all = [...keep.map(p => ({ url: p.url, id: p.id })), ...added.map((p, i) => ({ url: p.url, n: i }))];
+  if (cover && !keep.includes(cover) && !added.includes(cover)) cover = null; // the cover was removed
+  const all = [...keep.map(p => ({ url: p.url, id: p.id, ref: p })), ...added.map((p, i) => ({ url: p.url, n: i, ref: p }))];
+  const c = all.findIndex(p => p.ref === cover);
+  if (c > 0) all.unshift(...all.splice(c, 1)); // the cover is shown first
   $('#ePhotos').innerHTML = all.map((p, i) => `
-    <div class="pv"><img src="${esc(p.url)}" alt="Photo ${i + 1}">${i === 0 ? '<span class="pv-cover">Cover</span>' : ''}${p.n !== undefined ? '<span class="pv-new">New</span>' : ''}
+    <div class="pv"><img src="${esc(p.url)}" alt="Photo ${i + 1}">${i === 0 ? '<span class="pv-cover">Cover</span>' : `<button type="button" class="pv-set" ${p.id ? `data-cid="${p.id}"` : `data-cn="${p.n}"`}>Make cover</button>`}${p.n !== undefined ? '<span class="pv-new">New</span>' : ''}
     <button type="button" ${p.id ? `data-id="${p.id}"` : `data-n="${p.n}"`} aria-label="Remove photo ${i + 1}">${icon('x')}</button></div>`).join('');
   $('#eDrop').hidden = all.length >= AD.photo_limit;
 }
 renderPhotos();
 $('#ePhotos').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.classList.contains('pv-set')) {
+    cover = b.dataset.cid ? keep.find(p => p.id === +b.dataset.cid) : added[+b.dataset.cn];
+    renderPhotos(); toast('Cover photo changed'); return;
+  }
   if (b.dataset.id) { removed.push(+b.dataset.id); keep = keep.filter(p => p.id !== +b.dataset.id); }
   else { const [x] = added.splice(+b.dataset.n, 1); URL.revokeObjectURL(x.url); }
   renderPhotos();
@@ -89,6 +99,8 @@ ef.addEventListener('submit', async e => {
   ['title', 'price', 'district', 'town', 'desc'].forEach(n => fd.append(n, ef[n].value));
   fd.append('negotiable', ef.negotiable.checked ? 1 : 0);
   if (AD.deal === 'rent') fd.append('rent_period', ef.rent_period.value);
+  if (AD.per_perch_ok) fd.append('price_unit', ef.price_unit.value);
+  if (cover) fd.append('cover', keep.includes(cover) ? `id:${cover.id}` : `new:${added.indexOf(cover)}`);
   $$('[data-detail]', ef).forEach(x => fd.append(`details[${x.dataset.detail}]`,
     x.dataset.detail === 'Extent' ? extentValue(x.value, x.parentElement.querySelector('.unit').value) : x.value));
   $$('#featureGrid input:checked').forEach(x => fd.append('features[]', x.value));

@@ -335,7 +335,7 @@ function cardHTML(l) {
     <div class="card-media">
       <span class="fallback">${icon(l.t)}</span>
       <img src="${esc(cardImg(l))}" alt="" loading="lazy" onerror="this.remove()">
-      <div class="tags">${vTag}${pkgTag}</div>
+      <div class="tags">${l.reserved ? '<span class="tag reserved">Reserved</span>' : ''}${vTag}${pkgTag}</div>
       <button class="wish${saved ? ' on' : ''}" data-wish="${l.id}" aria-pressed="${saved}" aria-label="Save ad">${icon('heart')}</button>
       ${badge ? `<span class="cond">${esc(badge)}</span>` : ''}
       <span class="photos">${icon('camera')} ${l.photos.length}</span>
@@ -371,12 +371,10 @@ function planHTML(p, { cta = 'post' } = {}) {
     ${p.ribbon ? `<span class="ribbon">${p.ribbon}</span>` : ''}
     <div class="plan-name">${p.name}</div>
     <div class="plan-price">${p.amount > 0 ? `<b>${p.price}</b><span class="per">/ ad</span>` : '<b class="free">Free</b>'}</div>
-    <span class="plan-dur">${p.days} days · ${p.photos} photo${p.photos > 1 ? 's' : ''}</span>
+    <span class="plan-dur">${p.dur} · ${p.photos} photo${p.photos > 1 ? 's' : ''}</span>
     <p class="plan-desc">${p.desc}</p>
     <hr>
-    <div class="feat-group"><h6>Seller</h6><ul class="feat-list">${p.seller.map(f => `<li>${f}</li>`).join('')}</ul></div>
-    <div class="feat-group"><h6>Buyer</h6><ul class="feat-list">${p.buyer.map(f => `<li>${f}</li>`).join('')}</ul></div>
-    <div class="feat-group"><h6>Buyer &amp; Seller</h6><ul class="feat-list">${p.both.map(f => `<li>${f}</li>`).join('')}</ul></div>
+    <ul class="feat-list">${p.list.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
     <div class="plan-cta"><a href="${href}" class="btn ${p.btn[1]}">${p.btn[0]}</a></div>
   </div>`;
 }

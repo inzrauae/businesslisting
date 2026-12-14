@@ -149,7 +149,7 @@ class SiteController extends Controller
                     'itemListElement' => $plans->map(fn ($p) => [
                         '@type' => 'Offer',
                         'name' => "{$p->name} package",
-                        'description' => "{$p->description} Ad stays live for {$p->days} days with up to {$p->photo_limit} " . Str::plural('photo', $p->photo_limit) . ".",
+                        'description' => "{$p->description} Ad stays live for {$p->durationLabel()} with up to {$p->photo_limit} " . Str::plural('photo', $p->photo_limit) . ".",
                         'price' => (int) $p->price,
                         'priceCurrency' => 'LKR',
                         'url' => url('/post-ad?plan=' . $p->key),

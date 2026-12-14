@@ -21,10 +21,20 @@ function renderTiles() {
 /* rentals: property or vehicles, rent per month / week / day */
 function renderDeal() {
   const rent = f.deal.value === 'rent';
+  const vehicle = f.group.value === 'vehicle';
   $('#rentPeriod').hidden = !rent;
-  if (rent && !renderDeal.touched) f.rent_period.value = f.group.value === 'vehicle' ? 'day' : 'month';
-  f.price.placeholder = rent ? (f.group.value === 'vehicle' ? 'e.g. 8000' : 'e.g. 65000') : 'e.g. 7500000';
+  if (rent && !renderDeal.touched) f.rent_period.value = vehicle ? 'day' : 'month';
+  // land and houses for sale: the price can be per perch or the total
+  $('#priceUnit').hidden = rent || vehicle;
+  const perPerch = !rent && !vehicle && f.price_unit.value === 'perch';
+  f.price.placeholder = rent ? (vehicle ? 'e.g. 8000' : 'e.g. 65000') : perPerch ? 'e.g. 450000 per perch' : 'e.g. 7500000';
+  f.title.placeholder = vehicle
+    ? (rent ? 'e.g. Toyota KDH Van for Hire with Driver' : 'e.g. Toyota Aqua 2018, Hybrid, Low Mileage')
+    : (rent ? 'e.g. 2 Bedroom Annex for Rent in Nugegoda' : 'e.g. 20 Perches Land Close to Kandy Town');
 }
+f.price_unit.addEventListener('change', renderDeal);
+/** " / perch" after the price when the land is priced per perch */
+const unitTxt = () => (!$('#priceUnit').hidden && f.price_unit.value === 'perch' ? ' / perch' : '');
 f.rent_period.addEventListener('change', () => { renderDeal.touched = true; });
 $('#dealRadios').addEventListener('change', renderDeal);
 $('#groupRadios').addEventListener('change', renderTiles);
@@ -81,8 +91,8 @@ $('#pkgGrid').innerHTML = PLANS.map(p => `
       ${p.ribbon ? `<em>${p.ribbon}</em>` : ''}
       <b>${p.name}</b>
       <strong>${p.price}</strong>
-      <small>${p.days} days · ${p.photos} photo${p.photos > 1 ? 's' : ''}</small>
-      <ul>${p.seller.slice(2, 5).map(x => `<li>${x}</li>`).join('')}${p.key === 'free' ? '<li>Contact options</li>' : ''}</ul>
+      <small>${p.dur} · ${p.photos} photo${p.photos > 1 ? 's' : ''}</small>
+      <ul>${p.list.slice(2).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
     </span>
   </label>`).join('');
 const plan = () => PLANS.find(p => p.key === f.plan.value);
@@ -115,11 +125,13 @@ async function addFiles(files) {
 }
 function renderPreviews() {
   $('#previews').innerHTML = photos.map((p, i) => `
-    <div class="pv"><img src="${p.url}" alt="Photo ${i + 1}">${i === 0 ? '<span class="pv-cover">Cover</span>' : ''}
+    <div class="pv"><img src="${p.url}" alt="Photo ${i + 1}">${i === 0 ? '<span class="pv-cover">Cover</span>' : `<button type="button" class="pv-set" data-cover="${i}">Make cover</button>`}
     <button type="button" data-i="${i}" aria-label="Remove photo ${i + 1}">${icon('x')}</button></div>`).join('');
 }
 $('#photoInput').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
 $('#previews').addEventListener('click', e => {
+  const c = e.target.closest('[data-cover]');
+  if (c) { photos.unshift(...photos.splice(+c.dataset.cover, 1)); renderPreviews(); toast('Cover photo changed'); return; }
   const b = e.target.closest('button[data-i]'); if (!b) return;
   const [x] = photos.splice(+b.dataset.i, 1);
   URL.revokeObjectURL(x.url);
@@ -140,7 +152,7 @@ function summary() {
     lines: [
       `Category: ${cat}${f.deal.value === 'rent' ? ` (for rent, per ${f.rent_period.value})` : ' (for sale)'}`,
       `Title: ${f.title.value}`,
-      `Price: ${formatPrice(f.price.value)}${f.negotiable.checked ? ' (negotiable)' : ''}`,
+      `Price: ${formatPrice(f.price.value)}${unitTxt()}${f.negotiable.checked ? ' (negotiable)' : ''}`,
       `Location: ${f.town.value}, ${f.district.value}`,
       ...extras,
       `Package: ${p.name} (${p.price})`,
@@ -155,9 +167,9 @@ function renderReview() {
   const p = plan();
   $('#reviewBox').innerHTML = `
     <div class="rv-head">${photos[0] ? `<img src="${photos[0].url}" alt="">` : `<span class="rv-ph">${icon(f.cat.value || 'grid')}</span>`}
-      <div><small>${CAT_NAME[f.cat.value] || ''} · ${esc(f.town.value)}, ${esc(f.district.value)}</small><b>${esc(f.title.value)}</b><span class="price">${formatPrice(f.price.value || 0)}</span></div></div>
+      <div><small>${CAT_NAME[f.cat.value] || ''} · ${esc(f.town.value)}, ${esc(f.district.value)}</small><b>${esc(f.title.value)}</b><span class="price">${formatPrice(f.price.value || 0)}${unitTxt()}</span></div></div>
     <div class="rv-row"><span>Package</span><b>${p.name} · ${p.price}</b></div>
-    <div class="rv-row"><span>Listing period</span><b>${p.days} days</b></div>
+    <div class="rv-row"><span>Listing period</span><b>${p.dur}</b></div>
     <div class="rv-row"><span>Photos</span><b>${photos.length} of ${p.photos}</b></div>`;
 }
 
@@ -193,7 +205,7 @@ f.addEventListener('submit', e => e.preventDefault());
 async function submitAd() {
   const fd = new FormData();
   const val = n => f.elements[n] ? f.elements[n].value : '';
-  ['group', 'deal', 'rent_period', 'cat', 'title', 'price', 'district', 'town', 'desc', 'plan', 'name', 'phone', 'email'].forEach(n => fd.append(n, val(n)));
+  ['group', 'deal', 'rent_period', 'price_unit', 'cat', 'title', 'price', 'district', 'town', 'desc', 'plan', 'name', 'phone', 'email'].forEach(n => fd.append(n, val(n)));
   fd.append('negotiable', f.negotiable.checked ? 1 : 0);
   fd.append('whatsapp', f.whatsapp.checked ? 1 : 0);
   fd.append('agree', f.agree.checked ? 1 : 0);

@@ -43,9 +43,6 @@ class AppServiceProvider extends ServiceProvider
             if (! $l->wasChanged('price') || $l->price >= (int) $l->getOriginal('price') || ! $l->isLive()) {
                 return;
             }
-            if (! $l->plan?->price_alerts) {
-                return;
-            }
             dispatch(function () use ($l) {
                 $notifier = app(Notifier::class);
                 $l->savedBy()->wherePivot('price_when_saved', '>', $l->price)->get()->each(function ($u) use ($l, $notifier) {

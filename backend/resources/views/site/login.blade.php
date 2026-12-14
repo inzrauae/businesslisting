@@ -15,7 +15,7 @@
       <ul class="tick-list light">
         <li>Post and manage your ads</li>
         <li>See every buyer inquiry in one place</li>
-        <li>Price drop &amp; smart buyer alerts</li>
+        <li>Interactive property &amp; vehicle map</li>
         <li>Your saved ads on any device</li>
       </ul>
     </div>

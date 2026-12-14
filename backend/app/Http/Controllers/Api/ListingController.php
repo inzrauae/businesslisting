@@ -77,6 +77,7 @@ class ListingController extends Controller
             'group' => 'required|in:property,vehicle',
             'deal' => 'nullable|in:sale,rent',
             'rent_period' => 'nullable|in:day,week,month',
+            'price_unit' => 'nullable|in:total,perch',
             'cat' => ['required', Rule::exists('categories', 'key')->where('group', $request->input('group'))->where('is_active', true)],
             'title' => 'required|string|min:5|max:80',
             'price' => 'required|integer|min:1|max:99999999999',
@@ -125,7 +126,8 @@ class ListingController extends Controller
                 'district_id' => District::where('name', $v['district'])->value('id'),
                 'plan_id' => $plan->id,
                 'deal' => $deal, 'rent_period' => $rentPeriod, 'town' => $v['town'], 'title' => $v['title'], 'description' => $v['desc'],
-                'price' => $v['price'], 'negotiable' => (bool) ($v['negotiable'] ?? false),
+                'price' => $v['price'], 'price_unit' => $deal === 'sale' && $v['group'] === 'property' && ($v['price_unit'] ?? '') === 'perch' ? 'perch' : null,
+                'negotiable' => (bool) ($v['negotiable'] ?? false),
                 'specs' => $specs, 'details' => $details, 'features' => $features ?: null,
                 'contact_name' => $v['name'], 'contact_phone' => $v['phone'], 'whatsapp' => (bool) ($v['whatsapp'] ?? true),
                 'status' => 'pending',
@@ -180,7 +182,7 @@ class ListingController extends Controller
         $listing = Listing::live()->with(['plan', 'user'])->where('ref', $ref)->firstOrFail();
         $request->merge(['phone' => Phone::normalize($request->input('phone')) ?? $request->input('phone')]);
         $v = $request->validate([
-            'type' => 'required|in:inquiry,offer',
+            'type' => 'required|in:inquiry', // offers use the bidding endpoints (OfferController)
             'name' => 'required|string|max:80',
             'phone' => ['required', 'regex:/^07\d{8}$/'],
             'message' => ['nullable', 'string', 'max:4000', function ($attr, $value, $fail) {

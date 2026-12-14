@@ -57,21 +57,19 @@ class CatalogSeeder extends Seeder
         }
 
         $plans = [
-            ['free', 'Free', 0, 3, 1, 'Start here', 'Try the platform and list your ad at no cost.', false, false, false,
-                ['seller' => ['3-day website listing', '1 photo upload'], 'buyer' => ['Interactive property & vehicle map'], 'both' => ['Contact options']]],
-            ['basic', 'Basic', 1000, 30, 3, null, 'A longer listing with featured placement and social sharing.', true, false, false,
-                ['seller' => ['30-day website listing', '3 photo uploads', 'Featured listings', 'Share on social media'], 'buyer' => ['Interactive property & vehicle map', 'Buyer wishlist'], 'both' => ['Contact options']]],
-            ['standard', 'Standard', 1500, 60, 5, 'Most popular', 'Adds inquiry management and price drop alerts for buyers.', true, false, true,
-                ['seller' => ['60-day website listing', '5 photo uploads', 'Featured listings', 'Share on social media', 'Buyer inquiry management'], 'buyer' => ['Interactive property & vehicle map', 'Buyer wishlist', 'Price drop alerts'], 'both' => ['Contact options']]],
-            ['premium', 'Premium', 2000, 90, 10, 'Maximum exposure', 'Our most complete package. We create your ad and post it on Facebook.', true, true, true,
-                ['seller' => ['90-day website listing', '10 photo uploads', 'Professional advertisement', 'Publish on our Facebook page', 'Featured listings', 'Share on social media', 'Buyer inquiry management'], 'buyer' => ['Interactive property & vehicle map', 'Buyer wishlist', 'Price drop alerts', 'Smart buyer alerts'], 'both' => ['Contact options', 'Offer & negotiation system']]],
+            // feature lists: Plan::LISTS (listing time and photo count are added automatically)
+            ['free', 'Free', 0, 3, 1, 'Start here', 'Try the platform and list your ad at no cost.', false, false, false],
+            ['basic', 'Basic', 1000, 30, 3, null, 'A longer listing with featured placement.', true, false, false],
+            ['standard', 'Standard', 1500, 60, 5, 'Most popular', 'Adds social sharing and buyer inquiry management.', true, false, true],
+            ['premium', 'Premium', 2000, 90, 10, 'Maximum exposure', 'Our most complete package. We create your ad and post it on Facebook.', true, true, true],
         ];
-        foreach ($plans as $i => [$key, $name, $price, $days, $photos, $ribbon, $desc, $featured, $offers, $alerts, $features]) {
+        foreach ($plans as $i => [$key, $name, $price, $days, $photos, $ribbon, $desc, $featured, $offers, $plus]) {
             // only adds missing packages: prices edited in Admin > Settings are kept
             Plan::firstOrCreate(['key' => $key], [
                 'name' => $name, 'price' => $price, 'days' => $days, 'photo_limit' => $photos, 'ribbon' => $ribbon,
-                'description' => $desc, 'is_featured' => $featured, 'can_receive_offers' => $offers, 'can_receive_messages' => $alerts, // Standard + Premium
-                'price_alerts' => $alerts, 'features' => $features, 'sort' => $i,
+                'description' => $desc, 'is_featured' => $featured, 'can_receive_offers' => $offers,
+                'can_receive_messages' => $plus, 'can_share' => $plus, 'price_alerts' => $plus, // Standard + Premium
+                'features' => ['list' => Plan::LISTS[$key]], 'sort' => $i,
             ]);
         }
 

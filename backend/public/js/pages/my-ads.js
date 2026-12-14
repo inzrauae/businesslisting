@@ -28,7 +28,7 @@ function adRow(a) {
   <article class="my-row" data-ref="${a.id}">
     <a class="my-thumb" href="/ad/${a.id}">${cardImg(a) ? `<img src="${esc(cardImg(a))}" alt="" loading="lazy">` : icon(a.t)}</a>
     <div class="my-body">
-      <div class="my-head"><span class="st ${cls}">${label}</span><small>${a.id} · ${esc(a.plan)}</small></div>
+      <div class="my-head"><span class="st ${cls}">${label}</span>${a.reserved ? '<span class="st st-muted">Reserved</span>' : ''}<small>${a.id} · ${esc(a.plan)}</small></div>
       <a href="/ad/${a.id}" class="my-title">${esc(a.title)}</a>
       <div class="my-meta">
         <b>${formatPrice(a.price)}${a.per ? ` <small>${a.per}</small>` : ''}</b>
@@ -42,6 +42,7 @@ function adRow(a) {
     <div class="my-btns">
       ${['pending', 'active', 'rejected'].includes(a.status) ? `<a class="btn btn-sm btn-dark" href="/my-ads/${encodeURIComponent(a.id)}/edit">Edit</a>` : ''}
       ${canUpgrade ? '<button type="button" class="btn btn-sm btn-gold" data-act="upgrade">Upgrade</button>' : ''}
+      ${live ? `<button type="button" class="btn btn-sm btn-outline" data-act="reserve">${a.reserved ? 'Unreserve' : 'Mark reserved'}</button>` : ''}
       ${live ? '<button type="button" class="btn btn-sm btn-outline" data-act="sold">Mark sold</button>' : ''}
       <button type="button" class="btn btn-sm btn-ghost-dark" data-act="delete">Delete</button>
     </div>
@@ -94,18 +95,99 @@ async function loadMsgs() {
   }
 }
 
+function openTab(tab) {
+  $$('#myTabs button').forEach(x => x.classList.toggle('active', x.dataset.tab === tab));
+  $('#adsPane').hidden = tab !== 'ads'; $('#msgsPane').hidden = tab !== 'msgs'; $('#offersPane').hidden = tab !== 'offers';
+  if (tab === 'msgs') loadMsgs();
+  if (tab === 'offers') loadOffers();
+}
 $('#myTabs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  $$('#myTabs button').forEach(x => x.classList.toggle('active', x === b));
-  const msgs = b.dataset.tab === 'msgs';
-  $('#adsPane').hidden = msgs; $('#msgsPane').hidden = !msgs;
-  if (msgs) loadMsgs();
+  openTab(b.dataset.tab);
+  history.replaceState(null, '', b.dataset.tab === 'ads' ? location.pathname : `#${b.dataset.tab}`);
 });
+
+/* ---------- offers (bidding) ---------- */
+const ACTS = {
+  seller: { offer: 'Buyer offered', revised: 'Buyer offered again', countered: 'You countered', accepted: 'Accepted', rejected: 'You rejected', withdrawn: 'Buyer withdrew', closed: 'Closed (reserved or sold)' },
+  buyer: { offer: 'You offered', revised: 'You offered again', countered: 'Seller countered', accepted: 'Accepted', rejected: 'Seller rejected', withdrawn: 'You withdrew', closed: 'Closed by the seller' },
+};
+const OFFERS = {};
+function offerCard(o, side) {
+  OFFERS[o.id] = o;
+  const hist = o.history.map(h => `<li><span>${h.at}</span>${h.action === 'accepted' ? (h.by === side ? 'You accepted' : 'They accepted') : ACTS[side][h.action] || h.action}${h.amount ? ` · <b>${formatPrice(h.amount)}</b>` : ''}</li>`).join('');
+  const acts = side === 'seller'
+    ? (o.can.length ? `<div class="offer-acts" data-id="${o.id}">
+        <button type="button" class="btn btn-sm btn-gold" data-do="accept">Accept ${formatPrice(o.amount)}</button>
+        <span class="counter-box"><input class="input" type="number" min="1" inputmode="numeric" placeholder="Counteroffer (Rs.)" aria-label="Counteroffer amount"><button type="button" class="btn btn-sm btn-dark" data-do="counter">Send counteroffer</button></span>
+        <label class="check small"><input type="checkbox" class="allow"> Let the buyer offer again</label>
+        <button type="button" class="btn btn-sm btn-outline" data-do="reject">Reject</button>
+      </div>` : '')
+    : `<div class="offer-acts" data-id="${o.id}">
+        ${o.can.includes('accept_counter') ? `<button type="button" class="btn btn-sm btn-gold" data-do="accept_counter">Accept ${formatPrice(o.counter)}</button>` : ''}
+        ${o.can.includes('offer') ? `<span class="counter-box"><input class="input" type="number" min="1" inputmode="numeric" placeholder="New offer (Rs.)" aria-label="New offer amount"><button type="button" class="btn btn-sm btn-dark" data-do="offer">Send new offer</button></span>` : ''}
+        ${o.can.includes('withdraw') ? '<button type="button" class="btn btn-sm btn-outline" data-do="withdraw">Withdraw</button>' : ''}
+      </div>`;
+  return `
+  <article class="msg offer-card${o.new ? ' new' : ''}">
+    <div class="msg-head">
+      <span class="st ${o.status === 'agreed' ? 'st-live' : ['rejected', 'withdrawn', 'closed'].includes(o.status) ? 'st-muted' : 'st-pending'}">${esc(o.label)}</span>
+      <a href="/ad/${o.ad}" class="link">${esc(o.ad)} · ${esc(o.ad_title || '')}</a>
+      <small>${esc(o.updated)}</small>
+    </div>
+    <p class="msg-offer">${formatPrice(o.amount)}${o.status === 'countered' ? ` <small>· counteroffer ${formatPrice(o.counter)}</small>` : ''} <small>· asking ${formatPrice(o.asking)}${o.per ? ' ' + o.per : ''}</small></p>
+    ${side === 'seller' ? `<div class="msg-from"><b>${esc(o.buyer.name)}</b>
+      <a class="btn btn-sm btn-dark" href="tel:${esc(o.buyer.phone)}">${icon('phone')} Call</a>
+      <a class="btn btn-sm btn-wa" href="${WA(replyText({ name: o.buyer.name, type: 'offer', amount: o.amount, ad: o.ad, ad_title: o.ad_title }), intlPhone(o.buyer.phone))}" target="_blank" rel="noopener">${icon('chat')} WhatsApp</a></div>` : ''}
+    <details class="offer-hist-box"><summary>History (${o.history.length})</summary><ol class="offer-hist">${hist}</ol></details>
+    ${acts}
+  </article>`;
+}
+async function loadOffers() {
+  ['#offersIn', '#offersOut'].forEach(s => { $(s).innerHTML = '<div class="loading-row"><span></span><span></span><span></span></div>'; });
+  try {
+    const { received, sent } = await api('/api/my/offers');
+    $('#newOffers').hidden = true;
+    $('#offersIn').innerHTML = received.length ? received.map(o => offerCard(o, 'seller')).join('')
+      : emptyState('No offers on your ads yet', 'Buyers can make offers on Premium ads. You can accept, reject or counter each one here.');
+    $('#offersOut').innerHTML = sent.length ? sent.map(o => offerCard(o, 'buyer')).join('')
+      : emptyState('You have not made any offers', 'Use "Make an offer" on a Premium ad to start bidding.');
+  } catch (err) {
+    $('#offersIn').innerHTML = emptyState('Could not load offers', err.message);
+    $('#offersOut').innerHTML = '';
+  }
+}
+$('#offersPane').addEventListener('click', async e => {
+  const b = e.target.closest('[data-do]'); if (!b) return;
+  const box = b.closest('.offer-acts');
+  const o = OFFERS[box.dataset.id];
+  const act = b.dataset.do;
+  const amount = $('.counter-box input', box)?.value;
+  let url, body;
+  if (['accept', 'reject', 'counter'].includes(act)) {
+    if (act === 'counter' && !(+amount > 0)) { toast('Enter your counteroffer amount.'); $('.counter-box input', box).focus(); return; }
+    if (act === 'accept' && !confirm(`Accept ${formatPrice(o.amount)} from ${o.buyer.name}? This marks it as Agreement reached.`)) return;
+    if (act === 'reject' && !confirm('Reject this offer?')) return;
+    url = `/api/my/offers/${o.id}/seller`; body = { action: act, amount: act === 'counter' ? amount : undefined, allow_revise: $('.allow', box)?.checked ? 1 : 0 };
+  } else if (act === 'offer') {
+    if (!(+amount > 0)) { toast('Enter your new offer.'); $('.counter-box input', box).focus(); return; }
+    url = `/api/listings/${encodeURIComponent(o.ad)}/offers`; body = { amount, name: o.buyer.name, phone: o.buyer.phone };
+  } else {
+    if (act === 'withdraw' && !confirm('Withdraw your offer?')) return;
+    url = `/api/my/offers/${o.id}/buyer`; body = { action: act };
+  }
+  b.disabled = true;
+  try { const res = await api(url, { method: 'POST', body }); toast(res.message); loadOffers(); } catch (err) { toast(err.message); b.disabled = false; }
+});
+api('/api/my/offers/count').then(r => { $('#newOffers').hidden = !r.n; $('#newOffers').textContent = r.n; }).catch(() => {});
+if (location.hash === '#offers' || location.hash === '#msgs') openTab(location.hash.slice(1));
 
 $('#myList').addEventListener('click', async e => {
   const btn = e.target.closest('[data-act]'); if (!btn) return;
   const ref = btn.closest('.my-row').dataset.ref;
-  if (btn.dataset.act === 'sold') {
+  if (btn.dataset.act === 'reserve') {
+    try { const res = await api(`/api/my/listings/${ref}/reserve`, { method: 'POST' }); toast(res.message); loadAds(); } catch (err) { toast(err.message); }
+  } else if (btn.dataset.act === 'sold') {
     if (!confirm(`Mark ad ${ref} as sold? It will be removed from search.`)) return;
     try { await api(`/api/my/listings/${ref}/sold`, { method: 'POST' }); toast('Marked as sold'); loadAds(); } catch (err) { toast(err.message); }
   } else if (btn.dataset.act === 'upgrade') {
@@ -125,7 +207,7 @@ function openUpgrade(a) {
   $('#upFor').textContent = `${a.id} · ${a.title} · now on ${a.plan}`;
   $('#upPlans').innerHTML = options.map((p, i) => `
     <label class="up-plan"><input type="radio" name="upPlan" value="${p.key}"${i === options.length - 1 ? ' checked' : ''}>
-      <span><b>${esc(p.name)}</b><small>${p.days} days · ${p.photos} photos${p.key === 'premium' ? ' · offers' : ''}</small></span>
+      <span><b>${esc(p.name)}</b><small>${p.dur} · ${p.photos} photos${p.key === 'premium' ? ' · bidding' : ''}</small></span>
       <em>Pay ${formatPrice(p.amount - a.plan_price)}</em></label>`).join('');
   $('#upStep1').hidden = false; $('#upStep2').hidden = true;
   up.showModal();

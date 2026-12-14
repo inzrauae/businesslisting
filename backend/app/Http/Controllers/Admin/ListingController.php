@@ -71,6 +71,7 @@ class ListingController extends Controller
             'negotiable' => 'nullable|boolean',
             'deal' => 'required|in:sale,rent',
             'rent_period' => 'nullable|in:day,week,month',
+            'price_unit' => 'nullable|in:total,perch',
             'category_id' => 'required|exists:categories,id',
             'district_id' => 'required|exists:districts,id',
             'plan_id' => 'required|exists:plans,id',
@@ -100,6 +101,7 @@ class ListingController extends Controller
         $v['features'] = $feats ? array_slice($feats, 0, 30) : null;
         $v['negotiable'] = $request->boolean('negotiable');
         $v['rent_period'] = $v['deal'] === 'rent' ? ($v['rent_period'] ?? 'month') : null;
+        $v['price_unit'] = $v['deal'] === 'sale' && ($v['price_unit'] ?? '') === 'perch' ? 'perch' : null;
 
         $listing->update($v);
 

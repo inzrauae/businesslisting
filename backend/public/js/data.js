@@ -81,23 +81,21 @@ const MAP_POS = Object.fromEntries(DISTRICT_LIST.map(d => [d.name, [d.x, d.y]]))
 const districtCount = name => (DISTRICT_LIST.find(d => d.name === name) || {}).n || 0;
 
 const PLANS = BOOT.plans || [];
+/* compare table: one row per feature; a tick when the package's list includes it */
+const COMPARE_FEATS = ['Featured listings', 'Share on social media', 'Buyer inquiry management', 'Professional advertisement',
+  'Publish on our Facebook page', 'Offer & bidding system', 'Interactive property & vehicle map', 'Contact options'];
 const COMPARE_ROWS = [
-  ['Seller'],
-  ['Website listing duration', ...PLANS.map(p => `${p.days} days`)],
+  ['Website listing duration', ...PLANS.map(p => p.dur)],
   ['Photo uploads', ...PLANS.map(p => String(p.photos))],
-  ['Featured listings', 0, 1, 1, 1],
-  ['Share on social media', 0, 1, 1, 1],
-  ['Buyer inquiry management', 0, 0, 1, 1],
-  ['Professional advertisement', 0, 0, 0, 1],
-  ['Publish on Facebook page', 0, 0, 0, 1],
-  ['Buyer'],
-  ['Interactive property & vehicle map', 1, 1, 1, 1],
-  ['Buyer wishlist', 0, 1, 1, 1],
-  ['Price drop alerts', 0, 0, 1, 1],
-  ['Smart buyer alerts', 0, 0, 0, 1],
-  ['Buyer & Seller'],
-  ['Contact options', 1, 1, 1, 1],
-  ['Offer & negotiation system', 0, 0, 0, 1],
+  ...COMPARE_FEATS.map(f => [f, ...PLANS.map(p => (p.list.includes(f) ? 1 : 0))]),
+];
+
+/* tap-to-ask questions in "Message the seller" */
+const QUICK_QS = [
+  'Is this still available?', 'Where is the exact location?', 'Are you the direct owner?',
+  'Are additional photos or videos available?', 'Is the advertised information accurate?', 'Is the advertised price negotiable?',
+  'What is the lowest price you can offer?', 'Can I arrange a viewing or inspection?', 'Do you accept bank loans or leases?',
+  'What is the advance payment required?',
 ];
 
 /* ads handed over by the page (home, ad details, map) */

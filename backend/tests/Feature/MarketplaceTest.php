@@ -188,10 +188,16 @@ class MarketplaceTest extends TestCase
 
     public function test_offers_only_on_premium_ads(): void
     {
-        $this->postJson('/api/listings/TL901002/inquiries', ['type' => 'offer', 'amount' => 60000000, 'name' => 'Buyer', 'phone' => '0711111111'])
-            ->assertOk();
-        $this->postJson('/api/listings/TL901001/inquiries', ['type' => 'offer', 'amount' => 7000000, 'name' => 'Buyer', 'phone' => '0711111111'])
+        // offers are bids now: an account is needed, and only Premium ads take them
+        $bid = ['amount' => 60000000, 'name' => 'Buyer', 'phone' => '0711111111'];
+        $this->postJson('/api/listings/TL901002/offers', $bid)->assertUnauthorized();
+        $buyer = User::create(['name' => 'Buyer', 'email' => 'buyer@test.lk']);
+        $this->actingAs($buyer)->postJson('/api/listings/TL901002/offers', $bid)->assertOk();
+        $this->actingAs($buyer)->postJson('/api/listings/TL901001/offers', $bid)->assertUnprocessable();
+        // the old "offer" message type is gone: no messages through bidding
+        $this->postJson('/api/listings/TL901002/inquiries', ['type' => 'offer', 'amount' => 1, 'name' => 'Buyer', 'phone' => '0711111111'])
             ->assertUnprocessable();
+        auth()->logout();
         // messages: Standard (TL901003) and Premium only; Basic (TL901001) is call / WhatsApp only
         $this->postJson('/api/listings/TL901001/inquiries', ['type' => 'inquiry', 'name' => 'Buyer', 'phone' => '0711111111', 'message' => 'Still available?'])
             ->assertUnprocessable()->assertJsonValidationErrors('type');
@@ -200,7 +206,7 @@ class MarketplaceTest extends TestCase
         // 600 words at most
         $this->postJson('/api/listings/TL901003/inquiries', ['type' => 'inquiry', 'name' => 'Buyer', 'phone' => '0711111111', 'message' => str_repeat('word ', 601)])
             ->assertUnprocessable()->assertJsonValidationErrors('message');
-        $this->assertSame(2, Inquiry::count());
+        $this->assertSame(1, Inquiry::count()); // the message; offers are bids, not inquiries
 
         $this->get('/ad/TL901001')->assertOk();
         $this->assertFalse($this->get('/ad/TL901001')->viewData('boot')['page']['listing']['can_message']);
@@ -279,9 +285,9 @@ class MarketplaceTest extends TestCase
         $this->actingAs($this->admin(), 'admin')->post("/admin/listings/{$ref}/approve")->assertSessionHas('ok');
         Mail::assertSent(NoticeMail::class, fn ($m) => $m->hasTo('seller@test.lk') && $m->subjectLine === "Your ad {$ref} is now live");
 
-        auth()->logout();
         Listing::where('ref', $ref)->first()->plan->update(['can_receive_offers' => true]);
-        $this->postJson("/api/listings/{$ref}/inquiries", ['type' => 'offer', 'amount' => 14000000, 'name' => 'Buyer', 'phone' => '0711111111'])->assertOk();
+        $this->actingAs(User::create(['name' => 'Buyer', 'email' => 'buyer@test.lk']), 'web')
+            ->postJson("/api/listings/{$ref}/offers", ['amount' => 14000000, 'name' => 'Buyer', 'phone' => '0711111111'])->assertOk();
         Mail::assertSent(NoticeMail::class, fn ($m) => $m->hasTo('seller@test.lk') && $m->subjectLine === "New offer on your ad {$ref}");
     }
 
@@ -623,6 +629,101 @@ class MarketplaceTest extends TestCase
         $this->get('http://www.trilink.lk/ads?cat=car')->assertRedirect('https://trilink.lk/ads?cat=car')->assertStatus(301);
         $this->get('http://trilink.lk/packages')->assertRedirect('https://trilink.lk/packages');
         $this->get('https://trilink.lk/packages')->assertOk();
+    }
+
+    public function test_bidding_accept_reject_counter_reserve_and_history(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $ad = Listing::where('ref', 'TL901002')->firstOrFail(); // Premium
+        $seller = tap($ad->user)->update(['email' => 'seller2@test.lk']);
+        [$a, $b, $c, $d] = collect(['a', 'b', 'c', 'd'])->map(fn ($n) => User::create(['name' => "Buyer {$n}", 'email' => "{$n}@buyer.lk"]))->all();
+        $bid = fn (User $u, int $amount) => $this->actingAs($u, 'web')->postJson('/api/listings/TL901002/offers', ['amount' => $amount, 'name' => $u->name, 'phone' => '0711111111']);
+        $seller_do = fn (int $id, array $body) => $this->actingAs($seller, 'web')->postJson("/api/my/offers/{$id}/seller", $body);
+        $subject = fn (string $to, string $s) => Mail::assertSent(NoticeMail::class, fn ($m) => $m->hasTo($to) && $m->subjectLine === $s);
+
+        // 1. a buyer offers; the seller is emailed; the seller cannot bid on their own ad
+        $id = $bid($a, 60000000)->assertOk()->json('offer.id');
+        $subject($seller->email, 'New offer on your ad TL901002');
+        $bid($seller, 1)->assertUnprocessable();
+        // before any answer the buyer may change the amount
+        $bid($a, 61000000)->assertOk();
+
+        // 2. counteroffer: the buyer is emailed and can no longer withdraw (8.)
+        $seller_do($id, ['action' => 'counter', 'amount' => 66000000])->assertOk();
+        $subject('a@buyer.lk', 'Counteroffer on TL901002');
+        $this->actingAs($a, 'web')->postJson("/api/my/offers/{$id}/buyer", ['action' => 'withdraw'])->assertUnprocessable();
+        $seller_do($id, ['action' => 'accept'])->assertUnprocessable(); // already answered
+
+        // 3. the buyer offers again; the seller rejects without allowing another offer
+        $bid($a, 63000000)->assertOk();
+        $seller_do($id, ['action' => 'reject'])->assertOk();
+        $bid($a, 64000000)->assertUnprocessable();
+
+        // 4. another buyer: accepted = Agreement reached; the seller keeps receiving other offers (5.)
+        $idB = $bid($b, 65000000)->assertOk()->json('offer.id');
+        $seller_do($idB, ['action' => 'accept'])->assertOk()->assertJsonPath('offer.label', 'Agreement reached');
+        $subject('b@buyer.lk', 'Agreement reached on TL901002');
+        $idC = $bid($c, 62000000)->assertOk()->json('offer.id');
+
+        // a rejected buyer who is allowed to revise can offer again
+        $idD = $bid($d, 50000000)->assertOk()->json('offer.id');
+        $seller_do($idD, ['action' => 'reject', 'allow_revise' => 1])->assertOk();
+        $bid($d, 55000000)->assertOk();
+
+        // someone else cannot answer the seller's offers
+        $this->actingAs($b, 'web')->postJson("/api/my/offers/{$idC}/seller", ['action' => 'accept'])->assertNotFound();
+
+        // 5. reserve: open offers are closed and their buyers told; no new offers
+        $this->actingAs($seller, 'web')->postJson('/api/my/listings/TL901002/reserve')->assertOk()->assertJsonPath('reserved', true);
+        $subject('c@buyer.lk', 'Offers on TL901002 are closed');
+        $this->assertSame('closed', \App\Models\Offer::find($idC)->status);
+        $this->assertSame('agreed', \App\Models\Offer::find($idB)->status);
+        $bid(User::create(['name' => 'Late', 'email' => 'late@buyer.lk']), 70000000)->assertUnprocessable();
+        $this->assertTrue($this->get('/ad/TL901002')->viewData('boot')['page']['listing']['reserved']);
+
+        // 7. full, time-stamped history, visible to both sides
+        $mine = collect($this->actingAs($a, 'web')->getJson('/api/my/offers')->json('sent'))->firstWhere('id', $id);
+        $this->assertSame(['offer', 'revised', 'countered', 'revised', 'rejected'], array_column($mine['history'], 'action'));
+        $this->assertNotEmpty($mine['history'][0]['at']);
+        $received = $this->actingAs($seller, 'web')->getJson('/api/my/offers')->json('received');
+        $this->assertCount(4, $received);
+    }
+
+    public function test_packages_v2_durations_feature_lists_sharing_price_per_perch_and_cover_photo(): void
+    {
+        $plans = collect($this->get('/packages')->viewData('boot')['plans'])->keyBy('key');
+        $this->assertSame(['3 days', '1 month', '2 months', '3 months'], $plans->pluck('dur')->values()->all());
+        $this->assertSame('1-month website listing', $plans['basic']['list'][0]);
+        $all = $plans->pluck('list')->flatten()->all();
+        foreach (['Buyer wishlist', 'Price drop alerts', 'Smart buyer alerts'] as $gone) {
+            $this->assertNotContains($gone, $all);
+        }
+        $this->assertContains('Interactive property & vehicle map', $plans['free']['list']);
+        $this->assertNotContains('Share on social media', $plans['basic']['list']);
+        $this->assertContains('Share on social media', $plans['standard']['list']);
+        $this->get('/packages')->assertDontSee('Buyer &amp; Seller', false);
+
+        // Share button: Standard and Premium ads only
+        $this->assertFalse($this->get('/ad/TL901001')->viewData('boot')['page']['listing']['can_share']); // Basic
+        $this->assertTrue($this->get('/ad/TL901002')->viewData('boot')['page']['listing']['can_share']);  // Premium
+
+        // price per perch for land / property sales (not for vehicles)
+        $ref = $this->postJson('/api/listings', $this->adPayload(['cat' => 'land', 'price' => 450000, 'price_unit' => 'perch']))->assertCreated()->json('ref');
+        $land = Listing::where('ref', $ref)->first();
+        $this->assertSame('perch', $land->price_unit);
+        $this->assertSame('/perch', $land->toCard()['per']);
+        $this->assertSame('Rs. 450,000 per perch', \App\Support\Seo::price($land));
+        $ref2 = $this->postJson('/api/listings', $this->adPayload(['group' => 'vehicle', 'cat' => 'car', 'price_unit' => 'perch', 'beds' => null]))->assertCreated()->json('ref');
+        $this->assertNull(Listing::where('ref', $ref2)->value('price_unit'));
+
+        // cover photo: the seller picks which photo is shown first
+        $ad = Listing::where('ref', 'TL901003')->firstOrFail();
+        $ids = $ad->photos->pluck('id')->all();
+        $this->assertGreaterThan(1, count($ids));
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->actingAs($ad->user, 'web')->post('/api/my/listings/TL901003/edit', $this->editPayload($ad, ['cover' => 'id:' . end($ids)]), ['Accept' => 'application/json'])->assertOk();
+        $this->assertSame(end($ids), $ad->fresh()->photos()->first()->id);
+        $this->assertSame('active', $ad->fresh()->status); // a new cover alone does not need review
     }
 
     public function test_admin_panel_and_website_logins_do_not_log_each_other_out(): void

@@ -63,7 +63,7 @@ class SiteData
             'plans' => Plan::where('is_active', true)->orderBy('sort')->get()->map(fn ($p) => [
                 'key' => $p->key, 'name' => $p->name, 'price' => $p->priceLabel(), 'amount' => $p->price,
                 'days' => $p->days, 'photos' => $p->photo_limit, 'ribbon' => $p->ribbon, 'desc' => $p->description,
-                'seller' => $p->features['seller'] ?? [], 'buyer' => $p->features['buyer'] ?? [], 'both' => $p->features['both'] ?? [],
+                'dur' => $p->durationLabel(), 'list' => $p->featureList(), 'share' => (bool) $p->can_share,
                 'cls' => $p->key === 'premium' ? 'premium' : ($p->ribbon === 'Most popular' ? 'plan-popular' : ''),
                 'btn' => match (true) {
                     $p->isFree() => ['Post free ad', 'btn-outline'],

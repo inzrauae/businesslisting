@@ -26,6 +26,8 @@
           <input class="input" name="price" type="number" min="1" required inputmode="numeric"></label>
         <label class="f-block" id="rentPeriod" hidden><span class="f-label">Rent is per</span>
           <select class="input" name="rent_period"><option value="month">Month</option><option value="week">Week</option><option value="day">Day</option></select></label>
+        <label class="f-block" id="priceUnit" hidden><span class="f-label">Price is</span>
+          <select class="input" name="price_unit"><option value="total">Total price</option><option value="perch">Per perch</option></select></label>
         <label class="f-block check-inline"><input type="checkbox" name="negotiable"><span>Price is negotiable</span></label>
       </div>
 

@@ -60,6 +60,7 @@ class AccountController extends Controller
             'payment' => $l->payments->firstWhere('kind', 'listing')?->status,
             'amount' => $l->plan->price,
             'plan_key' => $l->plan->key,
+            'can_offer' => (bool) $l->plan->can_receive_offers,
             'plan_price' => (int) $l->plan->price,
             'upgrade' => ($u = $l->payments->first(fn ($p) => $p->kind === 'upgrade' && $p->status === 'pending'))
                 ? ['plan' => $u->plan->name, 'amount' => (int) $u->amount] : null,
@@ -71,6 +72,7 @@ class AccountController extends Controller
     {
         $listing = $request->user()->listings()->where('ref', $ref)->firstOrFail();
         $listing->update(['status' => 'sold']);
+        OfferController::closeOpen($listing, 'sold', app(\App\Services\Notifier::class));
         SiteData::forget();
 
         return response()->json(['ok' => true, 'status' => 'sold']);
@@ -132,6 +134,7 @@ class AccountController extends Controller
         return [
             'id' => $l->ref, 'status' => $l->status, 'title' => $l->title, 'price' => (int) $l->price,
             'negotiable' => (bool) $l->negotiable, 'deal' => $l->deal, 'rent_period' => $l->rent_period ?: 'month',
+            'price_unit' => $l->price_unit ?: 'total', 'per_perch_ok' => $l->deal === 'sale' && $l->category->group === 'property',
             'kind' => $kind, 'cat' => $l->category->name, 'plan' => $l->plan->name, 'photo_limit' => (int) $l->plan->photo_limit,
             'district' => $l->district->name, 'town' => $l->town, 'desc' => $l->description,
             // the standard fields first, then any older labels the ad already has
@@ -158,6 +161,8 @@ class AccountController extends Controller
             'price' => 'required|integer|min:1|max:99999999999',
             'negotiable' => 'nullable|boolean',
             'rent_period' => 'nullable|in:day,week,month',
+            'price_unit' => 'nullable|in:total,perch',
+            'cover' => ['nullable', 'regex:/^(id|new):\d+$/'],
             'district' => 'required|exists:districts,name',
             'town' => 'required|string|max:60',
             'desc' => 'required|string|min:30|max:1500',
@@ -208,8 +213,19 @@ class AccountController extends Controller
             $p->delete();
         }
         $next = (int) $listing->photos()->max('sort') + 1;
+        $created = [];
         foreach (array_values($newFiles) as $i => $file) {
-            $listing->photos()->create($images->store($file) + ['sort' => $next + $i]);
+            $created[] = $listing->photos()->create($images->store($file) + ['sort' => $next + $i]);
+        }
+        // the photo the seller chose as cover goes first (a new photo is checked with the rest of the changes)
+        if (! empty($v['cover'])) {
+            [$kind, $n] = explode(':', $v['cover']);
+            $coverPhoto = $kind === 'new' ? ($created[(int) $n] ?? null) : $listing->photos()->whereKey((int) $n)->first();
+            if ($coverPhoto) { // renumber: cover 0, the others keep their order after it
+                $listing->photos()->get()->sortBy(fn ($p) => [$p->id === $coverPhoto->id ? 0 : 1, $p->sort, $p->id])
+                    ->values()->each(fn ($p, $i) => $p->update(['sort' => $i]));
+                $listing->unsetRelation('photos');
+            }
         }
 
         $wasLive = $listing->status === 'active';
@@ -217,6 +233,7 @@ class AccountController extends Controller
         $listing->fill([
             'title' => $v['title'], 'price' => $v['price'], 'negotiable' => $request->boolean('negotiable'),
             'rent_period' => $listing->deal === 'rent' ? ($v['rent_period'] ?? $listing->rent_period ?? 'month') : null,
+            'price_unit' => $listing->deal === 'sale' && $listing->category->group === 'property' && ($v['price_unit'] ?? $listing->price_unit) === 'perch' ? 'perch' : null,
             'district_id' => $districtId, 'town' => $v['town'], 'description' => trim($v['desc']),
             'details' => $details, 'features' => $features ?: null,
             'specs' => Listing::specsFromDetails($kind, $details),

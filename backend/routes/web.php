@@ -73,6 +73,15 @@ Route::prefix('api')->name('api.')->group(function () {
         Route::post('my/listings/{ref}/upgrade', [Api\AccountController::class, 'upgrade'])->middleware('throttle:forms')->name('my.upgrade');
         Route::delete('my/listings/{ref}', [Api\AccountController::class, 'destroy'])->name('my.destroy');
         Route::get('my/inquiries', [Api\AccountController::class, 'inquiries'])->name('my.inquiries');
+
+        // bidding (Premium ads): buyers need an account so both sides can follow the negotiation
+        Route::post('listings/{ref}/offers', [Api\OfferController::class, 'store'])->middleware('throttle:forms')->name('offers.store');
+        Route::get('listings/{ref}/my-offer', [Api\OfferController::class, 'mine'])->name('offers.mine');
+        Route::get('my/offers', [Api\OfferController::class, 'index'])->name('my.offers');
+        Route::get('my/offers/count', [Api\OfferController::class, 'count'])->name('my.offers.count');
+        Route::post('my/offers/{id}/seller', [Api\OfferController::class, 'seller'])->middleware('throttle:forms')->whereNumber('id')->name('my.offers.seller');
+        Route::post('my/offers/{id}/buyer', [Api\OfferController::class, 'buyer'])->middleware('throttle:forms')->whereNumber('id')->name('my.offers.buyer');
+        Route::post('my/listings/{ref}/reserve', [Api\OfferController::class, 'reserve'])->name('my.reserve');
     });
 });
 

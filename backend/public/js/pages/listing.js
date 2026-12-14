@@ -41,7 +41,7 @@ function renderAd(l) {
           <div class="tags">${l.pkg === 'prem' ? '<span class="tag prem">Premium</span>' : l.pkg === 'feat' ? '<span class="tag feat">Featured</span>' : ''}<span class="tag">${typeLabel(l)}</span></div>
           <div class="g-actions">
             <button class="g-btn${saved ? ' on' : ''}" data-wish="${l.id}" aria-pressed="${saved}" aria-label="Save ad">${icon('heart')}</button>
-            <button class="g-btn" id="shareBtn" aria-label="Share ad">${icon('share')}</button>
+            ${l.can_share ? `<button class="g-btn" id="shareBtn" aria-label="Share ad">${icon('share')}</button>` : ''}
           </div>
           ${l.photos.length > 1 ? `<button class="g-nav prev" aria-label="Previous photo">${icon('arrowL')}</button><button class="g-nav next" aria-label="Next photo">${icon('arrowR')}</button>` : ''}
           <span class="g-count" id="gCount">1 / ${l.photos.length}</span>
@@ -51,7 +51,7 @@ function renderAd(l) {
 
       <div class="d-card d-head">
         <div class="d-meta">${icon('pin')} ${esc(l.town)}, ${esc(l.district)} <span>·</span> ${icon('clock')} Posted ${ago(l.days)} <span>·</span> Ad ID ${l.id}</div>
-        <h1>${esc(l.title)}</h1>
+        <h1>${esc(l.title)}${l.reserved ? ' <span class="reserved-tag">Reserved</span>' : ''}</h1>
         <div class="d-price">${priceTxt}</div>
         <div class="d-specs">${l.specs.map(x => `<span>${esc(x)}</span>`).join('')}</div>
       </div>
@@ -93,15 +93,16 @@ function renderAd(l) {
     <aside class="detail-side">
       <div class="d-card contact-card">
         <div class="cc-price">${priceTxt}</div>
-        <p class="cc-sub">${l.g === 'rent' ? ({ '/day': 'Daily rent', '/week': 'Weekly rent' }[l.per] || 'Monthly rent') : 'Asking price'} · Contact the seller directly</p>
+        <p class="cc-sub">${l.g === 'rent' ? ({ '/day': 'Daily rent', '/week': 'Weekly rent' }[l.per] || 'Monthly rent') : l.per === '/perch' ? 'Price per perch' : 'Asking price'} · Contact the seller directly</p>
+        ${l.reserved ? '<p class="reserved-note">Reserved: the seller has a buyer for this item and is not taking new offers.</p>' : ''}
         <button class="btn btn-dark btn-block" id="revealPhone">${icon('phone')} <span>Show phone number</span></button>
         <a class="btn btn-wa btn-block" href="${WA(waText, sellerWa)}" target="_blank" rel="noopener">${icon('chat')} Chat on WhatsApp</a>
         ${canOffer
-          ? `<button class="btn btn-gold btn-block" id="offerBtn">${icon('tag')} Make an offer</button>`
-          : `<p class="fine center">Offers &amp; negotiation are available on Premium ads.</p>`}
+          ? (l.reserved ? '' : `<button class="btn btn-gold btn-block" id="offerBtn">${icon('tag')} Make an offer</button>`)
+          : `<p class="fine center">Offers &amp; bidding are available on Premium ads.</p>`}
         <div class="cc-tools">
           <button class="wish-text${saved ? ' on' : ''}" data-wish="${l.id}" aria-pressed="${saved}">${icon('heart')} <span>${saved ? 'Saved' : 'Save ad'}</span></button>
-          <button id="shareBtn2">${icon('share')} Share</button>
+          ${l.can_share ? `<button id="shareBtn2">${icon('share')} Share</button>` : ''}
           <a href="${WA(`I want to report an ad on Trilink: ${l.id}`)}" target="_blank" rel="noopener">${icon('flag')} Report</a>
         </div>
       </div>
@@ -110,6 +111,7 @@ function renderAd(l) {
         <b>Message the seller</b>
         <label class="f-block"><span class="f-label">Your name</span><input class="input" name="name" required maxlength="80" autocomplete="name" value="${esc(USER?.name || '')}"></label>
         <label class="f-block"><span class="f-label">Mobile number</span><input class="input" name="phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="07X XXX XXXX" value="${esc(USER?.phone || '')}"></label>
+        <div class="quick-qs" aria-label="Common questions">${QUICK_QS.map((q, i) => `<button type="button" class="qq"${i > 3 ? ' hidden' : ''}>${q}</button>`).join('')}<button type="button" class="qq-more">+ More questions</button></div>
         <label class="f-block"><span class="f-label">Message</span><textarea class="input" name="message" rows="3" maxlength="4000" data-words="600" placeholder="Is this still available?">Is this still available?</textarea>
           <small class="hint word-count"></small></label>
         <button type="submit" class="btn btn-dark btn-block">Send message</button>
@@ -181,8 +183,8 @@ function renderAd(l) {
     if (navigator.share) { try { await navigator.share(data); } catch { /* cancelled */ } return; }
     try { await navigator.clipboard.writeText(location.href); toast('Link copied'); } catch { toast('Copy the link from the address bar'); }
   };
-  $('#shareBtn').addEventListener('click', share);
-  $('#shareBtn2').addEventListener('click', share);
+  $('#shareBtn')?.addEventListener('click', share);
+  $('#shareBtn2')?.addEventListener('click', share);
 
   /* keep the save buttons' labels in sync */
   document.addEventListener('wish:change', ev => {
@@ -191,31 +193,74 @@ function renderAd(l) {
     $$('.price-alert .alert-btn').forEach(b => { b.textContent = ev.detail.saved ? 'Alert is on' : 'Turn on alert'; });
   });
 
-  /* offer */
+  /* offer (bidding): amounts only; the buyer needs an account to follow the negotiation */
   const modal = $('#offerModal');
-  $('#offerFor').textContent = `${l.title} · asking ${formatPrice(l.price)}`;
-  $('#offerBtn')?.addEventListener('click', () => modal.showModal());
-  $('#offerForm').addEventListener('submit', async e => {
+  const of = $('#offerForm');
+  $('#offerFor').textContent = `${l.title} · asking ${formatPrice(l.price)}${l.per ? ' ' + l.per : ''}`;
+  const ACT = { offer: 'You offered', revised: 'You offered again', countered: 'Seller countered', accepted: 'Accepted', rejected: 'Seller rejected', withdrawn: 'You withdrew', closed: 'Seller closed offers' };
+  let mine = null;
+  function renderOffer() {
+    const o = mine;
+    const canOffer = !o || o.can.includes('offer');
+    $('#offerFields').hidden = !canOffer;
+    $('#offerLabel').textContent = o ? 'Your new offer (LKR)' : 'Your offer (LKR)';
+    $('#offerSend').textContent = o ? 'Send new offer' : 'Send offer to seller';
+    $('#offerState').innerHTML = o ? `
+      <div class="offer-state st-${o.status}">
+        <b>${esc(o.label)}</b>
+        ${o.status === 'countered' ? `<p>The seller asks for <b>${formatPrice(o.counter)}</b>.</p>` : ''}
+        ${o.status === 'agreed' ? `<p>Agreement reached at <b>${formatPrice(o.amount)}</b>. Contact the seller to arrange the next steps.</p>` : ''}
+        ${o.status === 'rejected' && !o.can_revise ? '<p>The seller is not taking another offer from you.</p>' : ''}
+        <ol class="offer-hist">${o.history.map(h => `<li><span>${h.at}</span>${h.by === 'buyer' && h.action === 'accepted' ? 'You accepted' : ACT[h.action] || h.action}${h.amount ? ` · <b>${formatPrice(h.amount)}</b>` : ''}</li>`).join('')}</ol>
+        <div class="offer-acts">
+          ${o.can.includes('accept_counter') ? `<button type="button" class="btn btn-gold btn-sm" data-buyer="accept_counter">Accept ${formatPrice(o.counter)}</button>` : ''}
+          ${o.can.includes('withdraw') ? '<button type="button" class="btn btn-outline btn-sm" data-buyer="withdraw">Withdraw my offer</button>' : ''}
+        </div>
+      </div>` : '';
+  }
+  $('#offerBtn')?.addEventListener('click', async () => {
+    if (!USER) { location.href = `/login?next=${encodeURIComponent(location.pathname)}`; return; }
+    try { mine = (await api(`/api/listings/${encodeURIComponent(l.id)}/my-offer`)).offer; } catch { mine = null; }
+    renderOffer();
+    modal.showModal();
+  });
+  $('#offerState').addEventListener('click', async e => {
+    const b = e.target.closest('[data-buyer]'); if (!b) return;
+    if (b.dataset.buyer === 'withdraw' && !confirm('Withdraw your offer?')) return;
+    b.disabled = true;
+    try {
+      const res = await api(`/api/my/offers/${mine.id}/buyer`, { method: 'POST', body: { action: b.dataset.buyer } });
+      mine = res.offer; renderOffer(); toast(res.message);
+    } catch (err) { toast(err.message); b.disabled = false; }
+  });
+  of.addEventListener('submit', async e => {
     if (e.submitter?.value !== 'send') return;
     e.preventDefault();
-    const f = e.target;
-    if (!f.checkValidity()) { f.reportValidity(); return; }
+    if (!of.amount.value || +of.amount.value < 1) { of.amount.focus(); toast('Please enter your offer.'); return; }
     const btn = e.submitter;
     btn.disabled = true;
     try {
-      const res = await api(`/api/listings/${encodeURIComponent(l.id)}/inquiries`, {
-        method: 'POST',
-        body: { type: 'offer', amount: f.amount.value, name: f.name.value, phone: f.phone.value, message: f.msg.value },
+      const res = await api(`/api/listings/${encodeURIComponent(l.id)}/offers`, {
+        method: 'POST', body: { amount: of.amount.value, name: of.name.value, phone: of.phone.value },
       });
-      modal.close();
-      f.reset();
+      mine = res.offer; of.amount.value = ''; renderOffer();
       toast(res.message);
     } catch (err) {
-      showErrors(f, err);
+      showErrors(of, err);
     } finally {
       btn.disabled = false;
     }
   });
+
+  $('.quick-qs .qq-more')?.addEventListener('click', e => { $$('.quick-qs .qq[hidden]').forEach(q => { q.hidden = false; }); e.currentTarget.remove(); });
+  /* message box: tap a common question to add it */
+  $$('.quick-qs .qq').forEach(q => q.addEventListener('click', () => {
+    const t = $('#msgForm textarea[name=message]');
+    const cur = t.value.trim();
+    t.value = !cur || cur === 'Is this still available?' && q.textContent !== cur ? q.textContent : cur.includes(q.textContent) ? cur : `${cur}\n${q.textContent}`;
+    t.dispatchEvent(new Event('input'));
+    t.focus();
+  }));
 
   /* 600-word limit on messages and offers, with a live count */
   $$('textarea[data-words]').forEach(t => {

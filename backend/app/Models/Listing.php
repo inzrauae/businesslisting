@@ -32,7 +32,7 @@ class Listing extends Model
 
     protected $fillable = [
         'ref', 'user_id', 'category_id', 'district_id', 'plan_id', 'deal', 'rent_period', 'town', 'title', 'description',
-        'price', 'negotiable', 'specs', 'details', 'features', 'contact_name', 'contact_phone', 'whatsapp',
+        'price', 'price_unit', 'reserved_at', 'negotiable', 'specs', 'details', 'features', 'contact_name', 'contact_phone', 'whatsapp',
         'status', 'rejection_reason', 'published_at', 'expires_at', 'views',
     ];
 
@@ -45,6 +45,7 @@ class Listing extends Model
         'published_at' => 'datetime',
         'expires_at' => 'datetime',
         'expiry_reminded_at' => 'datetime',
+        'reserved_at' => 'datetime',
         'price' => 'integer',
     ];
 
@@ -87,6 +88,7 @@ class Listing extends Model
     public function photos(): HasMany { return $this->hasMany(ListingPhoto::class)->orderBy('sort'); }
     public function payments(): HasMany { return $this->hasMany(Payment::class); }
     public function inquiries(): HasMany { return $this->hasMany(Inquiry::class); }
+    public function offers(): HasMany { return $this->hasMany(Offer::class); }
     public function savedBy(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'saved_listings')->withPivot('price_when_saved')->withTimestamps();
@@ -220,7 +222,8 @@ class Listing extends Model
             'district' => $this->district->name,
             'town' => $this->town,
             'price' => (int) $this->price,
-            'per' => $this->rentSuffix(),
+            'per' => $this->priceSuffix(),
+            'reserved' => (bool) $this->reserved_at,
             'negotiable' => $this->negotiable,
             'cond' => $this->details['Condition'] ?? null,
             'specs' => $this->specs ?? [],
@@ -263,10 +266,20 @@ class Listing extends Model
         return array_values(array_map('strval', array_filter($chips)));
     }
 
-    /** "/month", "/day" or "/week" for rentals, empty for sales. */
-    public function rentSuffix(): string
+    /** "/month", "/day" or "/week" for rentals, "/perch" for land priced per perch, empty for a total price. */
+    public function priceSuffix(): string
     {
-        return $this->deal === 'rent' ? '/' . ($this->rent_period ?: 'month') : '';
+        if ($this->deal === 'rent') {
+            return '/' . ($this->rent_period ?: 'month');
+        }
+
+        return $this->price_unit === 'perch' ? '/perch' : '';
+    }
+
+    /** Can buyers bid on this ad right now? (Premium package, live, not reserved or sold.) */
+    public function acceptsOffers(): bool
+    {
+        return (bool) $this->plan?->can_receive_offers && $this->isLive() && ! $this->reserved_at;
     }
 
     public function toDetail(): array
@@ -276,6 +289,7 @@ class Listing extends Model
             'details' => $this->details ?? [],
             'features' => $this->features ?? [],
             'can_offer' => (bool) $this->plan?->can_receive_offers,
+            'can_share' => (bool) $this->plan?->can_share,
             'can_message' => (bool) $this->plan?->can_receive_messages,
             'views' => $this->views,
             'expires' => $this->expires_at?->toDateString(),

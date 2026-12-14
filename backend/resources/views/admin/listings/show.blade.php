@@ -14,10 +14,10 @@
     <div class="card">
       <h2>{{ $l->title }} <span class="b b-{{ $l->status }}" style="margin-left:auto">{{ $l->isLive() ? 'live' : $l->status }}</span></h2>
       <dl class="kv">
-        <dt>Price</dt><dd>Rs. {{ number_format($l->price) }}{{ $l->deal === 'rent' ? ' / ' . ($l->rent_period ?: 'month') : '' }}{{ $l->negotiable ? ' (negotiable)' : '' }}</dd>
+        <dt>Price</dt><dd>{{ \App\Support\Seo::price($l) }}{{ $l->negotiable ? ' (negotiable)' : '' }}</dd>
         <dt>Category</dt><dd>{{ $l->category->name }} · {{ $l->deal === 'rent' ? 'For rent' : 'For sale' }}</dd>
         <dt>Location</dt><dd>{{ $l->town }}, {{ $l->district->name }}</dd>
-        <dt>Package</dt><dd><span class="b b-{{ $l->plan->key }}">{{ $l->plan->name }}</span> {{ $l->plan->priceLabel() }} · {{ $l->plan->days }} days · {{ $l->plan->photo_limit }} photos</dd>
+        <dt>Package</dt><dd><span class="b b-{{ $l->plan->key }}">{{ $l->plan->name }}</span> {{ $l->plan->priceLabel() }} · {{ $l->plan->durationLabel() }} · {{ $l->plan->photo_limit }} photos</dd>
         <dt>Submitted</dt><dd>{{ $l->created_at->format('d M Y, g:i a') }} ({{ $l->created_at->diffForHumans() }})</dd>
         @if ($l->published_at)<dt>Live</dt><dd>{{ $l->published_at->format('d M Y') }} → {{ $l->expires_at?->format('d M Y') }}</dd>@endif
         <dt>Views</dt><dd>{{ number_format($l->views) }}</dd>
@@ -56,6 +56,7 @@
         <label class="f"><span>Price (Rs.)</span><input class="input" type="number" name="price" value="{{ old('price', $l->price) }}" required></label>
         <label class="f"><span>Deal</span><select class="input" name="deal"><option value="sale" @selected($l->deal === 'sale')>For sale</option><option value="rent" @selected($l->deal === 'rent')>For rent</option></select></label>
         <label class="f"><span>Rent per (rentals)</span><select class="input" name="rent_period">@foreach (['month' => 'Month', 'week' => 'Week', 'day' => 'Day'] as $k => $t)<option value="{{ $k }}" @selected(($l->rent_period ?: 'month') === $k)>{{ $t }}</option>@endforeach</select></label>
+        <label class="f"><span>Price is (sales)</span><select class="input" name="price_unit"><option value="total" @selected($l->price_unit !== 'perch')>Total price</option><option value="perch" @selected($l->price_unit === 'perch')>Per perch</option></select></label>
         <label class="f"><span>Package</span><select class="input" name="plan_id">@foreach ($plans as $p)<option value="{{ $p->id }}" @selected($l->plan_id === $p->id)>{{ $p->name }}</option>@endforeach</select></label>
       </div>
       <div class="row3">
@@ -87,7 +88,7 @@
         <form method="post" action="{{ route('admin.listings.approve', $l) }}">
           @csrf
           @if ($l->needsPayment())<label class="check"><input type="checkbox" name="force" value="1"> Approve without payment</label>@endif
-          <button class="btn btn-ok">Approve &amp; publish for {{ $l->plan->days }} days</button>
+          <button class="btn btn-ok">Approve &amp; publish for {{ $l->plan->durationLabel() }}</button>
         </form>
         <form method="post" action="{{ route('admin.listings.reject', $l) }}">
           @csrf
@@ -112,7 +113,7 @@
           <button class="btn btn-out" name="status" value="pending">Back to review</button>
         </form>
         @if (in_array($l->status, ['expired', 'rejected', 'sold']))
-          <form method="post" action="{{ route('admin.listings.approve', $l) }}">@csrf<input type="hidden" name="force" value="1"><button class="btn btn-ok">Publish again for {{ $l->plan->days }} days</button></form>
+          <form method="post" action="{{ route('admin.listings.approve', $l) }}">@csrf<input type="hidden" name="force" value="1"><button class="btn btn-ok">Publish again for {{ $l->plan->durationLabel() }}</button></form>
         @endif
       @endif
       <form method="post" action="{{ route('admin.listings.destroy', $l) }}" data-confirm="Delete ad {{ $l->ref }}?">@csrf @method('delete')<button class="btn btn-danger btn-sm">Delete ad</button></form>

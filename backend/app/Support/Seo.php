@@ -42,8 +42,8 @@ class Seo
             'what' => ['What can I advertise on Trilink Holdings?', 'Lands, houses, apartments and commercial properties, plus cars, SUVs, vans, motorcycles, three-wheelers, commercial vehicles and other motor vehicles anywhere in Sri Lanka. You can post them for sale or for rent, including property rentals (houses, annexes, rooms, shops) and vehicle rentals (cars, vans and other vehicles for hire by the day, week or month).'],
             'featured' => ['What is a featured listing?', 'Featured ads (Basic, Standard and Premium) appear in highlighted spots on the home page and in search results, so more buyers see them.'],
             'pro' => ['What does "Professional advertisement" mean?', 'On the Premium package our team writes and designs your ad for you, then publishes it on the Trilink Holdings Facebook page.'],
-            'alerts' => ['How do price drop alerts work?', 'Buyers who save an ad get an email when the seller lowers its price (Standard and Premium ads).'],
-            'contact' => ['How do buyers contact sellers?', 'Every ad shows the seller\'s phone number, so buyers can call or WhatsApp the seller directly, or send a message through the site. Premium ads also let buyers send offers.'],
+            'alerts' => ['How do price drop alerts work?', 'Buyers who save an ad get an email when the seller lowers its price.'],
+            'contact' => ['How do buyers contact sellers?', 'Every ad shows the seller\'s phone number, so buyers can call or WhatsApp the seller directly, or send a message through the site. Premium ads also let buyers bid: make an offer, and the seller can accept, reject or send a counteroffer.'],
             'pay' => ['How do I pay for a package?', "Post your ad and choose a package. You will see our bank details and a payment reference; pay by bank transfer or deposit, and your ad goes live once we confirm the payment. Questions? Call or WhatsApp {$phone}."],
             'commission' => ['Do you charge commission on sales?', 'No. You pay only for the advertising package. Any deal is made directly between the buyer and the seller.'],
         ];
@@ -219,6 +219,6 @@ class Seo
 
     public static function price(Listing $l): string
     {
-        return 'Rs. ' . number_format((float) $l->price) . ($l->deal === 'rent' ? ' per ' . ($l->rent_period ?: 'month') : '');
+        return 'Rs. ' . number_format((float) $l->price) . ($l->deal === 'rent' ? ' per ' . ($l->rent_period ?: 'month') : ($l->price_unit === 'perch' ? ' per perch' : ''));
     }
 }

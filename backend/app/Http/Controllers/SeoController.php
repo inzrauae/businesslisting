@@ -79,8 +79,8 @@ class SeoController extends Controller
     public function llms(): Response
     {
         $txt = Cache::remember('llms.txt', 3600, function () {
-            $plans = Plan::where('is_active', true)->orderBy('sort')->get()->map(fn ($p) => "- **{$p->name}** (" . ($p->isFree() ? 'free' : "{$p->priceLabel()} per ad") . "): live for {$p->days} days, up to {$p->photo_limit} " . Str::plural('photo', $p->photo_limit) . ". {$p->description}"
-                . ' Includes: ' . implode('; ', array_merge($p->features['seller'] ?? [], $p->features['buyer'] ?? [], $p->features['both'] ?? [])) . '.')->implode("\n");
+            $plans = Plan::where('is_active', true)->orderBy('sort')->get()->map(fn ($p) => "- **{$p->name}** (" . ($p->isFree() ? 'free' : "{$p->priceLabel()} per ad") . "): live for {$p->durationLabel()}, up to {$p->photo_limit} " . Str::plural('photo', $p->photo_limit) . ". {$p->description}"
+                . ' Includes: ' . implode('; ', $p->featureList()) . '.')->implode("\n");
             $cats = fn ($g) => Category::where('is_active', true)->where('group', $g)->orderBy('sort')->get()
                 ->map(fn ($c) => "- [{$c->name}](" . url('/ads?cat=' . $c->key) . ')')->implode("\n");
             $faqs = collect(Seo::faqList())->map(fn ($qa) => "### {$qa[0]}\n{$qa[1]}")->implode("\n\n");

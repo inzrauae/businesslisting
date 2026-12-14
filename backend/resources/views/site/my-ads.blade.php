@@ -20,7 +20,8 @@
     <div class="my-top">
       <div class="seg" id="myTabs">
         <button class="active" data-tab="ads">My ads</button>
-        <button data-tab="msgs">Messages &amp; offers <b class="f-count" id="newMsgs" hidden></b></button>
+        <button data-tab="msgs">Messages <b class="f-count" id="newMsgs" hidden></b></button>
+        <button data-tab="offers">Offers <b class="f-count" id="newOffers" hidden></b></button>
       </div>
       <div class="my-actions">
         <a href="/post-ad" class="btn btn-gold">+ Post a new ad</a>
@@ -34,6 +35,12 @@
     </div>
     <div id="msgsPane" hidden>
       <div class="msg-list" id="msgList"></div>
+    </div>
+    <div id="offersPane" hidden>
+      <h2 class="offers-h">Offers on my ads</h2>
+      <div class="msg-list" id="offersIn"></div>
+      <h2 class="offers-h">Offers I made</h2>
+      <div class="msg-list" id="offersOut"></div>
     </div>
   </div>
 </section>

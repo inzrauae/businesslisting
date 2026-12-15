@@ -693,12 +693,15 @@ class MarketplaceTest extends TestCase
     {
         $plans = collect($this->get('/packages')->viewData('boot')['plans'])->keyBy('key');
         $this->assertSame(['3 days', '1 month', '2 months', '3 months'], $plans->pluck('dur')->values()->all());
-        $this->assertSame('1-month website listing', $plans['basic']['list'][0]);
+        $this->assertSame(['1 month website listing', '3 photos', 'Interactive property and vehicle map', 'Contact options', 'Verified badge', 'Featured listings'],
+            $plans['basic']['list']);
+        $this->assertSame(['3 days website listing', '1 photo', 'Interactive property and vehicle map', 'Contact options'], $plans['free']['list']);
+        $this->assertSame('Publish on our Facebook page', last($plans['premium']['list']));
         $all = $plans->pluck('list')->flatten()->all();
         foreach (['Buyer wishlist', 'Price drop alerts', 'Smart buyer alerts'] as $gone) {
             $this->assertNotContains($gone, $all);
         }
-        $this->assertContains('Interactive property & vehicle map', $plans['free']['list']);
+
         $this->assertNotContains('Share on social media', $plans['basic']['list']);
         $this->assertContains('Share on social media', $plans['standard']['list']);
         $this->get('/packages')->assertDontSee('Buyer &amp; Seller', false);

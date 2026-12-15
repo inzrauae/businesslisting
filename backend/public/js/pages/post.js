@@ -85,7 +85,7 @@ f.title.addEventListener('input', () => { $('#titleCount').textContent = f.title
 /* ---------- step 3: package ---------- */
 const startPlan = PLANS.find(p => p.key === qs.get('plan'))?.key || 'free';
 $('#pkgGrid').innerHTML = PLANS.map(p => `
-  <label class="pkg${p.key === 'standard' ? ' popular' : ''}">
+  <label class="pkg${p.key === 'standard' ? ' pkg-popular' : ''}">
     <input type="radio" name="plan" value="${p.key}"${p.key === startPlan ? ' checked' : ''}>
     <span class="pkg-body">
       ${p.ribbon ? `<em>${p.ribbon}</em>` : ''}

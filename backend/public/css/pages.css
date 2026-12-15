@@ -290,7 +290,7 @@ textarea.input{height:auto;padding:12px;resize:vertical;line-height:1.5}
 .pkg input{position:absolute;opacity:0}
 .pkg-body{position:relative;display:grid;gap:2px;padding:16px;border:1.5px solid var(--line);border-radius:14px;cursor:pointer;transition:.2s;height:100%}
 .pkg-body em{position:absolute;top:-10px;right:12px;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:var(--black);color:var(--gold);padding:3px 8px;border-radius:5px}
-.pkg.popular .pkg-body em{background:var(--gold);color:var(--black)}
+.pkg.pkg-popular .pkg-body em{background:var(--gold);color:var(--black)}
 .pkg-body b{font-size:16px;font-family:var(--font-head)}
 .pkg-body strong{font-family:var(--font-head);font-size:24px}
 .pkg-body small{font-size:12.5px;color:var(--gold-600);font-weight:700}

@@ -8,11 +8,13 @@ class Plan extends Model
 {
     /** What each package includes (besides its listing time and photo count). */
     public const LISTS = [
-        'free' => ['Interactive property & vehicle map', 'Contact options'],
-        'basic' => ['Featured listings', 'Interactive property & vehicle map', 'Contact options'],
-        'standard' => ['Featured listings', 'Share on social media', 'Buyer inquiry management', 'Interactive property & vehicle map', 'Contact options'],
-        'premium' => ['Professional advertisement', 'Publish on our Facebook page', 'Featured listings', 'Share on social media',
-            'Buyer inquiry management', 'Offer & bidding system', 'Interactive property & vehicle map', 'Contact options'],
+        'free' => ['Interactive property and vehicle map', 'Contact options'],
+        'basic' => ['Interactive property and vehicle map', 'Contact options', 'Verified badge', 'Featured listings'],
+        'standard' => ['Interactive property and vehicle map', 'Contact options', 'Verified badge', 'Featured listings',
+            'Share on social media', 'Buyer inquiry management'],
+        'premium' => ['Interactive property and vehicle map', 'Contact options', 'Verified badge', 'Featured listings',
+            'Share on social media', 'Buyer inquiry management', 'Offer & negotiation system', 'Professional advertisement',
+            'Publish on our Facebook page'],
     ];
 
     protected $fillable = [
@@ -64,10 +66,10 @@ class Plan extends Model
         // older lists started with their own duration/photo lines
         $extra = array_values(array_filter($extra, fn ($x) => ! preg_match('/website listing$|photo uploads?$/i', $x)));
 
+        // "3 days website listing", "1 month website listing", "3 photos" (the client's wording)
         return array_merge([
-            // "3-day", "1-month", "2-month" (singular before a noun)
-            preg_replace('/^(\d+) (day|month)s?$/', '$1-$2', $this->durationLabel()) . ' website listing',
-            $this->photo_limit . ' photo upload' . ($this->photo_limit > 1 ? 's' : ''),
+            $this->durationLabel() . ' website listing',
+            $this->photo_limit . ' photo' . ($this->photo_limit > 1 ? 's' : ''),
         ], $extra);
     }
 }

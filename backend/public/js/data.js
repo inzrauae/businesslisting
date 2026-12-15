@@ -82,8 +82,9 @@ const districtCount = name => (DISTRICT_LIST.find(d => d.name === name) || {}).n
 
 const PLANS = BOOT.plans || [];
 /* compare table: one row per feature; a tick when the package's list includes it */
-const COMPARE_FEATS = ['Featured listings', 'Share on social media', 'Buyer inquiry management', 'Professional advertisement',
-  'Publish on our Facebook page', 'Offer & bidding system', 'Interactive property & vehicle map', 'Contact options'];
+const COMPARE_FEATS = ['Interactive property and vehicle map', 'Contact options', 'Verified badge', 'Featured listings',
+  'Share on social media', 'Buyer inquiry management', 'Offer & negotiation system', 'Professional advertisement',
+  'Publish on our Facebook page'];
 const COMPARE_ROWS = [
   ['Website listing duration', ...PLANS.map(p => p.dur)],
   ['Photo uploads', ...PLANS.map(p => String(p.photos))],

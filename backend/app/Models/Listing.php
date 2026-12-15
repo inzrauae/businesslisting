@@ -238,7 +238,8 @@ class Listing extends Model
                 'name' => $this->contact_name ?: $u?->name,
                 'type' => ucfirst($u?->seller_type ?? 'owner'),
                 'ini' => $u?->initials() ?? 'TR',
-                'verified' => (bool) $u?->is_verified,
+                // the admin verified the seller, or the ad is on a paid package (confirmed by phone before going live)
+                'verified' => (bool) $u?->is_verified || ($this->plan && ! $this->plan->isFree()),
                 'since' => $u?->created_at?->year,
                 'ads' => $u ? ($u->live_ads ?? $u->listings()->live()->count()) : 0,
             ],

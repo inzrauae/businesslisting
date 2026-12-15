@@ -327,7 +327,7 @@ function cardHTML(l) {
   const s = l.seller || {};
   const saved = Wish.has(l.id);
   const pkgTag = l.pkg === 'prem' ? '<span class="tag prem">Premium</span>' : l.pkg === 'feat' ? '<span class="tag feat">Featured</span>' : '';
-  const vTag = s.verified ? `<span class="tag verified">${icon('check')}Verified Seller</span>` : '';
+  const vTag = l.verified ? `<span class="tag verified">${icon('check')}Verified</span>` : s.verified ? `<span class="tag verified">${icon('check')}Verified Seller</span>` : '';
   const badge = l.g === 'rent' ? 'For Rent' : l.cond || (l.g === 'vehicle' ? '' : 'For Sale');
   return `
   <article class="card" data-t="${l.t}" data-g="${l.g}">

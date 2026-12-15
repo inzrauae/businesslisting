@@ -58,7 +58,7 @@
           </div>
         </div>
         <div class="f-block">
-          <label class="check"><input type="checkbox" name="verified" value="1"><span>Verified sellers only</span></label>
+          <label class="check"><input type="checkbox" name="verified" value="1"><span>Verified only</span></label>
           <label class="check"><input type="checkbox" name="featured" value="1"><span>Featured &amp; Premium ads only</span></label>
         </div>
         <div class="f-actions">

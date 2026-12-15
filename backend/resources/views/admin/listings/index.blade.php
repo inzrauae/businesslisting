@@ -41,7 +41,7 @@
           <span><b>{{ \Illuminate\Support\Str::limit($l->title, 55) }}</b><small>{{ $l->ref }} · {{ $l->category->name }}@if ($l->deal === 'rent') <span class="b b-rent">For rent</span>@endif · {{ $l->district->name }}</small></span>
         </a></td>
         <td class="nowrap">Rs. {{ number_format($l->price) }}@if ($l->deal === 'rent')<br><span class="muted small">per {{ $l->rent_period ?: 'month' }}</span>@endif</td>
-        <td><span class="b b-{{ $l->plan->key }}">{{ $l->plan->name }}</span>@unless ($paid)<br><span class="b b-pending" style="margin-top:4px">Unpaid</span>@endunless</td>
+        <td><span class="b b-{{ $l->plan->key }}">{{ $l->plan->name }}</span>@if ($l->isVerifiedAd()) <span class="b b-active" title="Verified ad">✔ Verified</span>@endif @unless ($paid)<br><span class="b b-pending" style="margin-top:4px">Unpaid</span>@endunless</td>
         <td class="small">{{ $l->contact_name }}<br><span class="muted">{{ $l->contact_phone }}</span>@if ($l->user?->is_verified) ✔@endif</td>
         <td><span class="b b-{{ $l->status }}">{{ $l->isLive() ? 'live' : $l->status }}</span>
           @if ($l->expires_at && $l->status === 'active')<br><span class="muted small">until {{ $l->expires_at->format('d M') }}</span>@endif</td>

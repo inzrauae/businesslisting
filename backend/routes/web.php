@@ -110,6 +110,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('listings/{listing}/approve', [Admin\ListingController::class, 'approve'])->name('listings.approve');
         Route::post('listings/{listing}/reject', [Admin\ListingController::class, 'reject'])->name('listings.reject');
         Route::post('listings/{listing}/status', [Admin\ListingController::class, 'status'])->name('listings.status');
+        Route::post('listings/{listing}/verify', [Admin\ListingController::class, 'verify'])->name('listings.verify');
         Route::delete('listings/{listing}', [Admin\ListingController::class, 'destroy'])->name('listings.destroy');
         Route::delete('listings/{listing}/photos/{photo}', [Admin\ListingController::class, 'destroyPhoto'])->name('listings.photos.destroy');
 

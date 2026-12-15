@@ -778,6 +778,8 @@ pre.bank-box{white-space:pre-wrap;font-family:var(--font);font-size:14px;line-he
 .quick-qs .qq:hover{border-color:var(--gold);background:rgba(249,178,51,.12)}
 /* reserved items */
 .reserved-tag{display:inline-block;vertical-align:middle;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;background:#1f2937;color:#fff;padding:3px 9px;border-radius:6px;margin-left:6px}
+.verified-ad{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;font-size:12px;font-weight:700;background:#0b0b0c;color:#fff;padding:4px 10px 4px 5px;border-radius:999px;margin-left:6px;letter-spacing:0}
+.verified-ad svg{background:var(--gold);color:#0b0b0c;border-radius:50%;padding:1px;width:15px;height:15px}
 .reserved-note{margin:8px 0;padding:8px 12px;border-radius:10px;background:#f3f4f6;font-size:13px}
 /* bidding */
 .offer-state{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:6px 0 14px;background:#fafafa}

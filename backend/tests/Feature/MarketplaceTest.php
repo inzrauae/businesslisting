@@ -815,4 +815,32 @@ class MarketplaceTest extends TestCase
         $boot = $this->actingAs($user)->get('/post-ad')->assertOk()->viewData('boot');
         $this->assertSame(['Kamal', '0712223334', 'kamal@test.lk'], [$boot['user']['name'], $boot['user']['phone'], $boot['user']['email']]);
     }
+
+    public function test_admin_can_mark_paid_ads_as_verified_only(): void
+    {
+        $admin = $this->admin();
+        $paid = $this->postJson('/api/listings', $this->adPayload(['plan' => 'basic']))->json('ref');
+        $free = $this->postJson('/api/listings', $this->adPayload(['plan' => 'free']))->json('ref');
+        $before = $this->getJson('/api/listings?verified=1')->json('meta.total'); // demo ads from verified sellers
+
+        // approve the paid ad with the "Verified ad" tick box
+        $this->actingAs($admin, 'admin')->post("/admin/listings/{$paid}/approve", ['force' => 1, 'verified' => 1])->assertSessionHas('ok');
+        $this->assertNotNull(Listing::where('ref', $paid)->first()->verified_at);
+        $this->actingAs($admin, 'admin')->get("/admin/listings/{$paid}")->assertOk()->assertSee('Remove Verified badge');
+        $this->actingAs($admin, 'admin')->get("/admin/listings?status=all&q={$paid}")->assertOk()->assertSee('✔ Verified', false);
+        $this->getJson('/api/listings?verified=1')->assertJsonPath('meta.total', $before + 1);
+        $this->getJson("/api/listings/by-refs?refs={$paid}")->assertJsonPath('data.0.verified', true);
+
+        // a free ad can't be verified, even if the box is sent
+        $this->actingAs($admin, 'admin')->post("/admin/listings/{$free}/approve", ['verified' => 1])->assertSessionHas('ok');
+        $this->assertNull(Listing::where('ref', $free)->first()->verified_at);
+        $this->actingAs($admin, 'admin')->get("/admin/listings/{$free}")->assertOk()->assertSee('Only paid packages');
+        $this->actingAs($admin, 'admin')->post("/admin/listings/{$free}/verify", ['verified' => 1])->assertSessionHasErrors('verified');
+
+        // remove the badge again
+        $this->actingAs($admin, 'admin')->post("/admin/listings/{$paid}/verify", ['verified' => 0])->assertSessionHas('ok');
+        $this->assertNull(Listing::where('ref', $paid)->first()->verified_at);
+        $this->getJson('/api/listings?verified=1')->assertJsonPath('meta.total', $before);
+        $this->getJson("/api/listings/by-refs?refs={$paid}")->assertJsonPath('data.0.verified', false);
+    }
 }

@@ -32,7 +32,7 @@ class Listing extends Model
 
     protected $fillable = [
         'ref', 'user_id', 'category_id', 'district_id', 'plan_id', 'deal', 'rent_period', 'town', 'title', 'description',
-        'price', 'price_unit', 'reserved_at', 'negotiable', 'specs', 'details', 'features', 'contact_name', 'contact_phone', 'whatsapp',
+        'price', 'price_unit', 'reserved_at', 'verified_at', 'negotiable', 'specs', 'details', 'features', 'contact_name', 'contact_phone', 'whatsapp',
         'status', 'rejection_reason', 'published_at', 'expires_at', 'views',
     ];
 
@@ -46,6 +46,7 @@ class Listing extends Model
         'expires_at' => 'datetime',
         'expiry_reminded_at' => 'datetime',
         'reserved_at' => 'datetime',
+        'verified_at' => 'datetime',
         'price' => 'integer',
     ];
 
@@ -133,7 +134,10 @@ class Listing extends Model
             $q->where('price', '<=', (int) $f['max']);
         }
         if (! empty($f['verified'])) {
-            $q->whereHas('user', fn ($u) => $u->where('is_verified', true));
+            // verified ads (paid packages the admin marked) or ads from verified sellers
+            $q->where(fn ($w) => $w
+                ->where(fn ($a) => $a->whereNotNull('verified_at')->whereHas('plan', fn ($p) => $p->where('price', '>', 0)))
+                ->orWhereHas('user', fn ($u) => $u->where('is_verified', true)));
         }
         if (! empty($f['featured'])) {
             $q->whereHas('plan', fn ($p) => $p->where('is_featured', true));
@@ -163,6 +167,17 @@ class Listing extends Model
     }
 
     /* ---------- state ---------- */
+    /** Only paid packages can carry the admin's "Verified" mark. */
+    public function canBeVerified(): bool
+    {
+        return $this->plan && ! $this->plan->isFree();
+    }
+
+    public function isVerifiedAd(): bool
+    {
+        return $this->verified_at !== null && $this->canBeVerified();
+    }
+
     public function isLive(): bool
     {
         return $this->status === 'active' && (! $this->expires_at || $this->expires_at->isFuture());
@@ -224,6 +239,7 @@ class Listing extends Model
             'price' => (int) $this->price,
             'per' => $this->priceSuffix(),
             'reserved' => (bool) $this->reserved_at,
+            'verified' => $this->isVerifiedAd(),
             'negotiable' => $this->negotiable,
             'cond' => $this->details['Condition'] ?? null,
             'specs' => $this->specs ?? [],
@@ -238,8 +254,7 @@ class Listing extends Model
                 'name' => $this->contact_name ?: $u?->name,
                 'type' => ucfirst($u?->seller_type ?? 'owner'),
                 'ini' => $u?->initials() ?? 'TR',
-                // the admin verified the seller, or the ad is on a paid package (confirmed by phone before going live)
-                'verified' => (bool) $u?->is_verified || ($this->plan && ! $this->plan->isFree()),
+                'verified' => (bool) $u?->is_verified,
                 'since' => $u?->created_at?->year,
                 'ads' => $u ? ($u->live_ads ?? $u->listings()->live()->count()) : 0,
             ],

@@ -115,6 +115,9 @@ dl.kv dt{color:var(--muted)}
 dl.kv dd{font-weight:500}
 .decide{display:grid;gap:10px}
 .decide form{display:grid;gap:8px}
+.decide .verify-box{border:1px solid var(--line,#e5e5e5);border-radius:10px;padding:10px 12px;display:grid;gap:6px}
+.decide .verify-box p{margin:0}
+.decide .verify-box form{justify-items:start}
 .note{background:var(--gold-50);border:1px solid #f5dca8;border-radius:10px;padding:10px 12px;font-size:13px}
 
 /* pagination */

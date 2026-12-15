@@ -52,7 +52,7 @@ function titleFor(s) {
   return `${what} ${verb}${s.district ? ` in ${s.district}` : ''}`.replace(/\s+/g, ' ').trim();
 }
 
-const LABELS = { q: v => `“${v}”`, cat: v => CAT_NAME[v], district: v => v, min: v => `From ${formatPrice(v)}`, max: v => `Up to ${formatPrice(v)}`, verified: () => 'Verified sellers', featured: () => 'Featured ads', group: v => RENT_NAME[v], type: v => ({ property: 'Property', vehicle: 'Vehicles', rent: 'Rentals' }[v]) };
+const LABELS = { q: v => `“${v}”`, cat: v => CAT_NAME[v], district: v => v, min: v => `From ${formatPrice(v)}`, max: v => `Up to ${formatPrice(v)}`, verified: () => 'Verified', featured: () => 'Featured ads', group: v => RENT_NAME[v], type: v => ({ property: 'Property', vehicle: 'Vehicles', rent: 'Rentals' }[v]) };
 
 function skeleton() {
   return Array.from({ length: 6 }, () => '<div class="card skeleton"><div class="sk-media"></div><div class="sk-line"></div><div class="sk-line short"></div></div>').join('');

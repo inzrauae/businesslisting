@@ -88,6 +88,7 @@
         <form method="post" action="{{ route('admin.listings.approve', $l) }}">
           @csrf
           @if ($l->needsPayment())<label class="check"><input type="checkbox" name="force" value="1"> Approve without payment</label>@endif
+          @if ($l->canBeVerified())<label class="check"><input type="checkbox" name="verified" value="1" @checked($l->verified_at)> Mark as <b>Verified ad</b> (shows a Verified badge on the ad)</label>@endif
           <button class="btn btn-ok">Approve &amp; publish for {{ $l->plan->durationLabel() }}</button>
         </form>
         <form method="post" action="{{ route('admin.listings.reject', $l) }}">
@@ -116,6 +117,18 @@
           <form method="post" action="{{ route('admin.listings.approve', $l) }}">@csrf<input type="hidden" name="force" value="1"><button class="btn btn-ok">Publish again for {{ $l->plan->durationLabel() }}</button></form>
         @endif
       @endif
+      <div class="verify-box">
+        <b>Verified ad</b>
+        @if (! $l->canBeVerified())
+          <p class="muted small">Only paid packages (Basic, Standard, Premium) can be marked as verified. This is a {{ $l->plan->name }} ad.</p>
+        @elseif ($l->verified_at)
+          <p class="small"><span class="b b-active">Verified</span> since {{ $l->verified_at->format('d M Y') }}. The ad shows a Verified badge.</p>
+          <form method="post" action="{{ route('admin.listings.verify', $l) }}">@csrf<input type="hidden" name="verified" value="0"><button class="btn btn-sm btn-out">Remove Verified badge</button></form>
+        @else
+          <p class="muted small">Not verified. Mark it after you have checked the seller and the item.</p>
+          <form method="post" action="{{ route('admin.listings.verify', $l) }}">@csrf<input type="hidden" name="verified" value="1"><button class="btn btn-sm btn-ok">Mark as Verified ad</button></form>
+        @endif
+      </div>
       <form method="post" action="{{ route('admin.listings.destroy', $l) }}" data-confirm="Delete ad {{ $l->ref }}?">@csrf @method('delete')<button class="btn btn-danger btn-sm">Delete ad</button></form>
     </div>
 

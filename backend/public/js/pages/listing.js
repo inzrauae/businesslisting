@@ -51,7 +51,7 @@ function renderAd(l) {
 
       <div class="d-card d-head">
         <div class="d-meta">${icon('pin')} ${esc(l.town)}, ${esc(l.district)} <span>·</span> ${icon('clock')} Posted ${ago(l.days)} <span>·</span> Ad ID ${l.id}</div>
-        <h1>${esc(l.title)}${l.reserved ? ' <span class="reserved-tag">Reserved</span>' : ''}</h1>
+        <h1>${esc(l.title)}${l.verified ? ` <span class="verified-ad" title="Checked by Trilink">${icon('check')}Verified ad</span>` : ''}${l.reserved ? ' <span class="reserved-tag">Reserved</span>' : ''}</h1>
         <div class="d-price">${priceTxt}</div>
         <div class="d-specs">${l.specs.map(x => `<span>${esc(x)}</span>`).join('')}</div>
       </div>

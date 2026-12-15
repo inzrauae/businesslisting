@@ -120,6 +120,9 @@ class ListingController extends Controller
         } else {
             $listing->publish();
         }
+        if ($request->boolean('verified') && $listing->canBeVerified()) {
+            $listing->forceFill(['verified_at' => now()])->save();
+        }
         $notifier->toUser($listing->user, "Your ad {$listing->ref} is now live", 'Good news! Your ad is live', [
             "{$listing->title} ({$listing->ref}) is now on Trilink Holdings.",
             "It stays live until {$listing->expires_at->format('d M Y')}. Buyers will call or WhatsApp you on {$listing->contact_phone}.",
@@ -151,6 +154,19 @@ class ListingController extends Controller
         $listing->update(['status' => $v['status']]);
 
         return back()->with('ok', "Ad {$listing->ref} marked as {$v['status']}.");
+    }
+
+    /** Add or remove the "Verified" badge on a paid ad. */
+    public function verify(Request $request, Listing $listing): RedirectResponse
+    {
+        $listing->load('plan');
+        $on = $request->boolean('verified');
+        if ($on && ! $listing->canBeVerified()) {
+            return back()->withErrors(['verified' => 'Only ads on a paid package (Basic, Standard or Premium) can be marked as verified.']);
+        }
+        $listing->forceFill(['verified_at' => $on ? now() : null])->save();
+
+        return back()->with('ok', $on ? "Ad {$listing->ref} is now marked as verified." : "Verified badge removed from ad {$listing->ref}.");
     }
 
     public function destroy(Listing $listing): RedirectResponse

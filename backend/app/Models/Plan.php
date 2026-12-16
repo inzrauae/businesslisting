@@ -42,7 +42,7 @@ class Plan extends Model
         return $this->price > 0 ? 'Rs. ' . number_format($this->price) : 'Free';
     }
 
-    /** "3 days", "1 month", "2 months": whole months (30 days each) are shown as months. */
+    /** "7 days", "1 month", "2 months": whole months (30 days each) are shown as months. */
     public function durationLabel(): string
     {
         $d = (int) $this->days;
@@ -66,7 +66,7 @@ class Plan extends Model
         // older lists started with their own duration/photo lines
         $extra = array_values(array_filter($extra, fn ($x) => ! preg_match('/website listing$|photo uploads?$/i', $x)));
 
-        // "3 days website listing", "1 month website listing", "3 photos" (the client's wording)
+        // "7 days website listing", "1 month website listing", "5 photos" (the client's wording)
         return array_merge([
             $this->durationLabel() . ' website listing',
             $this->photo_limit . ' photo' . ($this->photo_limit > 1 ? 's' : ''),

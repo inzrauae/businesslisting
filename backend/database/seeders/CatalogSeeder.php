@@ -58,10 +58,10 @@ class CatalogSeeder extends Seeder
 
         $plans = [
             // feature lists: Plan::LISTS (listing time and photo count are added automatically)
-            ['free', 'Free', 0, 3, 1, 'Start here', 'Try the platform and list your ad at no cost.', false, false, false],
-            ['basic', 'Basic', 1000, 30, 3, null, 'A longer listing with featured placement.', true, false, false],
-            ['standard', 'Standard', 1500, 60, 5, 'Most popular', 'Adds social sharing and buyer inquiry management.', true, false, true],
-            ['premium', 'Premium', 2000, 90, 10, 'Maximum exposure', 'Our most complete package. We create your ad and post it on Facebook.', true, true, true],
+            ['free', 'Free', 0, 7, 3, 'Start here', 'Try the platform and list your ad at no cost.', false, false, false],
+            ['basic', 'Basic', 1000, 30, 5, null, 'A longer listing with featured placement.', true, false, false],
+            ['standard', 'Standard', 1500, 60, 10, 'Most popular', 'Adds social sharing and buyer inquiry management.', true, false, true],
+            ['premium', 'Premium', 2000, 90, 15, 'Maximum exposure', 'Our most complete package. We create your ad and post it on Facebook.', true, true, true],
         ];
         foreach ($plans as $i => [$key, $name, $price, $days, $photos, $ribbon, $desc, $featured, $offers, $plus]) {
             // only adds missing packages: prices edited in Admin > Settings are kept

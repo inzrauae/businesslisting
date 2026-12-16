@@ -172,7 +172,7 @@ class AccountController extends Controller
             'features.*' => ['string', Rule::in(Listing::FEATURES[$kind])],
             'remove_photos' => 'nullable|array',
             'remove_photos.*' => 'integer',
-            'photos' => 'nullable|array|max:10',
+            'photos' => 'nullable|array|max:15',
             'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:8192',
         ], [
             'photos.*.uploaded' => 'A photo is too large to upload. Please choose a smaller photo (under 8 MB).',

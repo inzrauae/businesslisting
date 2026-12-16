@@ -86,7 +86,7 @@
         <!-- STEP 4 -->
         <fieldset class="wstep" data-step="4">
           <legend>Add photos</legend>
-          <p class="muted"><b>At least 1 photo is required.</b> The <b>cover</b> photo is shown first on your ad; tap <b>Make cover</b> on any photo to change it. Your <b id="pkgName">Free</b> package allows up to <b id="photoLimit">1</b> photo<span id="photoPlural"></span>. Clear, bright photos get more interest. Photos are marked with the Trilink logo.</p>
+          <p class="muted"><b>At least 1 photo is required.</b> The <b>cover</b> photo is shown first on your ad; tap <b>Make cover</b> on any photo to change it. Your <b id="pkgName">Free</b> package allows up to <b id="photoLimit">3</b> photo<span id="photoPlural">s</span>. Clear, bright photos get more interest. Photos are marked with the Trilink logo.</p>
           <label class="dropzone" id="dropzone">
             <input type="file" id="photoInput" accept="image/*" multiple hidden>
             <span class="dz-ico"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></svg></span>

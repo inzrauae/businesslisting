@@ -31,9 +31,9 @@ class Listing extends Model
     ];
 
     protected $fillable = [
-        'ref', 'user_id', 'category_id', 'district_id', 'plan_id', 'deal', 'rent_period', 'town', 'title', 'description',
+        'ref', 'user_id', 'agent_id', 'agent_plan_id', 'agent_commission', 'category_id', 'district_id', 'plan_id', 'deal', 'rent_period', 'town', 'title', 'description',
         'price', 'price_unit', 'reserved_at', 'verified_at', 'negotiable', 'specs', 'details', 'features', 'contact_name', 'contact_phone', 'whatsapp',
-        'status', 'rejection_reason', 'published_at', 'expires_at', 'views',
+        'status', 'rejection_reason', 'published_at', 'first_published_at', 'expires_at', 'views',
     ];
 
     protected $casts = [
@@ -43,6 +43,7 @@ class Listing extends Model
         'negotiable' => 'boolean',
         'whatsapp' => 'boolean',
         'published_at' => 'datetime',
+        'first_published_at' => 'datetime',
         'expires_at' => 'datetime',
         'expiry_reminded_at' => 'datetime',
         'reserved_at' => 'datetime',
@@ -83,6 +84,7 @@ class Listing extends Model
 
     /* ---------- relations ---------- */
     public function user(): BelongsTo { return $this->belongsTo(User::class); }
+    public function agent(): BelongsTo { return $this->belongsTo(User::class, 'agent_id'); }
     public function category(): BelongsTo { return $this->belongsTo(Category::class); }
     public function district(): BelongsTo { return $this->belongsTo(District::class); }
     public function plan(): BelongsTo { return $this->belongsTo(Plan::class); }
@@ -195,8 +197,18 @@ class Listing extends Model
             'status' => 'active',
             'rejection_reason' => null,
             'published_at' => now(),
+            'first_published_at' => $this->first_published_at ?? now(), // agent commission month
             'expires_at' => now()->addDays($this->plan->days),
         ])->save();
+        $this->lockAgentCommission();
+    }
+
+    /** The first time an agent's ad goes live, keep its package and commission for the agent's monthly pay. */
+    public function lockAgentCommission(): void
+    {
+        if ($this->agent_id && $this->first_published_at && $this->agent_plan_id === null) {
+            $this->forceFill(['agent_plan_id' => $this->plan_id, 'agent_commission' => (int) $this->plan->agent_commission])->save();
+        }
     }
 
     /**

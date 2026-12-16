@@ -18,7 +18,7 @@ class Plan extends Model
     ];
 
     protected $fillable = [
-        'key', 'name', 'price', 'days', 'photo_limit', 'ribbon', 'description', 'features',
+        'key', 'name', 'price', 'agent_commission', 'days', 'photo_limit', 'ribbon', 'description', 'features',
         'is_featured', 'can_receive_offers', 'can_receive_messages', 'price_alerts', 'can_share', 'sort', 'is_active',
     ];
 

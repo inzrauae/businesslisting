@@ -18,6 +18,7 @@
         <dt>Category</dt><dd>{{ $l->category->name }} · {{ $l->deal === 'rent' ? 'For rent' : 'For sale' }}</dd>
         <dt>Location</dt><dd>{{ $l->town }}, {{ $l->district->name }}</dd>
         <dt>Package</dt><dd><span class="b b-{{ $l->plan->key }}">{{ $l->plan->name }}</span> {{ $l->plan->priceLabel() }} · {{ $l->plan->durationLabel() }} · {{ $l->plan->photo_limit }} photos</dd>
+        <dt>Agent</dt><dd>@if ($l->agent)<a class="link" href="{{ route('admin.agents.index') }}">{{ $l->agent->agent_code }}</a> · {{ $l->agent->name }}@if ($l->first_published_at) <span class="muted small">(counted {{ $l->first_published_at->format('M Y') }}{{ $l->agent_commission !== null ? ', Rs. ' . number_format($l->agent_commission) : '' }})</span>@endif @else<span class="muted">None</span>@endif</dd>
         <dt>Submitted</dt><dd>{{ $l->created_at->format('d M Y, g:i a') }} ({{ $l->created_at->diffForHumans() }})</dd>
         @if ($l->published_at)<dt>Live</dt><dd>{{ $l->published_at->format('d M Y') }} → {{ $l->expires_at?->format('d M Y') }}</dd>@endif
         <dt>Views</dt><dd>{{ number_format($l->views) }}</dd>
@@ -73,6 +74,7 @@
         <label class="f"><span>Contact phone</span><input class="input" name="contact_phone" value="{{ old('contact_phone', $l->contact_phone) }}" required></label>
         <label class="f"><span>Ends on</span><input class="input" type="date" name="expires_at" value="{{ old('expires_at', $l->expires_at?->toDateString()) }}"></label>
       </div>
+      <label class="f"><span>Agent ID (empty = no agent)</span><input class="input" name="agent_code" value="{{ old('agent_code', $l->agent?->agent_code) }}" placeholder="e.g. AG001" style="max-width:200px;text-transform:uppercase"></label>
       <label class="check"><input type="checkbox" name="negotiable" value="1" @checked($l->negotiable)> Price is negotiable</label>
       <button class="btn btn-dark" style="margin-top:8px">Save changes</button>
     </form>

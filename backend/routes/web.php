@@ -21,6 +21,7 @@ Route::controller(SiteController::class)->group(function () {
     Route::get('/contact', 'contact')->name('contact');
     Route::get('/districts', 'districts')->name('districts');
     Route::get('/my-ads', fn () => app(SiteController::class)->simple('my-ads'))->middleware('auth')->name('my-ads');
+    Route::get('/agent', [\App\Http\Controllers\AgentController::class, 'dashboard'])->middleware('auth')->name('agent');
     Route::get('/my-ads/{ref}/edit', 'editAd')->middleware('auth')->name('my-ads.edit')->where('ref', '[A-Za-z0-9]+');
     // posting needs an account: guests go to Log in / Register first, then come back here
     Route::get('/post-ad', fn () => app(SiteController::class)->simple('post-ad'))->middleware('auth')->name('post-ad');
@@ -117,6 +118,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('payments', [Admin\PaymentController::class, 'index'])->name('payments.index');
         Route::post('payments/{payment}/paid', [Admin\PaymentController::class, 'markPaid'])->name('payments.paid');
         Route::post('payments/{payment}/cancel', [Admin\PaymentController::class, 'cancel'])->name('payments.cancel');
+
+        Route::get('agents', [Admin\AgentController::class, 'index'])->name('agents.index');
+        Route::post('agents', [Admin\AgentController::class, 'store'])->name('agents.store');
+        Route::get('agents/export', [Admin\AgentController::class, 'export'])->name('agents.export');
+        Route::put('agents/commission', [Admin\AgentController::class, 'commission'])->name('agents.commission');
+        Route::put('agents/{agent}', [Admin\AgentController::class, 'update'])->name('agents.update')->whereNumber('agent');
 
         Route::get('users', [Admin\UserController::class, 'index'])->name('users.index');
         Route::put('users/{user}', [Admin\UserController::class, 'update'])->name('users.update');

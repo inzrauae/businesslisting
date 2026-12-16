@@ -802,3 +802,28 @@ pre.bank-box{white-space:pre-wrap;font-family:var(--font);font-size:14px;line-he
 /* form fields use the site font (textareas default to monospace) */
 textarea.input{font:inherit}
 .quick-qs .qq-more{font:inherit;font-size:12px;font-weight:700;padding:5px 10px;border:0;background:none;color:var(--gold-dark,#b7791f);cursor:pointer}
+
+/* ---------- agents: Post Ad note + agent dashboard ---------- */
+.agent-note{background:var(--gold-50);border:1px solid #f5dca8;border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 14px}
+.agent-id{font-family:var(--font-head);letter-spacing:.03em}
+.agent-page{display:grid;gap:18px}
+.agent-link-card{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;background:#fff}
+.agent-link-card>div{flex:1 1 420px;display:grid;gap:6px}
+.agent-link-card p{margin:0}
+.agent-link-row{display:flex;gap:8px;flex-wrap:wrap}
+.agent-link-row .input{flex:1 1 260px;min-width:0}
+.agent-month label{display:inline-grid;gap:4px}
+.agent-month .input{min-width:200px}
+.agent-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.agent-stats div{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:#fff;display:grid;gap:2px}
+.agent-stats div.gold{background:var(--gold-50);border-color:#f5dca8}
+.agent-stats span{font-size:13px;color:var(--muted)}
+.agent-stats b{font-family:var(--font-head);font-size:26px}
+.agent-stats small{font-size:12px;color:var(--muted)}
+.agent-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:#fff}
+.agent-table{width:100%;border-collapse:collapse;font-size:14px}
+.agent-table th,.agent-table td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.agent-table th{font-size:12px;color:var(--muted);font-weight:600;background:var(--bg-alt)}
+.agent-table tfoot td{font-weight:700;border-bottom:0}
+.agent-h2{font-family:var(--font-head);font-size:20px;margin:8px 0 0}
+@media (max-width:760px){.agent-stats{grid-template-columns:1fr 1fr}.agent-table th,.agent-table td{padding:8px 10px}}

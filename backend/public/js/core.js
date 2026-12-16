@@ -5,6 +5,8 @@
 
 const PAGE = document.body.dataset.page || '';
 const qs = new URLSearchParams(location.search);
+// a Trilink agent's link (?agent=AG001) is remembered so the Agent ID is filled in on Post Ad, even after logging in
+if (/^[A-Za-z]{0,2}\d{1,6}$/.test(qs.get('agent') || '')) localStorage.setItem('tl_agent', qs.get('agent').toUpperCase());
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -133,6 +135,7 @@ function renderLayout() {
       ${navLinks}${extra}
       <div class="drawer-foot">
         <a href="/post-ad" class="btn btn-gold">+ Post Free Ad</a>
+        ${USER?.agent ? '<a href="/agent" class="btn btn-outline-light">Agent dashboard</a>' : ''}
         ${USER ? `<a href="/my-ads" class="btn btn-outline-light">My Ads</a><button type="button" class="btn btn-outline-light" data-logout>Log out</button>`
                : '<a href="/login" class="btn btn-outline-light">Login / Register</a>'}
         <div class="drawer-contact">
@@ -146,6 +149,7 @@ function renderLayout() {
       <a href="/saved" class="icon-btn hide-mobile" title="Saved ads" aria-label="Saved ads">${icon('heart')}<span class="badge" id="wishCount">0</span></a>
       <a href="/ads" class="icon-btn show-mobile" aria-label="Search">${icon('search')}</a>
       <a href="/saved" class="icon-btn show-mobile" aria-label="Saved ads and alerts">${icon('bell')}<span class="dot-badge" id="wishDot" hidden></span></a>
+      ${USER?.agent ? `<a href="/agent" class="btn btn-ghost btn-sm hide-mobile" title="Agent ${esc(USER.agent)}">Agent</a>` : ''}
       ${USER ? `<a href="/my-ads" class="btn btn-ghost btn-sm" title="${esc(USER.name)}">My Ads</a><button type="button" class="btn btn-ghost btn-sm hide-mobile" data-logout title="Log out of ${esc(USER.name)}">Log out</button>` : '<a href="/login" class="btn btn-ghost btn-sm">Login</a>'}
       <a href="/post-ad" class="btn btn-gold btn-sm">+ Post Free Ad</a>
       <button class="menu-toggle" id="menuToggle" aria-label="Open menu"><span></span><span></span><span></span></button>

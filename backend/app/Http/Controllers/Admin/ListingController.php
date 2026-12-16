@@ -8,6 +8,7 @@ use App\Models\District;
 use App\Models\Listing;
 use App\Models\ListingPhoto;
 use App\Models\Plan;
+use App\Models\User;
 use App\Services\ImageService;
 use App\Services\Notifier;
 use Illuminate\Http\RedirectResponse;
@@ -20,7 +21,7 @@ class ListingController extends Controller
     public function index(Request $request): View
     {
         $status = $request->query('status', 'pending');
-        $q = Listing::with(['plan', 'category', 'district', 'photos', 'user', 'payments'])->withCount('inquiries');
+        $q = Listing::with(['plan', 'category', 'district', 'photos', 'user', 'payments', 'agent'])->withCount('inquiries');
 
         if ($status === 'live') {
             $q->live();
@@ -36,6 +37,9 @@ class ListingController extends Controller
         }
         if ($group = $request->query('group')) {
             $q->whereHas('category', fn ($c) => $c->where('group', $group));
+        }
+        if ($code = trim((string) $request->query('agent'))) {
+            $q->whereHas('agent', fn ($a) => $a->where('agent_code', strtoupper($code)));
         }
         if ($plan = $request->query('plan')) {
             $q->whereHas('plan', fn ($p) => $p->where('key', $plan));
@@ -83,6 +87,7 @@ class ListingController extends Controller
             'contact_name' => 'required|string|max:80',
             'contact_phone' => ['required', 'regex:/^07\d{8}$/'],
             'expires_at' => 'nullable|date',
+            'agent_code' => 'nullable|string|max:12',
         ]);
 
         // "4 Bed, 3 Bath" -> ['4 Bed', '3 Bath'];  "Land size: 20 perches" lines -> ['Land size' => '20 perches']
@@ -103,7 +108,20 @@ class ListingController extends Controller
         $v['rent_period'] = $v['deal'] === 'rent' ? ($v['rent_period'] ?? 'month') : null;
         $v['price_unit'] = $v['deal'] === 'sale' && ($v['price_unit'] ?? '') === 'perch' ? 'perch' : null;
 
+        // the agent credited for the ad (any agent, also a stopped one, so old ads can be corrected)
+        $code = User::normalizeAgentCode($v['agent_code'] ?? null);
+        unset($v['agent_code']);
+        $agent = $code === '' ? null : User::where('agent_code', $code)->first();
+        if ($code !== '' && ! $agent) {
+            return back()->withInput()->withErrors(['agent_code' => "There is no agent with ID {$code}."]);
+        }
+        $v['agent_id'] = $agent?->id;
+
         $listing->update($v);
+        if ($listing->wasChanged('agent_id')) { // count it for the new agent with today's rate
+            $listing->forceFill(['agent_plan_id' => null, 'agent_commission' => null])->save();
+            $listing->load('plan')->lockAgentCommission();
+        }
 
         return back()->with('ok', "Ad {$listing->ref} saved.");
     }

@@ -5,7 +5,7 @@
 @php $tabs = ['pending' => 'Waiting for review', 'live' => 'Live', 'rejected' => 'Rejected', 'expired' => 'Expired', 'sold' => 'Sold', 'all' => 'All']; @endphp
 <div class="tabs">
   @foreach ($tabs as $key => $label)
-    <a href="{{ route('admin.listings.index', ['status' => $key] + request()->only('q', 'plan', 'deal', 'group')) }}" class="{{ $status === $key ? 'on' : '' }}">{{ $label }}@if (isset($counts[$key === 'live' ? 'active' : $key]))<b>{{ $counts[$key === 'live' ? 'active' : $key] }}</b>@endif</a>
+    <a href="{{ route('admin.listings.index', ['status' => $key] + request()->only('q', 'plan', 'deal', 'group', 'agent')) }}" class="{{ $status === $key ? 'on' : '' }}">{{ $label }}@if (isset($counts[$key === 'live' ? 'active' : $key]))<b>{{ $counts[$key === 'live' ? 'active' : $key] }}</b>@endif</a>
   @endforeach
 </div>
 <form class="toolbar" method="get">
@@ -25,8 +25,9 @@
     <option value="">All packages</option>
     @foreach ($plans as $p)<option value="{{ $p->key }}" @selected(request('plan') === $p->key)>{{ $p->name }}</option>@endforeach
   </select>
+  <input class="input" name="agent" value="{{ request('agent') }}" placeholder="Agent ID" style="min-width:110px;width:110px;text-transform:uppercase">
   <button class="btn btn-dark">Search</button>
-  @if (request('q') || request('plan') || request('deal') || request('group'))<a class="btn btn-out" href="{{ route('admin.listings.index', ['status' => $status]) }}">Clear</a>@endif
+  @if (request('q') || request('plan') || request('deal') || request('group') || request('agent'))<a class="btn btn-out" href="{{ route('admin.listings.index', ['status' => $status]) }}">Clear</a>@endif
 </form>
 
 <div class="table-wrap">
@@ -42,7 +43,7 @@
         </a></td>
         <td class="nowrap">Rs. {{ number_format($l->price) }}@if ($l->deal === 'rent')<br><span class="muted small">per {{ $l->rent_period ?: 'month' }}</span>@endif</td>
         <td><span class="b b-{{ $l->plan->key }}">{{ $l->plan->name }}</span>@if ($l->isVerifiedAd()) <span class="b b-active" title="Verified ad">✔ Verified</span>@endif @unless ($paid)<br><span class="b b-pending" style="margin-top:4px">Unpaid</span>@endunless</td>
-        <td class="small">{{ $l->contact_name }}<br><span class="muted">{{ $l->contact_phone }}</span>@if ($l->user?->is_verified) ✔@endif</td>
+        <td class="small">{{ $l->contact_name }}<br><span class="muted">{{ $l->contact_phone }}</span>@if ($l->user?->is_verified) ✔@endif @if ($l->agent)<br><span class="b b-offer" title="{{ $l->agent->name }}">Agent {{ $l->agent->agent_code }}</span>@endif</td>
         <td><span class="b b-{{ $l->status }}">{{ $l->isLive() ? 'live' : $l->status }}</span>
           @if ($l->expires_at && $l->status === 'active')<br><span class="muted small">until {{ $l->expires_at->format('d M') }}</span>@endif</td>
         <td>{{ number_format($l->views) }}<br><span class="muted small">{{ $l->inquiries_count }} msg</span></td>

@@ -27,6 +27,7 @@ class SiteData
                 // accounts made by email login get their phone from their last ad
                 'phone' => $user->phone ?: $user->listings()->latest()->value('contact_phone'),
                 'email' => $user->email,
+                'agent' => $user->isAgent() ? $user->agent_code : null,
                 'saved' => $user->savedListings()->pluck('ref'),
             ] : null,
             'page' => $page,

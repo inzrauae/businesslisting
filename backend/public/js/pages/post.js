@@ -170,7 +170,7 @@ function renderReview() {
       <div><small>${CAT_NAME[f.cat.value] || ''} · ${esc(f.town.value)}, ${esc(f.district.value)}</small><b>${esc(f.title.value)}</b><span class="price">${formatPrice(f.price.value || 0)}${unitTxt()}</span></div></div>
     <div class="rv-row"><span>Package</span><b>${p.name} · ${p.price}</b></div>
     <div class="rv-row"><span>Listing period</span><b>${p.dur}</b></div>
-    <div class="rv-row"><span>Photos</span><b>${photos.length} of ${p.photos}</b></div>`;
+    <div class="rv-row"><span>Photos</span><b>${photos.length} of ${p.photos}</b></div>${USER?.agent ? `<div class="rv-row"><span>Agent</span><b>${esc(USER.agent)} (you)</b></div>` : f.agent?.value.trim() ? `<div class="rv-row"><span>Agent ID</span><b>${esc(f.agent.value.trim().toUpperCase())}</b></div>` : ''}`;
 }
 
 /* ---------- navigation + validation ---------- */
@@ -205,7 +205,7 @@ f.addEventListener('submit', e => e.preventDefault());
 async function submitAd() {
   const fd = new FormData();
   const val = n => f.elements[n] ? f.elements[n].value : '';
-  ['group', 'deal', 'rent_period', 'price_unit', 'cat', 'title', 'price', 'district', 'town', 'desc', 'plan', 'name', 'phone', 'email'].forEach(n => fd.append(n, val(n)));
+  ['group', 'deal', 'rent_period', 'price_unit', 'cat', 'title', 'price', 'district', 'town', 'desc', 'plan', 'name', 'phone', 'email', 'agent'].forEach(n => fd.append(n, val(n)));
   fd.append('negotiable', f.negotiable.checked ? 1 : 0);
   fd.append('whatsapp', f.whatsapp.checked ? 1 : 0);
   fd.append('agree', f.agree.checked ? 1 : 0);
@@ -249,8 +249,19 @@ async function submitAd() {
 
 renderTiles();
 syncPlan();
-// logged in: contact details come from the account; the account email cannot be changed here
-if (USER) {
+// an agent link (?agent=AG001) or an ID remembered from one fills in the Agent ID
+if (f.agent) f.agent.value = (qs.get('agent') || localStorage.getItem('tl_agent') || '').toUpperCase().slice(0, 12);
+// logged in: contact details come from the account; the account email cannot be changed here.
+// agents post for customers, so their own details are not filled in.
+if (USER?.agent) {
+  const label = (n, t) => { const l = f[n]?.closest('.f-block')?.querySelector('.f-label'); if (l) l.textContent = t; };
+  const hint = (n, t) => { const h = f[n]?.closest('.f-block')?.querySelector('.hint'); if (h) h.textContent = t; };
+  label('name', "Customer's name"); label('phone', "Customer's mobile number"); label('email', "Customer's email address");
+  hint('phone', 'Shown on the ad so buyers can call the customer.');
+  hint('email', "The ad goes into this customer's account. We email them when it is approved and when buyers send messages.");
+  f.whatsapp.nextElementSibling.textContent = 'Buyers can contact the customer on WhatsApp';
+}
+if (USER && !USER.agent) {
   f.name.value = USER.name || '';
   f.phone.value = USER.phone || '';
   if (USER.email) {

@@ -71,7 +71,8 @@ class ListingController extends Controller
         ]);
         $plan = Plan::where('key', $request->input('plan'))->where('is_active', true)->first();
         // in email mode we need an address for the login code, approval and buyer messages
-        $needEmail = Notifier::channel() === 'mail' && ! ($request->user()?->email);
+        // an agent posts for a customer, so the customer's email is always needed
+        $needEmail = Notifier::channel() === 'mail' && (! ($request->user()?->email) || $request->user()?->isAgent());
 
         $v = $request->validate([
             'group' => 'required|in:property,vehicle',
@@ -93,6 +94,7 @@ class ListingController extends Controller
             'email' => [$needEmail ? 'required' : 'nullable', 'email:rfc', 'max:120'],
             'whatsapp' => 'nullable|boolean',
             'agree' => 'accepted',
+            'agent' => 'nullable|string|max:12',
             'make' => 'nullable|string|max:40', 'model' => 'nullable|string|max:40',
             'year' => 'nullable|integer|min:1950|max:' . (date('Y') + 1),
             'reg_year' => 'nullable|integer|min:1950|max:' . (date('Y') + 1),
@@ -112,16 +114,29 @@ class ListingController extends Controller
             'photos.*.image' => 'Please add photos only (JPG, PNG or WEBP).',
             'photos.*.mimes' => 'Please add photos only (JPG, PNG or WEBP).']);
 
+        // the Trilink agent credited for this ad: the logged-in agent, or the optional Agent ID on the form
+        $poster = $request->user();
+        $agent = $poster->isAgent() ? $poster : null;
+        if (! $agent && filled($v['agent'] ?? null)) {
+            $agent = User::findAgent($v['agent']);
+            if (! $agent) {
+                throw ValidationException::withMessages(['agent' => 'No Trilink agent has this ID. Check the ID with your agent, or leave it empty.']);
+            }
+        }
         $user = $this->sellerFor($request, $v);
+        if ($agent && $user->is($agent) && ! $poster->isAgent()) {
+            $agent = null; // an agent can't credit themselves by typing their own ID into a personal ad
+        }
         $deal = $v['deal'] ?? 'sale';
         $rentPeriod = $deal === 'rent' ? ($v['rent_period'] ?? ($v['group'] === 'vehicle' ? 'day' : 'month')) : null;
         [$specs, $details] = $this->specsAndDetails($v);
         $allowed = Listing::FEATURES[$v['group'] === 'vehicle' ? 'vehicle' : ($v['cat'] === 'land' ? 'land' : 'property')];
         $features = array_values(array_intersect($allowed, $v['features'] ?? [])); // keeps the list order
 
-        $listing = DB::transaction(function () use ($v, $user, $plan, $deal, $rentPeriod, $specs, $details, $features) {
+        $listing = DB::transaction(function () use ($v, $user, $agent, $plan, $deal, $rentPeriod, $specs, $details, $features) {
             $listing = Listing::create([
                 'user_id' => $user->id,
+                'agent_id' => $agent?->id,
                 'category_id' => Category::where('key', $v['cat'])->value('id'),
                 'district_id' => District::where('name', $v['district'])->value('id'),
                 'plan_id' => $plan->id,
@@ -160,15 +175,17 @@ class ListingController extends Controller
                 $bank,
             ])), 'View my ads', route('my-ads'));
 
-        $notifier->toAdmins("New ad {$listing->ref} ({$plan->name}) waiting for review", [
+        $notifier->toAdmins("New ad {$listing->ref} ({$plan->name}) waiting for review", array_values(array_filter([
             "{$v['title']} — Rs. " . number_format($v['price']),
             "From {$v['name']}, {$v['phone']}" . ($user->email ? ", {$user->email}" : ''),
-        ], route('admin.listings.show', $listing->ref));
+            $agent ? "Agent: {$agent->agent_code} ({$agent->name})" : null,
+        ])), route('admin.listings.show', $listing->ref));
 
         return response()->json([
             'ref' => $listing->ref,
             'status' => $listing->status,
             'email' => $user->email,
+            'agent' => $agent?->agent_code,
             'plan' => $plan->name,
             'amount' => $plan->price,
             'bank_details' => $plan->isFree() ? null : Setting::get('bank_details'),
@@ -224,7 +241,7 @@ class ListingController extends Controller
     private function sellerFor(Request $request, array $v): User
     {
         $user = $request->user(); // the route requires a logged-in account
-        if ($user->isAdmin()) { // an admin posting for a customer: the ad goes to the customer's account
+        if ($user->isAdmin() || $user->isAgent()) { // an admin or agent posting for a customer: the ad goes to the customer's account
             $user = Notifier::channel() === 'mail' && ! empty($v['email'])
                 ? User::firstOrCreate(['email' => $v['email']], ['name' => $v['name']])
                 : User::firstOrCreate(['phone' => $v['phone']], ['name' => $v['name'], 'email' => $v['email'] ?? null]);

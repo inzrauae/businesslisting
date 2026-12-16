@@ -18,6 +18,7 @@
     ['admin.listings.index', 'Ads', 'M4 4h16v16H4zM4 9h16M9 9v11', \App\Models\Listing::where('status', 'pending')->count()],
     ['admin.payments.index', 'Payments', 'M3 6h18v12H3zM3 10h18M7 15h3', \App\Models\Payment::where('status', 'pending')->count()],
     ['admin.messages.index', 'Messages', 'M4 5h16v11H8l-4 4z', \App\Models\ContactMessage::where('status', 'new')->count()],
+    ['admin.brokers.index', 'Brokers', 'M3 7h18v13H3zM8 7V4h8v3M3 12h18', \App\Models\BrokerSubscription::where('status', 'pending')->count()],
     ['admin.agents.index', 'Agents', 'M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c.8-3 3-5 6-5s5.2 2 6 5M14 15.2c.6-.1 1.3-.2 2-.2 3 0 5.2 2 6 5', null],
     ['admin.users.index', 'Users', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6', null],
     ['admin.settings', 'Settings', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2l-1-2-3 1 .5 2L6 8.5 4 8l-1 3 2 1v0l-2 1 1 3 2-.5 1.5 1.5-.5 2 3 1 1-2h2l1 2 3-1-.5-2 1.5-1.5 2 .5 1-3z', null],

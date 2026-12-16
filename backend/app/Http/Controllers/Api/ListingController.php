@@ -69,7 +69,16 @@ class ListingController extends Controller
             'phone' => Phone::normalize($request->input('phone')) ?? $request->input('phone'),
             'email' => $request->filled('email') ? mb_strtolower(trim((string) $request->input('email'))) : null,
         ]);
-        $plan = Plan::where('key', $request->input('plan'))->where('is_active', true)->first();
+        // "broker": the ad comes out of the seller's paid broker package (its ad level, no payment per ad)
+        $broker = null;
+        if ($request->input('plan') === 'broker') {
+            $broker = $request->user()?->isAgent() ? null : $request->user()?->usableBrokerSubscription();
+            if (! $broker) {
+                throw ValidationException::withMessages(['plan' => 'Your broker package has no ads left or has ended. Please choose another package.']);
+            }
+            $request->merge(['plan' => $broker->plan->key]);
+        }
+        $plan = $broker ? $broker->plan : Plan::where('key', $request->input('plan'))->where('is_active', true)->first();
         // in email mode we need an address for the login code, approval and buyer messages
         // an agent posts for a customer, so the customer's email is always needed
         $needEmail = Notifier::channel() === 'mail' && (! ($request->user()?->email) || $request->user()?->isAgent());
@@ -133,10 +142,11 @@ class ListingController extends Controller
         $allowed = Listing::FEATURES[$v['group'] === 'vehicle' ? 'vehicle' : ($v['cat'] === 'land' ? 'land' : 'property')];
         $features = array_values(array_intersect($allowed, $v['features'] ?? [])); // keeps the list order
 
-        $listing = DB::transaction(function () use ($v, $user, $agent, $plan, $deal, $rentPeriod, $specs, $details, $features) {
+        $listing = DB::transaction(function () use ($v, $user, $agent, $broker, $plan, $deal, $rentPeriod, $specs, $details, $features) {
             $listing = Listing::create([
                 'user_id' => $user->id,
                 'agent_id' => $agent?->id,
+                'broker_subscription_id' => $broker?->id,
                 'category_id' => Category::where('key', $v['cat'])->value('id'),
                 'district_id' => District::where('name', $v['district'])->value('id'),
                 'plan_id' => $plan->id,
@@ -147,7 +157,7 @@ class ListingController extends Controller
                 'contact_name' => $v['name'], 'contact_phone' => $v['phone'], 'whatsapp' => (bool) ($v['whatsapp'] ?? true),
                 'status' => 'pending',
             ]);
-            if (! $plan->isFree()) {
+            if (! $plan->isFree() && ! $broker) {
                 Payment::create(['listing_id' => $listing->id, 'user_id' => $user->id, 'plan_id' => $plan->id, 'amount' => $plan->price]);
             }
 
@@ -165,11 +175,12 @@ class ListingController extends Controller
 
         $listing->refresh();
         $live = $listing->status === 'active';
-        $bank = $plan->isFree() ? null : Setting::get('bank_details');
+        $bank = $plan->isFree() || $broker ? null : Setting::get('bank_details');
         $notifier->toUser($user, "We received your ad {$listing->ref}", $live ? 'Your ad is live' : 'Thanks, we received your ad',
             array_values(array_filter([
                 "Ad ID: {$listing->ref} — {$listing->title}",
-                "Package: {$plan->name}" . ($plan->isFree() ? ' (free)' : ' — ' . $plan->priceLabel()),
+                $broker ? "Package: {$plan->name}, from your broker package {$broker->name} ({$broker->remaining()} of {$broker->ads_limit} ads left)"
+                    : "Package: {$plan->name}" . ($plan->isFree() ? ' (free)' : ' — ' . $plan->priceLabel()),
                 $live ? null : 'Our team will review your ad and contact you. You will get an email when it goes live.',
                 $bank ? "Please pay {$plan->priceLabel()} using these details and use {$listing->ref} as the reference:" : null,
                 $bank,
@@ -187,8 +198,9 @@ class ListingController extends Controller
             'email' => $user->email,
             'agent' => $agent?->agent_code,
             'plan' => $plan->name,
-            'amount' => $plan->price,
-            'bank_details' => $plan->isFree() ? null : Setting::get('bank_details'),
+            'amount' => $broker ? 0 : $plan->price,
+            'bank_details' => $bank,
+            'broker' => $broker ? ['name' => $broker->name, 'left' => $broker->remaining(), 'limit' => $broker->ads_limit] : null,
             'url' => route('ad', $listing->ref),
         ], 201);
     }

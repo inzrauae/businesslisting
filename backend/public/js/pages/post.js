@@ -83,8 +83,21 @@ function renderExtra() {
 f.title.addEventListener('input', () => { $('#titleCount').textContent = f.title.value.length; });
 
 /* ---------- step 3: package ---------- */
-const startPlan = PLANS.find(p => p.key === qs.get('plan'))?.key || 'free';
-$('#pkgGrid').innerHTML = PLANS.map(p => `
+// a broker with a paid broker package posts from it (no payment per ad); its ads get the package's ad level
+const BROKER = USER?.broker && PLANS.find(p => p.key === USER.broker.plan)
+  ? { ...PLANS.find(p => p.key === USER.broker.plan), key: 'broker', name: USER.broker.name, price: 'Included', ribbon: 'Your broker package' } : null;
+const startPlan = PLANS.find(p => p.key === qs.get('plan'))?.key || (BROKER ? 'broker' : 'free');
+$('#pkgGrid').innerHTML = (BROKER ? `
+  <label class="pkg pkg-broker">
+    <input type="radio" name="plan" value="broker"${startPlan === 'broker' ? ' checked' : ''}>
+    <span class="pkg-body">
+      <em>Your broker package</em>
+      <b>${esc(BROKER.name)}</b>
+      <strong>${USER.broker.left} of ${USER.broker.limit} ads left</strong>
+      <small>No payment for this ad · until ${esc(USER.broker.ends)}</small>
+      <ul><li>Posted as a ${esc(PLANS.find(p => p.key === USER.broker.plan).name)} ad</li><li>${BROKER.dur} · ${BROKER.photos} photos</li>${BROKER.list.slice(2).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    </span>
+  </label>` : '') + PLANS.map(p => `
   <label class="pkg${p.key === 'standard' ? ' pkg-popular' : ''}">
     <input type="radio" name="plan" value="${p.key}"${p.key === startPlan ? ' checked' : ''}>
     <span class="pkg-body">
@@ -95,7 +108,7 @@ $('#pkgGrid').innerHTML = PLANS.map(p => `
       <ul>${p.list.slice(2).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
     </span>
   </label>`).join('');
-const plan = () => PLANS.find(p => p.key === f.plan.value);
+const plan = () => (f.plan.value === 'broker' ? BROKER : PLANS.find(p => p.key === f.plan.value));
 function syncPlan() {
   const p = plan();
   $('#pkgName').textContent = p.name;
@@ -219,7 +232,9 @@ async function submitAd() {
   try {
     const res = await api('/api/listings', { method: 'POST', form: fd });
     $('#refNo').textContent = res.ref;
-    $('#successText').textContent = res.amount
+    $('#successText').textContent = res.broker
+      ? `Posted from your ${res.broker.name} package (${res.broker.left} of ${res.broker.limit} ads left). No payment is needed. Our team will review it and it goes live soon.`
+      : res.amount
       ? `Your ${res.plan} package costs Rs. ${Number(res.amount).toLocaleString('en-US')}. Pay using the details below and use ${res.ref} as the reference. Our team will call ${val('phone')} to confirm, and your ad goes live after review.`
       : `Our team will review your ad. Free ads usually go live within one working day.`;
     if (res.email) $('#successText').textContent += ` We sent the details to ${res.email}, and we will email you when it goes live.`;

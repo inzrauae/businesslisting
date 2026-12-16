@@ -35,14 +35,14 @@
     <thead><tr><th>Ad</th><th>Price</th><th>Package</th><th>Seller</th><th>Status</th><th>Views</th><th></th></tr></thead>
     <tbody>
     @forelse ($listings as $l)
-      @php $paid = $l->plan->isFree() || $l->payments->firstWhere('status', 'paid'); @endphp
+      @php $paid = $l->plan->isFree() || $l->broker_subscription_id || $l->payments->firstWhere('status', 'paid'); @endphp
       <tr>
         <td><a class="ad-cell" href="{{ route('admin.listings.show', $l) }}">
           @if ($l->photos->first())<img src="{{ $l->photos->first()->thumbUrl() }}" alt="">@else<span class="ph"></span>@endif
           <span><b>{{ \Illuminate\Support\Str::limit($l->title, 55) }}</b><small>{{ $l->ref }} · {{ $l->category->name }}@if ($l->deal === 'rent') <span class="b b-rent">For rent</span>@endif · {{ $l->district->name }}</small></span>
         </a></td>
         <td class="nowrap">Rs. {{ number_format($l->price) }}@if ($l->deal === 'rent')<br><span class="muted small">per {{ $l->rent_period ?: 'month' }}</span>@endif</td>
-        <td><span class="b b-{{ $l->plan->key }}">{{ $l->plan->name }}</span>@if ($l->isVerifiedAd()) <span class="b b-active" title="Verified ad">✔ Verified</span>@endif @unless ($paid)<br><span class="b b-pending" style="margin-top:4px">Unpaid</span>@endunless</td>
+        <td><span class="b b-{{ $l->plan->key }}">{{ $l->plan->name }}</span>@if ($l->isVerifiedAd()) <span class="b b-active" title="Verified ad">✔ Verified</span>@endif @if ($l->broker_subscription_id)<br><span class="b b-offer" style="margin-top:4px">Broker package</span>@endif @unless ($paid)<br><span class="b b-pending" style="margin-top:4px">Unpaid</span>@endunless</td>
         <td class="small">{{ $l->contact_name }}<br><span class="muted">{{ $l->contact_phone }}</span>@if ($l->user?->is_verified) ✔@endif @if ($l->agent)<br><span class="b b-offer" title="{{ $l->agent->name }}">Agent {{ $l->agent->agent_code }}</span>@endif</td>
         <td><span class="b b-{{ $l->status }}">{{ $l->isLive() ? 'live' : $l->status }}</span>
           @if ($l->expires_at && $l->status === 'active')<br><span class="muted small">until {{ $l->expires_at->format('d M') }}</span>@endif</td>

@@ -69,6 +69,7 @@ Route::prefix('api')->name('api.')->group(function () {
         Route::get('saved', [Api\AccountController::class, 'saved'])->name('saved');
         Route::post('saved/{ref}', [Api\AccountController::class, 'toggleSaved'])->name('saved.toggle');
         Route::get('my/listings', [Api\AccountController::class, 'myListings'])->name('my.listings');
+        Route::post('broker/subscribe', [Api\BrokerController::class, 'subscribe'])->middleware('throttle:forms')->name('broker.subscribe');
         Route::post('my/listings/{ref}/edit', [Api\AccountController::class, 'update'])->middleware('throttle:forms')->name('my.update');
         Route::post('my/listings/{ref}/sold', [Api\AccountController::class, 'markSold'])->name('my.sold');
         Route::post('my/listings/{ref}/upgrade', [Api\AccountController::class, 'upgrade'])->middleware('throttle:forms')->name('my.upgrade');
@@ -118,6 +119,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('payments', [Admin\PaymentController::class, 'index'])->name('payments.index');
         Route::post('payments/{payment}/paid', [Admin\PaymentController::class, 'markPaid'])->name('payments.paid');
         Route::post('payments/{payment}/cancel', [Admin\PaymentController::class, 'cancel'])->name('payments.cancel');
+
+        Route::get('brokers', [Admin\BrokerController::class, 'index'])->name('brokers.index');
+        Route::post('brokers/packages', [Admin\BrokerController::class, 'storePackage'])->name('brokers.packages.store');
+        Route::put('brokers/packages/{package}', [Admin\BrokerController::class, 'updatePackage'])->name('brokers.packages.update');
+        Route::delete('brokers/packages/{package}', [Admin\BrokerController::class, 'destroyPackage'])->name('brokers.packages.destroy');
+        Route::post('brokers/orders/{sub}/paid', [Admin\BrokerController::class, 'activate'])->name('brokers.activate');
+        Route::post('brokers/orders/{sub}/cancel', [Admin\BrokerController::class, 'cancel'])->name('brokers.cancel');
 
         Route::get('agents', [Admin\AgentController::class, 'index'])->name('agents.index');
         Route::post('agents', [Admin\AgentController::class, 'store'])->name('agents.store');

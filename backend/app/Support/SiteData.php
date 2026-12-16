@@ -28,6 +28,10 @@ class SiteData
                 'phone' => $user->phone ?: $user->listings()->latest()->value('contact_phone'),
                 'email' => $user->email,
                 'agent' => $user->isAgent() ? $user->agent_code : null,
+                'broker' => ($b = $user->isAgent() ? null : $user->usableBrokerSubscription()) ? [
+                    'name' => $b->name, 'left' => $b->remaining(), 'limit' => $b->ads_limit,
+                    'ends' => $b->ends_at->format('j M Y'), 'plan' => $b->plan?->key,
+                ] : null,
                 'saved' => $user->savedListings()->pluck('ref'),
             ] : null,
             'page' => $page,

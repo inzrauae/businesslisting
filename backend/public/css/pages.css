@@ -291,6 +291,9 @@ textarea.input{height:auto;padding:12px;resize:vertical;line-height:1.5}
 .pkg-body{position:relative;display:grid;gap:2px;padding:16px;border:1.5px solid var(--line);border-radius:14px;cursor:pointer;transition:.2s;height:100%}
 .pkg-body em{position:absolute;top:-10px;right:12px;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:var(--black);color:var(--gold);padding:3px 8px;border-radius:5px}
 .pkg.pkg-popular .pkg-body em{background:var(--gold);color:var(--black)}
+.pkg.pkg-broker{grid-column:1/-1}
+.pkg.pkg-broker .pkg-body{border-color:var(--black)}
+.pkg.pkg-broker .pkg-body strong{font-size:20px}
 .pkg-body b{font-size:16px;font-family:var(--font-head)}
 .pkg-body strong{font-family:var(--font-head);font-size:24px}
 .pkg-body small{font-size:12.5px;color:var(--gold-600);font-weight:700}
@@ -827,3 +830,12 @@ textarea.input{font:inherit}
 .agent-table tfoot td{font-weight:700;border-bottom:0}
 .agent-h2{font-family:var(--font-head);font-size:20px;margin:8px 0 0}
 @media (max-width:760px){.agent-stats{grid-template-columns:1fr 1fr}.agent-table th,.agent-table td{padding:8px 10px}}
+
+/* ---------- broker packages (Packages page, My Ads) ---------- */
+.broker-grid{grid-template-columns:repeat(auto-fit,minmax(260px,340px));justify-content:center}
+.broker-plan{border-color:var(--black)}
+.broker-result{max-width:720px;margin:22px auto 0;border:1.5px solid var(--gold);background:var(--gold-50);border-radius:14px;padding:16px 18px;display:grid;gap:8px}
+.broker-result p{margin:0}
+.broker-result pre{white-space:pre-wrap;font:inherit;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0}
+.broker-box{border:1.5px solid var(--black);border-radius:14px;padding:14px 16px;margin-bottom:18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;background:#fff}
+.broker-box p{margin:2px 0 0}

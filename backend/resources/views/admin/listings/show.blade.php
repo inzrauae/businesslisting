@@ -17,7 +17,7 @@
         <dt>Price</dt><dd>{{ \App\Support\Seo::price($l) }}{{ $l->negotiable ? ' (negotiable)' : '' }}</dd>
         <dt>Category</dt><dd>{{ $l->category->name }} · {{ $l->deal === 'rent' ? 'For rent' : 'For sale' }}</dd>
         <dt>Location</dt><dd>{{ $l->town }}, {{ $l->district->name }}</dd>
-        <dt>Package</dt><dd><span class="b b-{{ $l->plan->key }}">{{ $l->plan->name }}</span> {{ $l->plan->priceLabel() }} · {{ $l->plan->durationLabel() }} · {{ $l->plan->photo_limit }} photos</dd>
+        <dt>Package</dt><dd><span class="b b-{{ $l->plan->key }}">{{ $l->plan->name }}</span> @if ($l->brokerSubscription)<a class="link" href="{{ route('admin.brokers.index', ['status' => 'all']) }}">from broker package {{ $l->brokerSubscription->name }} ({{ $l->brokerSubscription->ref() }})</a> · @else{{ $l->plan->priceLabel() }} · @endif{{ $l->plan->durationLabel() }} · {{ $l->plan->photo_limit }} photos</dd>
         <dt>Agent</dt><dd>@if ($l->agent)<a class="link" href="{{ route('admin.agents.index') }}">{{ $l->agent->agent_code }}</a> · {{ $l->agent->name }}@if ($l->first_published_at) <span class="muted small">(counted {{ $l->first_published_at->format('M Y') }}{{ $l->agent_commission !== null ? ', Rs. ' . number_format($l->agent_commission) : '' }})</span>@endif @else<span class="muted">None</span>@endif</dd>
         <dt>Submitted</dt><dd>{{ $l->created_at->format('d M Y, g:i a') }} ({{ $l->created_at->diffForHumans() }})</dd>
         @if ($l->published_at)<dt>Live</dt><dd>{{ $l->published_at->format('d M Y') }} → {{ $l->expires_at?->format('d M Y') }}</dd>@endif
@@ -136,7 +136,9 @@
 
     <div class="card">
       <h2>Payment</h2>
-      @if ($l->plan->isFree())
+      @if ($l->broker_subscription_id)
+        <p class="muted">Posted from a paid broker package. No payment needed for this ad.</p>
+      @elseif ($l->plan->isFree())
         <p class="muted">Free package. No payment needed.</p>
       @else
         @foreach ($l->payments as $p)

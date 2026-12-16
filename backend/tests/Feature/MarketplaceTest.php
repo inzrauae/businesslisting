@@ -907,4 +907,58 @@ class MarketplaceTest extends TestCase
         $this->postJson('/api/listings', $this->adPayload(['agent' => 'AG001']))->assertUnprocessable()->assertJsonValidationErrors('agent');
         $this->get('/agent')->assertForbidden();
     }
+
+    public function test_broker_package_lets_a_broker_post_many_ads_without_paying_per_ad(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $admin = $this->admin();
+        $standard = Plan::where('key', 'standard')->first();
+
+        // admin adds a small package: 2 Standard ads for 1 month
+        $this->actingAs($admin, 'admin')->post('/admin/brokers/packages', ['name' => 'Broker Mini', 'ads_limit' => 2, 'months' => 1, 'price' => 700, 'plan_id' => $standard->id])->assertSessionHas('ok');
+        $pkg = \App\Models\BrokerPackage::where('name', 'Broker Mini')->first();
+        $this->get('/packages')->assertOk()->assertSee('Broker Packages')->assertSee('Broker Mini')->assertSee('Broker 30');
+
+        // the broker reserves it: pending, nothing can be posted from it yet
+        $broker = User::create(['name' => 'Ravi Broker', 'email' => 'ravi@broker.lk']);
+        $this->postJson('/api/broker/subscribe', ['package' => $pkg->id])->assertUnauthorized();
+        $ref = $this->actingAs($broker, 'web')->postJson('/api/broker/subscribe', ['package' => $pkg->id])->assertCreated()->assertJsonPath('price', 'Rs. 700')->json('ref');
+        Mail::assertSent(NoticeMail::class, fn ($m) => $m->hasTo('ravi@broker.lk') && str_contains($m->subjectLine, $ref));
+        $this->get('/my-ads')->assertOk()->assertSee('Waiting for payment');
+        $form = fn () => $this->adPayload(['email' => 'ravi@broker.lk', 'plan' => 'broker']);
+        $this->postJson('/api/listings', $form())->assertUnprocessable()->assertJsonValidationErrors('plan');
+
+        // admin records the payment: the package starts
+        $sub = \App\Models\BrokerSubscription::first();
+        $this->actingAs($admin, 'admin')->get('/admin/brokers')->assertOk()->assertSee($ref)->assertSee('Ravi Broker');
+        $this->actingAs($admin, 'admin')->post("/admin/brokers/orders/{$sub->id}/paid", ['method' => 'bank_transfer', 'reference' => 'SLIP9'])->assertSessionHas('ok');
+        $this->assertTrue($sub->fresh()->isRunning());
+        $this->assertSame('broker', $broker->fresh()->seller_type);
+        $boot = $this->actingAs($broker->fresh(), 'web')->get('/post-ad')->viewData('boot');
+        $this->assertSame(['Broker Mini', 2, 'standard'], [$boot['user']['broker']['name'], $boot['user']['broker']['left'], $boot['user']['broker']['plan']]);
+
+        // two ads from the package: Standard, no payment, ready to approve; then it is used up
+        $first = $this->postJson('/api/listings', $form())->assertCreated()->assertJsonPath('amount', 0)->assertJsonPath('broker.left', 1)->json('ref');
+        $ad = Listing::where('ref', $first)->first();
+        $this->assertSame('standard', $ad->plan->key);
+        $this->assertSame(0, Payment::where('listing_id', $ad->id)->count());
+        $this->assertFalse($ad->needsPayment());
+        $this->postJson('/api/listings', $form())->assertCreated()->assertJsonPath('broker.left', 0);
+        $this->postJson('/api/listings', $form())->assertUnprocessable()->assertJsonValidationErrors('plan');
+
+        // a rejected ad gives its place back
+        $this->actingAs($admin, 'admin')->post("/admin/listings/{$first}/reject", ['reason' => 'Duplicate ad.']);
+        $this->assertSame(1, $sub->fresh()->remaining());
+        $this->actingAs($admin, 'admin')->post('/admin/listings/' . Listing::where('broker_subscription_id', $sub->id)->where('status', 'pending')->value('ref') . '/approve')
+            ->assertSessionHas('ok')->assertSessionDoesntHaveErrors();
+
+        // after the end date nothing more can be posted
+        $sub->update(['ends_at' => now()->subMinute()]);
+        $this->postJson('/api/listings', $form())->assertUnprocessable()->assertJsonValidationErrors('plan');
+
+        // admin can hide or delete packages; one with orders is only hidden
+        $this->actingAs($admin, 'admin')->delete("/admin/brokers/packages/{$pkg->id}")->assertSessionHas('ok');
+        $this->assertFalse($pkg->fresh()->is_active);
+        $this->get('/packages')->assertDontSee('Broker Mini');
+    }
 }

@@ -32,6 +32,38 @@
   </div>
 </section>
 
+@if ($brokerPackages->isNotEmpty())
+<section class="section" id="brokers">
+  <div class="container">
+    <div class="section-head center"><div><p class="eyebrow">For brokers &amp; dealers</p><h2>Broker Packages</h2>
+      <p class="muted">Post many ads for one price. Pay once, then post your ads during the package period with no payment per ad.</p></div></div>
+    <div class="pricing-grid broker-grid">
+      @foreach ($brokerPackages as $bp)
+        <div class="plan broker-plan">
+          <span class="ribbon">For brokers</span>
+          <div class="plan-name">{{ $bp->name }}</div>
+          <div class="plan-price"><b>Rs. {{ number_format($bp->price) }}</b><span class="per">/ {{ $bp->periodLabel() }}</span></div>
+          <span class="plan-dur">{{ $bp->ads_limit }} ads · {{ $bp->periodLabel() }} · {{ $bp->perAdLabel() }}</span>
+          @if ($bp->description)<p class="plan-desc">{{ $bp->description }}</p>@endif
+          <hr>
+          <ul class="feat-list">
+            <li>Up to {{ $bp->ads_limit }} ads in {{ $bp->periodLabel() }}</li>
+            <li>No payment per ad</li>
+            @if ($bp->plan)
+              <li>Each ad is a {{ $bp->plan->name }} ad: {{ $bp->plan->durationLabel() }} listing, {{ $bp->plan->photo_limit }} photos</li>
+              @foreach (array_slice($bp->plan->featureList(), 2) as $feat)<li>{{ $feat }}</li>@endforeach
+            @endif
+          </ul>
+          <div class="plan-cta"><button type="button" class="btn btn-dark" data-broker-pkg="{{ $bp->id }}" data-name="{{ $bp->name }}" data-price="Rs. {{ number_format($bp->price) }}">Get this package</button></div>
+        </div>
+      @endforeach
+    </div>
+    <div class="broker-result" id="brokerResult" hidden></div>
+    <p class="fine center plans-note">After you choose a package, pay by bank transfer using the reference we give you. Your package starts when we confirm the payment.</p>
+  </div>
+</section>
+@endif
+
 <section class="section alt" id="compare">
   <div class="container">
     <div class="section-head center"><div><p class="eyebrow">Side by side</p><h2>Compare Packages</h2></div></div>
@@ -78,5 +110,24 @@
       ? `<tr class="grp"><td colspan="5">${r[0]}</td></tr>`
       : `<tr><td>${r[0]}</td>${r.slice(1).map(cell).join('')}</tr>`).join('')}
      <tr class="cta-row"><td></td>${PLANS.map(p => `<td><a class="btn btn-sm ${p.btn[1]}" href="/post-ad?plan=${p.key}">Choose</a></td>`).join('')}</tr></tbody>`;
+
+  // broker packages: reserve one, then pay by bank transfer with the reference
+  document.querySelectorAll('[data-broker-pkg]').forEach(btn => btn.addEventListener('click', async () => {
+    if (!USER) { location.href = '/login?next=' + encodeURIComponent('/packages#brokers'); return; }
+    if (!confirm(`Get the ${btn.dataset.name} package for ${btn.dataset.price}?`)) return;
+    btn.disabled = true;
+    try {
+      const res = await api('/api/broker/subscribe', { method: 'POST', body: { package: btn.dataset.brokerPkg } });
+      const box = $('#brokerResult');
+      box.hidden = false;
+      box.innerHTML = `<b>Thank you! Your ${esc(res.name)} package is reserved.</b>
+        <p>Please pay <b>${esc(res.price)}</b> using reference <b>${esc(res.ref)}</b>. Your package starts when we confirm the payment, and we will email you.</p>
+        ${res.bank_details ? `<pre>${esc(res.bank_details)}</pre>` : ''}
+        <p><a class="btn btn-gold" href="${WA(`Hi Trilink, I chose the ${res.name} broker package (${res.ref}). I will send the payment slip here.`)}" target="_blank" rel="noopener">Send payment slip on WhatsApp</a> <a class="btn btn-outline" href="/my-ads">My Ads</a></p>`;
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (err) {
+      toast(err.errors ? Object.values(err.errors)[0][0] : err.message);
+    } finally { btn.disabled = false; }
+  }));
 </script>
 @endpush

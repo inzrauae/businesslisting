@@ -17,6 +17,25 @@
 
 <section class="section">
   <div class="container">
+    @php
+      // the broker's packages that matter now: waiting for payment, or still running
+      $brokerSubs = auth()->user()->brokerSubscriptions()->with('plan')
+          ->where(fn ($q) => $q->where('status', 'pending')->orWhere(fn ($a) => $a->where('status', 'active')->where('ends_at', '>', now())))
+          ->latest()->get();
+    @endphp
+    @foreach ($brokerSubs as $bs)
+      <div class="broker-box">
+        <div>
+          <b>Broker package: {{ $bs->name }}</b> <span class="muted small">({{ $bs->ref() }})</span>
+          @if ($bs->status === 'pending')
+            <p class="small">Waiting for payment: please pay <b>Rs. {{ number_format($bs->price) }}</b> using reference <b>{{ $bs->ref() }}</b>. It starts when we confirm the payment.</p>
+          @else
+            <p class="small"><b>{{ $bs->remaining() }} of {{ $bs->ads_limit }} ads left</b> · until {{ $bs->ends_at->format('j M Y') }} · each ad is a {{ $bs->plan?->name }} ad, no payment per ad.</p>
+          @endif
+        </div>
+        @if ($bs->status === 'active' && $bs->remaining() > 0)<a href="/post-ad" class="btn btn-gold btn-sm">Post from my package</a>@endif
+      </div>
+    @endforeach
     <div class="my-top">
       <div class="seg" id="myTabs">
         <button class="active" data-tab="ads">My ads</button>

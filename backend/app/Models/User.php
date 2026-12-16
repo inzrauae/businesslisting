@@ -45,6 +45,18 @@ class User extends Authenticatable
         return $this->hasMany(Listing::class, 'agent_id');
     }
 
+    public function brokerSubscriptions(): HasMany
+    {
+        return $this->hasMany(BrokerSubscription::class);
+    }
+
+    /** The running broker package with ads left (the one that ends first), or null. */
+    public function usableBrokerSubscription(): ?BrokerSubscription
+    {
+        return $this->brokerSubscriptions()->where('status', 'active')->where('ends_at', '>', now())
+            ->orderBy('ends_at')->get()->first(fn ($s) => $s->remaining() > 0);
+    }
+
     /** An active Trilink field agent: has an agent ID and can use the agent dashboard. */
     public function isAgent(): bool
     {

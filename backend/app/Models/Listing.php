@@ -31,7 +31,7 @@ class Listing extends Model
     ];
 
     protected $fillable = [
-        'ref', 'user_id', 'agent_id', 'agent_plan_id', 'agent_commission', 'category_id', 'district_id', 'plan_id', 'deal', 'rent_period', 'town', 'title', 'description',
+        'ref', 'user_id', 'agent_id', 'agent_plan_id', 'agent_commission', 'broker_subscription_id', 'category_id', 'district_id', 'plan_id', 'deal', 'rent_period', 'town', 'title', 'description',
         'price', 'price_unit', 'reserved_at', 'verified_at', 'negotiable', 'specs', 'details', 'features', 'contact_name', 'contact_phone', 'whatsapp',
         'status', 'rejection_reason', 'published_at', 'first_published_at', 'expires_at', 'views',
     ];
@@ -85,6 +85,7 @@ class Listing extends Model
     /* ---------- relations ---------- */
     public function user(): BelongsTo { return $this->belongsTo(User::class); }
     public function agent(): BelongsTo { return $this->belongsTo(User::class, 'agent_id'); }
+    public function brokerSubscription(): BelongsTo { return $this->belongsTo(BrokerSubscription::class); }
     public function category(): BelongsTo { return $this->belongsTo(Category::class); }
     public function district(): BelongsTo { return $this->belongsTo(District::class); }
     public function plan(): BelongsTo { return $this->belongsTo(Plan::class); }
@@ -187,7 +188,8 @@ class Listing extends Model
 
     public function needsPayment(): bool
     {
-        return ! $this->plan->isFree() && ! $this->payments()->where('status', 'paid')->exists();
+        // ads from a paid broker package need no payment of their own
+        return ! $this->plan->isFree() && ! $this->broker_subscription_id && ! $this->payments()->where('status', 'paid')->exists();
     }
 
     /** Approve and put the ad live for the plan's number of days. */

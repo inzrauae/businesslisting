@@ -153,3 +153,6 @@ dl.kv dd{font-weight:500}
 .agent-edit summary{list-style:none;cursor:pointer}
 .agent-edit summary::-webkit-details-marker{display:none}
 .agent-edit[open] form{position:absolute;right:0;z-index:5;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;width:240px;box-shadow:0 10px 30px rgba(0,0,0,.12);display:block}
+
+.sec-title{font-family:Outfit;font-size:18px;margin:6px 0 10px}
+.pay-form{display:flex;gap:6px;flex-wrap:wrap;align-items:center}

@@ -134,6 +134,7 @@ class SiteController extends Controller
     {
         $plans = Plan::where('is_active', true)->orderBy('sort')->get();
         $faqs = Seo::faqList(['free', 'featured', 'pro', 'alerts', 'pay', 'commission']);
+        $brokerPackages = \App\Models\BrokerPackage::with('plan')->where('is_active', true)->orderBy('sort')->orderBy('price')->get();
 
         return $this->page('packages', [], [
             'jsonld' => Seo::graph(Seo::faqPage($faqs), [
@@ -156,7 +157,7 @@ class SiteController extends Controller
                     ])->values()->all(),
                 ],
             ]),
-        ], ['faqs' => $faqs, 'plans' => $plans]);
+        ], ['faqs' => $faqs, 'plans' => $plans, 'brokerPackages' => $brokerPackages]);
     }
 
     public function contact(): View

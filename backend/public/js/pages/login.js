@@ -106,9 +106,9 @@ cf.addEventListener('submit', async e => {
   const btn = $('button[type=submit]', cf);
   btn.disabled = true;
   try {
-    const res = await api('/api/auth/verify', { method: 'POST', body: { [FIELD]: target, code, saved: Wish.ids() } });
+    await api('/api/auth/verify', { method: 'POST', body: { [FIELD]: target, code, saved: Wish.ids() } });
     toast('Logged in');
-    location.href = res.user?.agent && !qs.get('next') ? '/agent' : NEXT; // agents land on their dashboard
+    location.href = NEXT;
   } catch (err) {
     toast(err.errors?.code?.[0] || err.message);
     boxes.forEach(b => { b.value = ''; });

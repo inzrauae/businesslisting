@@ -846,66 +846,84 @@ class MarketplaceTest extends TestCase
         $this->getJson("/api/listings/by-refs?refs={$paid}")->assertJsonPath('data.0.verified', false);
     }
 
-    public function test_agents_get_credited_for_ads_and_see_monthly_commission(): void
+    public function test_agents_register_log_in_separately_and_get_credited_for_ads(): void
     {
         $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class); // this test posts many ads in a row
         $admin = $this->admin();
         $free = Plan::where('key', 'free')->first();
         $basic = Plan::where('key', 'basic')->first();
-
-        // admin adds two agents (AG001, AG002) and sets the commission per package
-        $this->actingAs($admin, 'admin')->post('/admin/agents', ['name' => 'Nimal Agent', 'email' => 'Nimal@Agent.lk', 'phone' => '0779998881'])->assertSessionHas('ok');
-        $this->actingAs($admin, 'admin')->post('/admin/agents', ['name' => 'Sunil Agent', 'email' => 'sunil@agent.lk'])->assertSessionHas('ok');
-        $this->actingAs($admin, 'admin')->post('/admin/agents', ['name' => 'Again', 'email' => 'nimal@agent.lk'])->assertSessionHasErrors('email');
-        $nimal = User::where('email', 'nimal@agent.lk')->first();
-        $this->assertSame(['AG001', 'AG002'], User::whereNotNull('agent_code')->orderBy('agent_code')->pluck('agent_code')->all());
-        Mail::assertSent(NoticeMail::class, fn ($m) => $m->hasTo('nimal@agent.lk') && str_contains($m->subjectLine, 'AG001'));
         $this->actingAs($admin, 'admin')->put('/admin/agents/commission', ['commission' => [$free->id => 50, $basic->id => 200]])->assertSessionHas('ok');
 
-        // 1) a customer types the agent ID ("ag1" works too); a wrong ID is refused
-        $this->postJson('/api/listings', $this->adPayload(['agent' => 'AG999']))->assertUnprocessable()->assertJsonValidationErrors('agent');
-        $own = $this->postJson('/api/listings', $this->adPayload(['agent' => 'ag1']))->assertCreated()->assertJsonPath('agent', 'AG001')->json('ref');
+        // 1) an agent applies with the registration form (NIC required, bank details can come later)
+        $form = ['name' => 'Nimal Perera', 'email' => 'Nimal@Agent.lk', 'phone' => '0779998881', 'nic' => '199012345678',
+            'address' => '12 Temple Road, Kandy', 'district' => 'Kandy', 'password' => 'agentpass1', 'password_confirmation' => 'agentpass1', 'agree' => 1];
+        $this->get('/agent/register')->assertOk()->assertSee('Become a Trilink agent');
+        $this->post('/agent/register', ['nic' => '123'] + $form)->assertSessionHasErrors('nic');
+        $this->post('/agent/register', $form)->assertRedirect('/agent/login');
+        $nimal = \App\Models\Agent::where('email', 'nimal@agent.lk')->first();
+        $this->assertSame('pending', $nimal->status);
+        $this->assertNull($nimal->code);
 
-        // 2) the agent logs in and posts for a new customer: the ad goes to the customer's account
+        // can't log in before approval; the dashboard needs the agent login (not the website login)
+        $this->post('/agent/login', ['login' => 'nimal@agent.lk', 'password' => 'agentpass1'])->assertSessionHasErrors('login');
+        $this->get('/agent')->assertRedirect('/agent/login');
+        $this->actingAs(User::create(['name' => 'Web User', 'email' => 'web@user.lk']), 'web')->get('/agent')->assertRedirect('/agent/login');
+
+        // 2) admin approves: the agent gets an ID (different from the email) and an email
+        $this->actingAs($admin, 'admin')->get('/admin/agents')->assertOk()->assertSee('New applications')->assertSee('Nimal Perera');
+        $this->actingAs($admin, 'admin')->post("/admin/agents/{$nimal->id}/approve")->assertSessionHas('ok');
+        $nimal->refresh();
+        $this->assertSame(['AG001', 'active'], [$nimal->code, $nimal->status]);
+        Mail::assertSent(NoticeMail::class, fn ($m) => $m->hasTo('nimal@agent.lk') && str_contains($m->subjectLine, 'AG001'));
+
+        // 3) log in with the agent ID; posting needs NIC + bank details first
+        $this->post('/agent/login', ['login' => 'ag1', 'password' => 'wrong'])->assertSessionHasErrors('login');
+        $this->post('/agent/login', ['login' => 'ag1', 'password' => 'agentpass1'])->assertRedirect('/agent');
+        $this->get('/agent')->assertOk()->assertSee('AG001')->assertSee('Please add your NIC and bank details');
+        $this->get('/agent/post-ad')->assertRedirect('/agent/my-details');
+        $this->put('/agent/my-details', ['phone' => '0779998881', 'nic' => '199012345678', 'address' => '12 Temple Road, Kandy',
+            'bank_name' => 'Commercial Bank', 'bank_branch' => 'Kandy', 'account_name' => 'N Perera', 'account_number' => '8001234567'])->assertRedirect('/agent');
+        $this->assertFalse($nimal->fresh()->needsPayDetails());
+        $this->get('/agent/post-ad')->assertOk()->assertSee('posting as Trilink agent')->assertViewHas('boot', fn ($b) => $b['agentMode']['code'] === 'AG001' && $b['user'] === null);
+
+        // 4) the agent posts for a new customer: customer's account, agent ID filled in automatically
         $payload = $this->adPayload(['plan' => 'basic', 'email' => 'customer@test.lk', 'name' => 'Kamala Customer', 'phone' => '0712345678']);
-        $this->actingAs($nimal->fresh(), 'web');
-        $this->get('/post-ad')->assertOk()->assertSee('posting as Trilink agent');
-        $byAgent = $this->postJson('/api/listings', $payload)->assertCreated()->json('ref');
+        $byAgent = $this->post('/api/agent/listings', $payload, ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('agent', 'AG001')->json('ref');
         $ad = Listing::where('ref', $byAgent)->first();
         $this->assertSame('customer@test.lk', $ad->user->email);
-        $this->assertSame($nimal->id, $ad->agent_id);
-        $this->assertSame('AG001', $this->get('/my-ads')->viewData('boot')['user']['agent']);
+        $this->assertTrue([$ad->agent_id, $ad->agent_posted] === [$nimal->id, true]);
 
-        // nothing is counted until the admin approves
-        $this->get('/agent')->assertOk()->assertSee('AG001')->assertViewHas('stats', fn ($s) => $s['ads'] === 0 && $s['pending'] === 2);
+        // 5) a customer posts on their own and types the agent ID ("ag1" works too); a wrong ID is refused
+        $this->postJson('/api/listings', $this->adPayload(['agent' => 'AG999']))->assertUnprocessable()->assertJsonValidationErrors('agent');
+        $own = $this->postJson('/api/listings', $this->adPayload(['agent' => 'ag1']))->assertCreated()->assertJsonPath('agent', 'AG001')->json('ref');
+        $this->assertFalse(Listing::where('ref', $own)->value('agent_posted'));
+        // the agent's personal ads from their normal user account are not counted, even with their own ID
+        $personal = $this->postJson('/api/listings', $this->adPayload(['email' => 'nimal@agent.lk', 'agent' => 'AG001']))->assertCreated()->json('ref');
+        $this->assertNull(Listing::where('ref', $personal)->value('agent_id'));
+
+        // 6) counted only after approval; the dashboard shows agent ads and customer ads separately
         $this->actingAs($admin, 'admin')->post("/admin/listings/{$own}/approve")->assertSessionHas('ok');
         $this->actingAs($admin, 'admin')->post("/admin/listings/{$byAgent}/approve", ['force' => 1])->assertSessionHas('ok');
+        $this->actingAs($nimal->fresh(), 'agent')->get('/agent')->assertOk()->assertSee('Rs. 250')
+            ->assertSee('Ads you posted as an agent')->assertSee('Ads customers posted with your agent ID')
+            ->assertViewHas('stats', fn ($s) => $s['ads'] === 2 && $s['self'] === 1 && $s['customer'] === 1 && $s['commission'] === 250)
+            ->assertViewHas('mine', fn ($m) => $m->pluck('ref')->all() === [$byAgent])
+            ->assertViewHas('customers', fn ($c) => $c->pluck('ref')->all() === [$own]);
 
-        $this->actingAs($nimal->fresh(), 'web');
-        $this->get('/agent')->assertOk()->assertSee('Rs. 250')
-            ->assertViewHas('stats', fn ($s) => $s['ads'] === 2 && $s['commission'] === 250 && $s['plans'][$free->id] === 1 && $s['plans'][$basic->id] === 1);
-
-        // a new rate doesn't change ads already counted
+        // a new rate doesn't change ads already counted; admin sees the split and the CSV has the bank details
         $this->actingAs($admin, 'admin')->put('/admin/agents/commission', ['commission' => [$free->id => 999, $basic->id => 999]]);
-        $this->actingAs($admin, 'admin')->get('/admin/agents')->assertOk()->assertSee('Nimal Agent')
-            ->assertViewHas('totals', fn ($t) => $t['ads'] === 2 && $t['commission'] === 250);
+        $this->actingAs($admin, 'admin')->get('/admin/agents')->assertOk()
+            ->assertViewHas('totals', fn ($t) => $t['ads'] === 2 && $t['self'] === 1 && $t['customer'] === 1 && $t['commission'] === 250);
+        $this->actingAs($admin, 'admin')->get("/admin/agents/{$nimal->id}")->assertOk()->assertSee('8001234567');
         $csv = $this->actingAs($admin, 'admin')->get('/admin/agents/export?month=' . now()->format('Y-m'))->assertOk()->streamedContent();
-        $this->assertStringContainsString('AG001,"Nimal Agent",nimal@agent.lk,0779998881,yes,1,1,0,0,2,250,0', $csv);
+        $this->assertStringContainsString('AG001,"Nimal Perera",199012345678,0779998881,nimal@agent.lk,Active,"Commercial Bank",Kandy,"N Perera",8001234567,1,1,0,0,1,1,2,250,0', $csv);
         $this->actingAs($admin, 'admin')->get('/admin/listings?status=all&agent=AG001')->assertOk()->assertSee($byAgent)->assertSee('Agent AG001');
 
-        // the admin can move an ad to another agent
-        $sunil = User::where('agent_code', 'AG002')->first();
-        $edit = ['title' => $ad->title, 'price' => $ad->price, 'deal' => 'sale', 'category_id' => $ad->category_id, 'district_id' => $ad->district_id,
-            'plan_id' => $ad->plan_id, 'town' => $ad->town, 'description' => $ad->description, 'contact_name' => $ad->contact_name, 'contact_phone' => $ad->contact_phone];
-        $this->actingAs($admin, 'admin')->put("/admin/listings/{$byAgent}", $edit + ['agent_code' => 'ag2'])->assertSessionHas('ok');
-        $this->assertSame($sunil->id, $ad->fresh()->agent_id);
-        $this->assertSame(999, $ad->fresh()->agent_commission);
-
-        // a stopped agent loses the dashboard and the ID can't be used for new ads; ordinary users can't open it
-        $this->actingAs($admin, 'admin')->put("/admin/agents/{$nimal->id}", ['agent_active' => 0])->assertSessionHas('ok');
-        $this->actingAs($nimal->fresh(), 'web')->get('/agent')->assertForbidden();
+        // a stopped agent can't log in or be credited
+        $this->actingAs($admin, 'admin')->put("/admin/agents/{$nimal->id}", ['status' => 'stopped'])->assertSessionHas('ok');
+        auth('agent')->logout();
+        $this->post('/agent/login', ['login' => 'AG001', 'password' => 'agentpass1'])->assertSessionHasErrors('login');
         $this->postJson('/api/listings', $this->adPayload(['agent' => 'AG001']))->assertUnprocessable()->assertJsonValidationErrors('agent');
-        $this->get('/agent')->assertForbidden();
     }
 
     public function test_broker_package_lets_a_broker_post_many_ads_without_paying_per_ad(): void

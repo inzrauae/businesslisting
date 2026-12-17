@@ -135,7 +135,7 @@ function renderLayout() {
       ${navLinks}${extra}
       <div class="drawer-foot">
         <a href="/post-ad" class="btn btn-gold">+ Post Free Ad</a>
-        ${USER?.agent ? '<a href="/agent" class="btn btn-outline-light">Agent dashboard</a>' : ''}
+        ${window.BOOT.agent ? '<a href="/agent" class="btn btn-outline-light">Agent dashboard</a>' : ''}
         ${USER ? `<a href="/my-ads" class="btn btn-outline-light">My Ads</a><button type="button" class="btn btn-outline-light" data-logout>Log out</button>`
                : '<a href="/login" class="btn btn-outline-light">Login / Register</a>'}
         <div class="drawer-contact">
@@ -149,7 +149,7 @@ function renderLayout() {
       <a href="/saved" class="icon-btn hide-mobile" title="Saved ads" aria-label="Saved ads">${icon('heart')}<span class="badge" id="wishCount">0</span></a>
       <a href="/ads" class="icon-btn show-mobile" aria-label="Search">${icon('search')}</a>
       <a href="/saved" class="icon-btn show-mobile" aria-label="Saved ads and alerts">${icon('bell')}<span class="dot-badge" id="wishDot" hidden></span></a>
-      ${USER?.agent ? `<a href="/agent" class="btn btn-ghost btn-sm hide-mobile" title="Agent ${esc(USER.agent)}">Agent</a>` : ''}
+      ${window.BOOT.agent ? `<a href="/agent" class="btn btn-ghost btn-sm hide-mobile" title="Agent ${esc(window.BOOT.agent.code)}">Agent</a>` : ''}
       ${USER ? `<a href="/my-ads" class="btn btn-ghost btn-sm" title="${esc(USER.name)}">My Ads</a><button type="button" class="btn btn-ghost btn-sm hide-mobile" data-logout title="Log out of ${esc(USER.name)}">Log out</button>` : '<a href="/login" class="btn btn-ghost btn-sm">Login</a>'}
       <a href="/post-ad" class="btn btn-gold btn-sm">+ Post Free Ad</a>
       <button class="menu-toggle" id="menuToggle" aria-label="Open menu"><span></span><span></span><span></span></button>
@@ -195,7 +195,7 @@ function renderLayout() {
     </div>
     <div>
       <h5>Company</h5>
-      <a href="/about">About Us</a><a href="/packages">Advertising Packages</a><a href="/how-it-works">How It Works</a><a href="/how-it-works#safety">Safety Tips</a><a href="/contact">Contact &amp; Help</a><a href="/post-ad" class="gold">Post Your Ad Free</a>
+      <a href="/about">About Us</a><a href="/packages">Advertising Packages</a><a href="/how-it-works">How It Works</a><a href="/how-it-works#safety">Safety Tips</a><a href="/contact">Contact &amp; Help</a><a href="/agent/register">Become an Agent</a><a href="/agent/login">Agent Login</a><a href="/post-ad" class="gold">Post Your Ad Free</a>
     </div>
   </div>
   <div class="container footer-trust">

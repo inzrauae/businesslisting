@@ -31,7 +31,7 @@ class Listing extends Model
     ];
 
     protected $fillable = [
-        'ref', 'user_id', 'agent_id', 'agent_plan_id', 'agent_commission', 'broker_subscription_id', 'category_id', 'district_id', 'plan_id', 'deal', 'rent_period', 'town', 'title', 'description',
+        'ref', 'user_id', 'agent_id', 'agent_posted', 'agent_plan_id', 'agent_commission', 'broker_subscription_id', 'category_id', 'district_id', 'plan_id', 'deal', 'rent_period', 'town', 'title', 'description',
         'price', 'price_unit', 'reserved_at', 'verified_at', 'negotiable', 'specs', 'details', 'features', 'contact_name', 'contact_phone', 'whatsapp',
         'status', 'rejection_reason', 'published_at', 'first_published_at', 'expires_at', 'views',
     ];
@@ -47,6 +47,7 @@ class Listing extends Model
         'expires_at' => 'datetime',
         'expiry_reminded_at' => 'datetime',
         'reserved_at' => 'datetime',
+        'agent_posted' => 'boolean',
         'verified_at' => 'datetime',
         'price' => 'integer',
     ];
@@ -84,7 +85,7 @@ class Listing extends Model
 
     /* ---------- relations ---------- */
     public function user(): BelongsTo { return $this->belongsTo(User::class); }
-    public function agent(): BelongsTo { return $this->belongsTo(User::class, 'agent_id'); }
+    public function agent(): BelongsTo { return $this->belongsTo(Agent::class); }
     public function brokerSubscription(): BelongsTo { return $this->belongsTo(BrokerSubscription::class); }
     public function category(): BelongsTo { return $this->belongsTo(Category::class); }
     public function district(): BelongsTo { return $this->belongsTo(District::class); }

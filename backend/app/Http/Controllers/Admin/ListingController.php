@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Agent;
 use App\Models\Category;
 use App\Models\District;
 use App\Models\Listing;
@@ -39,7 +40,7 @@ class ListingController extends Controller
             $q->whereHas('category', fn ($c) => $c->where('group', $group));
         }
         if ($code = trim((string) $request->query('agent'))) {
-            $q->whereHas('agent', fn ($a) => $a->where('agent_code', strtoupper($code)));
+            $q->whereHas('agent', fn ($a) => $a->where('code', Agent::normalizeCode($code)));
         }
         if ($plan = $request->query('plan')) {
             $q->whereHas('plan', fn ($p) => $p->where('key', $plan));
@@ -109,9 +110,9 @@ class ListingController extends Controller
         $v['price_unit'] = $v['deal'] === 'sale' && ($v['price_unit'] ?? '') === 'perch' ? 'perch' : null;
 
         // the agent credited for the ad (any agent, also a stopped one, so old ads can be corrected)
-        $code = User::normalizeAgentCode($v['agent_code'] ?? null);
+        $code = Agent::normalizeCode($v['agent_code'] ?? null);
         unset($v['agent_code']);
-        $agent = $code === '' ? null : User::where('agent_code', $code)->first();
+        $agent = $code === '' ? null : Agent::where('code', $code)->first();
         if ($code !== '' && ! $agent) {
             return back()->withInput()->withErrors(['agent_code' => "There is no agent with ID {$code}."]);
         }

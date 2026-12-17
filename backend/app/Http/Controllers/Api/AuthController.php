@@ -114,6 +114,6 @@ class AuthController extends Controller
 
     private function me(User $u): array
     {
-        return ['name' => $u->name, 'phone' => $u->phone, 'email' => $u->email, 'agent' => $u->isAgent() ? $u->agent_code : null, 'saved' => $u->savedListings()->pluck('ref')];
+        return ['name' => $u->name, 'phone' => $u->phone, 'email' => $u->email, 'saved' => $u->savedListings()->pluck('ref')];
     }
 }

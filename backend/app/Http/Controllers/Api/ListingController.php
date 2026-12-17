@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Agent;
 use App\Models\Category;
 use App\Models\District;
 use App\Models\Inquiry;
@@ -17,6 +18,7 @@ use App\Support\Phone;
 use App\Support\SiteData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -65,6 +67,27 @@ class ListingController extends Controller
     /** POST /api/listings — a seller submits a new ad (goes to admin review). */
     public function store(Request $request, ImageService $images, Notifier $notifier): JsonResponse
     {
+        return $this->createAd($request, $images, $notifier, Auth::guard('web')->user(), null);
+    }
+
+    /** POST /api/agent/listings — an agent posts an ad for a customer from the agent account. */
+    public function storeForAgent(Request $request, ImageService $images, Notifier $notifier): JsonResponse
+    {
+        $agent = Auth::guard('agent')->user();
+        abort_unless($agent?->isActive(), 403, 'Your agent account is not active.');
+        if ($agent->needsPayDetails()) {
+            throw ValidationException::withMessages(['agent' => 'Please add your NIC and bank details in "My details" before posting ads.']);
+        }
+
+        return $this->createAd($request, $images, $notifier, null, $agent);
+    }
+
+    /**
+     * Shared by both: $poster is the logged-in website user (their own ad), or $postingAgent is the agent
+     * posting for a customer (the ad goes into the customer's account and is credited to the agent).
+     */
+    private function createAd(Request $request, ImageService $images, Notifier $notifier, ?User $poster, ?Agent $postingAgent): JsonResponse
+    {
         $request->merge([
             'phone' => Phone::normalize($request->input('phone')) ?? $request->input('phone'),
             'email' => $request->filled('email') ? mb_strtolower(trim((string) $request->input('email'))) : null,
@@ -72,7 +95,7 @@ class ListingController extends Controller
         // "broker": the ad comes out of the seller's paid broker package (its ad level, no payment per ad)
         $broker = null;
         if ($request->input('plan') === 'broker') {
-            $broker = $request->user()?->isAgent() ? null : $request->user()?->usableBrokerSubscription();
+            $broker = $postingAgent ? null : $poster?->usableBrokerSubscription();
             if (! $broker) {
                 throw ValidationException::withMessages(['plan' => 'Your broker package has no ads left or has ended. Please choose another package.']);
             }
@@ -81,7 +104,7 @@ class ListingController extends Controller
         $plan = $broker ? $broker->plan : Plan::where('key', $request->input('plan'))->where('is_active', true)->first();
         // in email mode we need an address for the login code, approval and buyer messages
         // an agent posts for a customer, so the customer's email is always needed
-        $needEmail = Notifier::channel() === 'mail' && (! ($request->user()?->email) || $request->user()?->isAgent());
+        $needEmail = Notifier::channel() === 'mail' && ($postingAgent || ! $poster?->email);
 
         $v = $request->validate([
             'group' => 'required|in:property,vehicle',
@@ -123,18 +146,17 @@ class ListingController extends Controller
             'photos.*.image' => 'Please add photos only (JPG, PNG or WEBP).',
             'photos.*.mimes' => 'Please add photos only (JPG, PNG or WEBP).']);
 
-        // the Trilink agent credited for this ad: the logged-in agent, or the optional Agent ID on the form
-        $poster = $request->user();
-        $agent = $poster->isAgent() ? $poster : null;
+        // the Trilink agent credited for this ad: the agent posting it, or the optional Agent ID a customer typed
+        $agent = $postingAgent;
         if (! $agent && filled($v['agent'] ?? null)) {
-            $agent = User::findAgent($v['agent']);
+            $agent = Agent::findActive($v['agent']);
             if (! $agent) {
                 throw ValidationException::withMessages(['agent' => 'No Trilink agent has this ID. Check the ID with your agent, or leave it empty.']);
             }
         }
-        $user = $this->sellerFor($request, $v);
-        if ($agent && $user->is($agent) && ! $poster->isAgent()) {
-            $agent = null; // an agent can't credit themselves by typing their own ID into a personal ad
+        $user = $this->sellerFor($v, $poster);
+        if ($agent && ! $postingAgent && $user->email && $user->email === $agent->email) {
+            $agent = null; // an agent's own ads from their user account are not counted
         }
         $deal = $v['deal'] ?? 'sale';
         $rentPeriod = $deal === 'rent' ? ($v['rent_period'] ?? ($v['group'] === 'vehicle' ? 'day' : 'month')) : null;
@@ -142,10 +164,11 @@ class ListingController extends Controller
         $allowed = Listing::FEATURES[$v['group'] === 'vehicle' ? 'vehicle' : ($v['cat'] === 'land' ? 'land' : 'property')];
         $features = array_values(array_intersect($allowed, $v['features'] ?? [])); // keeps the list order
 
-        $listing = DB::transaction(function () use ($v, $user, $agent, $broker, $plan, $deal, $rentPeriod, $specs, $details, $features) {
+        $listing = DB::transaction(function () use ($v, $user, $agent, $postingAgent, $broker, $plan, $deal, $rentPeriod, $specs, $details, $features) {
             $listing = Listing::create([
                 'user_id' => $user->id,
                 'agent_id' => $agent?->id,
+                'agent_posted' => (bool) $postingAgent,
                 'broker_subscription_id' => $broker?->id,
                 'category_id' => Category::where('key', $v['cat'])->value('id'),
                 'district_id' => District::where('name', $v['district'])->value('id'),
@@ -189,14 +212,14 @@ class ListingController extends Controller
         $notifier->toAdmins("New ad {$listing->ref} ({$plan->name}) waiting for review", array_values(array_filter([
             "{$v['title']} — Rs. " . number_format($v['price']),
             "From {$v['name']}, {$v['phone']}" . ($user->email ? ", {$user->email}" : ''),
-            $agent ? "Agent: {$agent->agent_code} ({$agent->name})" : null,
+            $agent ? "Agent: {$agent->code} ({$agent->name})" . ($postingAgent ? ', posted from the agent account' : ', ID typed by the customer') : null,
         ])), route('admin.listings.show', $listing->ref));
 
         return response()->json([
             'ref' => $listing->ref,
             'status' => $listing->status,
             'email' => $user->email,
-            'agent' => $agent?->agent_code,
+            'agent' => $agent?->code,
             'plan' => $plan->name,
             'amount' => $broker ? 0 : $plan->price,
             'bank_details' => $bank,
@@ -249,11 +272,11 @@ class ListingController extends Controller
         return response()->json(['ok' => true, 'message' => $v['type'] === 'offer' ? 'Your offer was sent to the seller.' : 'Your message was sent to the seller.']);
     }
 
-    /** The logged-in user, or an account created from the phone number (verified later by our team). */
-    private function sellerFor(Request $request, array $v): User
+    /** The logged-in user, or (agent or admin posting for a customer) the customer's account by email or phone. */
+    private function sellerFor(array $v, ?User $poster): User
     {
-        $user = $request->user(); // the route requires a logged-in account
-        if ($user->isAdmin() || $user->isAgent()) { // an admin or agent posting for a customer: the ad goes to the customer's account
+        $user = $poster;
+        if (! $user || $user->isAdmin()) {
             $user = Notifier::channel() === 'mail' && ! empty($v['email'])
                 ? User::firstOrCreate(['email' => $v['email']], ['name' => $v['name']])
                 : User::firstOrCreate(['phone' => $v['phone']], ['name' => $v['name'], 'email' => $v['email'] ?? null]);

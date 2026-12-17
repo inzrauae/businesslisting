@@ -31,7 +31,8 @@ class AgentStats
     }
 
     /**
-     * [agent_id => ['plans' => [plan_id => count], 'rs' => [plan_id => Rs.], 'ads' => total, 'commission' => Rs., 'pending' => n]]
+     * [agent_id => ['plans' => [plan_id => count], 'rs' => [plan_id => Rs.], 'ads' => total, 'self' => posted by the agent,
+     *   'customer' => posted by customers with the agent ID, 'commission' => Rs., 'pending' => n]]
      *
      * @param  int[]|null  $agentIds  only these agents (null = all)
      */
@@ -40,8 +41,8 @@ class AgentStats
         $published = Listing::withTrashed()->whereNotNull('agent_id')
             ->whereBetween('first_published_at', [$month, $month->endOfMonth()])
             ->when($agentIds !== null, fn ($q) => $q->whereIn('agent_id', $agentIds))
-            ->selectRaw('agent_id, coalesce(agent_plan_id, plan_id) as pid, count(*) as n, sum(coalesce(agent_commission, 0)) as rs')
-            ->groupBy('agent_id', 'pid')->get();
+            ->selectRaw('agent_id, agent_posted, coalesce(agent_plan_id, plan_id) as pid, count(*) as n, sum(coalesce(agent_commission, 0)) as rs')
+            ->groupBy('agent_id', 'agent_posted', 'pid')->get();
         $pending = Listing::whereNotNull('agent_id')->where('status', 'pending')
             ->when($agentIds !== null, fn ($q) => $q->whereIn('agent_id', $agentIds))
             ->selectRaw('agent_id, count(*) as n')->groupBy('agent_id')->pluck('n', 'agent_id');
@@ -52,6 +53,8 @@ class AgentStats
             $a['plans'][$row->pid] = ($a['plans'][$row->pid] ?? 0) + (int) $row->n;
             $a['rs'][$row->pid] = ($a['rs'][$row->pid] ?? 0) + (int) $row->rs;
             $a['ads'] = ($a['ads'] ?? 0) + (int) $row->n;
+            $side = $row->agent_posted ? 'self' : 'customer';
+            $a[$side] = ($a[$side] ?? 0) + (int) $row->n;
             $a['commission'] = ($a['commission'] ?? 0) + (int) $row->rs;
             unset($a);
         }
@@ -68,6 +71,6 @@ class AgentStats
 
     public static function empty(): array
     {
-        return ['plans' => [], 'rs' => [], 'ads' => 0, 'commission' => 0, 'pending' => 0];
+        return ['plans' => [], 'rs' => [], 'ads' => 0, 'self' => 0, 'customer' => 0, 'commission' => 0, 'pending' => 0];
     }
 }

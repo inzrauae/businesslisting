@@ -16,7 +16,7 @@ class User extends Authenticatable
 
     protected $fillable = [
         'name', 'phone', 'email', 'password', 'role', 'is_super_admin', 'seller_type',
-        'is_verified', 'status', 'phone_verified_at', 'last_login_at', 'agent_code', 'agent_active',
+        'is_verified', 'status', 'phone_verified_at', 'last_login_at',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -29,7 +29,6 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             'is_verified' => 'boolean',
             'is_super_admin' => 'boolean',
-            'agent_active' => 'boolean',
             'password' => 'hashed',
         ];
     }
@@ -37,12 +36,6 @@ class User extends Authenticatable
     public function listings(): HasMany
     {
         return $this->hasMany(Listing::class);
-    }
-
-    /** Ads this user brought in as a Trilink agent (they may belong to customers). */
-    public function agentListings(): HasMany
-    {
-        return $this->hasMany(Listing::class, 'agent_id');
     }
 
     public function brokerSubscriptions(): HasMany
@@ -55,41 +48,6 @@ class User extends Authenticatable
     {
         return $this->brokerSubscriptions()->where('status', 'active')->where('ends_at', '>', now())
             ->orderBy('ends_at')->get()->first(fn ($s) => $s->remaining() > 0);
-    }
-
-    /** An active Trilink field agent: has an agent ID and can use the agent dashboard. */
-    public function isAgent(): bool
-    {
-        return $this->agent_code !== null && $this->agent_active && ! $this->isAdmin();
-    }
-
-    /** Next free agent ID: AG001, AG002, ... */
-    public static function nextAgentCode(): string
-    {
-        $max = static::whereNotNull('agent_code')->pluck('agent_code')
-            ->map(fn ($c) => (int) preg_replace('/\D/', '', $c))->max() ?? 0;
-
-        return 'AG' . str_pad((string) ($max + 1), 3, '0', STR_PAD_LEFT);
-    }
-
-    /** "ag 7", "AG007", "7" -> "AG007" ("" when empty). */
-    public static function normalizeAgentCode(?string $code): string
-    {
-        $code = strtoupper(preg_replace('/\s+/', '', (string) $code));
-        if (preg_match('/^(?:AG)?0*(\d{1,6})$/', $code, $m)) {
-            return 'AG' . str_pad($m[1], 3, '0', STR_PAD_LEFT);
-        }
-
-        return $code;
-    }
-
-    /** The active agent with this ID, or null. */
-    public static function findAgent(?string $code): ?self
-    {
-        $code = static::normalizeAgentCode($code);
-
-        return $code === '' ? null
-            : static::where('agent_code', $code)->where('agent_active', true)->where('status', 'active')->first();
     }
 
     public function savedListings(): BelongsToMany

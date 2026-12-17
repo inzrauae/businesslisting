@@ -21,7 +21,6 @@ Route::controller(SiteController::class)->group(function () {
     Route::get('/contact', 'contact')->name('contact');
     Route::get('/districts', 'districts')->name('districts');
     Route::get('/my-ads', fn () => app(SiteController::class)->simple('my-ads'))->middleware('auth')->name('my-ads');
-    Route::get('/agent', [\App\Http\Controllers\AgentController::class, 'dashboard'])->middleware('auth')->name('agent');
     Route::get('/my-ads/{ref}/edit', 'editAd')->middleware('auth')->name('my-ads.edit')->where('ref', '[A-Za-z0-9]+');
     // posting needs an account: guests go to Log in / Register first, then come back here
     Route::get('/post-ad', fn () => app(SiteController::class)->simple('post-ad'))->middleware('auth')->name('post-ad');
@@ -34,6 +33,22 @@ Route::controller(SiteController::class)->group(function () {
 });
 
 // search engines
+// Trilink agents: their own registration, login and dashboard (separate from the website user login)
+Route::prefix('agent')->name('agent.')->controller(\App\Http\Controllers\AgentController::class)->group(function () {
+    Route::get('register', 'registerForm')->name('register');
+    Route::post('register', 'register')->middleware('throttle:forms')->name('register.store');
+    Route::get('login', 'loginForm')->name('login');
+    Route::post('login', 'login')->middleware('throttle:agent-login')->name('login.store');
+    Route::post('logout', 'logout')->name('logout');
+    Route::middleware('auth:agent')->group(function () {
+        Route::get('/', 'dashboard')->name('dashboard');
+        Route::get('my-details', 'profile')->name('profile');
+        Route::put('my-details', 'updateProfile')->name('profile.update');
+        Route::get('post-ad', 'postAd')->name('post-ad');
+    });
+});
+Route::post('api/agent/listings', [Api\ListingController::class, 'storeForAgent'])->middleware(['auth:agent', 'throttle:agent-post'])->name('api.agent.listings');
+
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 Route::get('/llms.txt', [SeoController::class, 'llms'])->name('llms');
@@ -128,7 +143,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('brokers/orders/{sub}/cancel', [Admin\BrokerController::class, 'cancel'])->name('brokers.cancel');
 
         Route::get('agents', [Admin\AgentController::class, 'index'])->name('agents.index');
-        Route::post('agents', [Admin\AgentController::class, 'store'])->name('agents.store');
+        Route::get('agents/{agent}', [Admin\AgentController::class, 'show'])->name('agents.show')->whereNumber('agent');
+        Route::post('agents/{agent}/approve', [Admin\AgentController::class, 'approve'])->name('agents.approve')->whereNumber('agent');
+        Route::post('agents/{agent}/reject', [Admin\AgentController::class, 'reject'])->name('agents.reject')->whereNumber('agent');
         Route::get('agents/export', [Admin\AgentController::class, 'export'])->name('agents.export');
         Route::put('agents/commission', [Admin\AgentController::class, 'commission'])->name('agents.commission');
         Route::put('agents/{agent}', [Admin\AgentController::class, 'update'])->name('agents.update')->whereNumber('agent');

@@ -22,9 +22,6 @@ class BrokerController extends Controller
         if (! $pkg || ! $pkg->plan) {
             throw ValidationException::withMessages(['package' => 'This broker package is no longer available.']);
         }
-        if ($user->isAgent()) {
-            throw ValidationException::withMessages(['package' => 'Agent accounts cannot buy broker packages. Please use the broker\'s own account.']);
-        }
 
         // one unpaid order at a time: choosing again replaces the waiting one
         $sub = $user->brokerSubscriptions()->where('status', 'pending')->first() ?? new BrokerSubscription(['user_id' => $user->id]);

@@ -17,7 +17,7 @@ class SiteData
 {
     public static function boot(array $page = []): array
     {
-        $user = auth()->user();
+        $user = auth('web')->user(); // on /agent pages the default guard is the agent one
 
         return array_merge(Cache::remember('site_boot', 300, fn () => self::catalog()), [
             'csrf' => csrf_token(),
@@ -27,13 +27,14 @@ class SiteData
                 // accounts made by email login get their phone from their last ad
                 'phone' => $user->phone ?: $user->listings()->latest()->value('contact_phone'),
                 'email' => $user->email,
-                'agent' => $user->isAgent() ? $user->agent_code : null,
-                'broker' => ($b = $user->isAgent() ? null : $user->usableBrokerSubscription()) ? [
+                'broker' => ($b = $user->usableBrokerSubscription()) ? [
                     'name' => $b->name, 'left' => $b->remaining(), 'limit' => $b->ads_limit,
                     'ends' => $b->ends_at->format('j M Y'), 'plan' => $b->plan?->key,
                 ] : null,
                 'saved' => $user->savedListings()->pluck('ref'),
             ] : null,
+            // the agent logged in to the agent area in this browser (separate from the website login)
+            'agent' => ($a = auth('agent')->user()) && $a->isActive() ? ['code' => $a->code, 'name' => $a->name] : null,
             'page' => $page,
         ]);
     }

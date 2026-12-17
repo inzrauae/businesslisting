@@ -84,6 +84,8 @@ f.title.addEventListener('input', () => { $('#titleCount').textContent = f.title
 
 /* ---------- step 3: package ---------- */
 // a broker with a paid broker package posts from it (no payment per ad); its ads get the package's ad level
+// an agent posting for a customer from the agent area (/agent/post-ad)
+const AGENT = window.BOOT.agentMode || null;
 const BROKER = USER?.broker && PLANS.find(p => p.key === USER.broker.plan)
   ? { ...PLANS.find(p => p.key === USER.broker.plan), key: 'broker', name: USER.broker.name, price: 'Included', ribbon: 'Your broker package' } : null;
 const startPlan = PLANS.find(p => p.key === qs.get('plan'))?.key || (BROKER ? 'broker' : 'free');
@@ -183,7 +185,7 @@ function renderReview() {
       <div><small>${CAT_NAME[f.cat.value] || ''} · ${esc(f.town.value)}, ${esc(f.district.value)}</small><b>${esc(f.title.value)}</b><span class="price">${formatPrice(f.price.value || 0)}${unitTxt()}</span></div></div>
     <div class="rv-row"><span>Package</span><b>${p.name} · ${p.price}</b></div>
     <div class="rv-row"><span>Listing period</span><b>${p.dur}</b></div>
-    <div class="rv-row"><span>Photos</span><b>${photos.length} of ${p.photos}</b></div>${USER?.agent ? `<div class="rv-row"><span>Agent</span><b>${esc(USER.agent)} (you)</b></div>` : f.agent?.value.trim() ? `<div class="rv-row"><span>Agent ID</span><b>${esc(f.agent.value.trim().toUpperCase())}</b></div>` : ''}`;
+    <div class="rv-row"><span>Photos</span><b>${photos.length} of ${p.photos}</b></div>${AGENT ? `<div class="rv-row"><span>Agent</span><b>${esc(AGENT.code)} (you)</b></div>` : f.agent?.value.trim() ? `<div class="rv-row"><span>Agent ID</span><b>${esc(f.agent.value.trim().toUpperCase())}</b></div>` : ''}`;
 }
 
 /* ---------- navigation + validation ---------- */
@@ -230,7 +232,7 @@ async function submitAd() {
   btn.disabled = true;
   btn.textContent = 'Uploading…';
   try {
-    const res = await api('/api/listings', { method: 'POST', form: fd });
+    const res = await api(AGENT ? '/api/agent/listings' : '/api/listings', { method: 'POST', form: fd });
     $('#refNo').textContent = res.ref;
     $('#successText').textContent = res.broker
       ? `Posted from your ${res.broker.name} package (${res.broker.left} of ${res.broker.limit} ads left). No payment is needed. Our team will review it and it goes live soon.`
@@ -241,8 +243,9 @@ async function submitAd() {
     const bank = $('#bankBox');
     bank.hidden = !res.bank_details;
     if (res.bank_details) $('#bankText').textContent = res.bank_details;
-    $('#viewAd').hidden = !USER;
-    $('#viewAd').href = res.url;
+    $('#viewAd').hidden = !USER && !AGENT;
+    if (AGENT) { $('#viewAd').textContent = 'Back to agent dashboard'; }
+    $('#viewAd').href = AGENT ? '/agent' : res.url;
     $('#sendWa').href = WA(`Hi Trilink, I just posted ad ${res.ref} (${res.plan}).${res.amount ? ' I will send the payment slip here.' : ''}`);
     f.hidden = true;
     $('#stepper').hidden = true;
@@ -268,7 +271,7 @@ syncPlan();
 if (f.agent) f.agent.value = (qs.get('agent') || localStorage.getItem('tl_agent') || '').toUpperCase().slice(0, 12);
 // logged in: contact details come from the account; the account email cannot be changed here.
 // agents post for customers, so their own details are not filled in.
-if (USER?.agent) {
+if (AGENT) {
   const label = (n, t) => { const l = f[n]?.closest('.f-block')?.querySelector('.f-label'); if (l) l.textContent = t; };
   const hint = (n, t) => { const h = f[n]?.closest('.f-block')?.querySelector('.hint'); if (h) h.textContent = t; };
   label('name', "Customer's name"); label('phone', "Customer's mobile number"); label('email', "Customer's email address");
@@ -276,7 +279,7 @@ if (USER?.agent) {
   hint('email', "The ad goes into this customer's account. We email them when it is approved and when buyers send messages.");
   f.whatsapp.nextElementSibling.textContent = 'Buyers can contact the customer on WhatsApp';
 }
-if (USER && !USER.agent) {
+if (USER && !AGENT) {
   f.name.value = USER.name || '';
   f.phone.value = USER.phone || '';
   if (USER.email) {

@@ -22,7 +22,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // admin panel and website have separate logins; pick the right one before any auth check
         $middleware->prependToGroup('web', \App\Http\Middleware\PickGuard::class);
         $middleware->prependToPriorityList(\Illuminate\Session\Middleware\StartSession::class, \App\Http\Middleware\PickGuard::class);
-        $middleware->redirectGuestsTo(fn (Request $r) => $r->is('admin', 'admin/*') ? route('admin.login') : route('login', ['next' => $r->getRequestUri()]));
+        $middleware->redirectGuestsTo(fn (Request $r) => match (true) {
+            $r->is('admin', 'admin/*') => route('admin.login'),
+            $r->is('agent', 'agent/*') => route('agent.login'),
+            default => route('login', ['next' => $r->getRequestUri()]),
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // the frontend calls /api/* with fetch(): always answer with JSON

@@ -16,23 +16,32 @@
   <div class="container">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><span>Agent dashboard</span></nav>
     <h1>Agent dashboard</h1>
-    <p>{{ $agent->name }} · Agent ID <b class="agent-id">{{ $agent->agent_code }}</b></p>
+    <p>{{ $agent->name }} · Agent ID <b class="agent-id">{{ $agent->code }}</b></p>
+    <div class="agent-hero-actions">
+      <a class="btn btn-outline-light btn-sm" href="{{ route('agent.profile') }}">My details</a>
+      <form method="post" action="{{ route('agent.logout') }}">@csrf<button class="btn btn-outline-light btn-sm">Log out</button></form>
+    </div>
   </div>
 </section>
 
 <section class="section">
   <div class="container agent-page">
+    @if (session('ok'))<p class="agent-note">{{ session('ok') }}</p>@endif
+    @if ($agent->needsPayDetails())
+      <div class="agent-warn"><div><b>Please add your NIC and bank details</b><p class="small">We need them to pay your salary and commission. You can post ads for customers after adding them.</p></div>
+        <a class="btn btn-gold" href="{{ route('agent.profile') }}">Add my details</a></div>
+    @endif
     <div class="agent-link-card">
       <div>
         <b>Your agent link</b>
-        <p class="muted small">Send this link to customers. Ads they post from it are counted under your ID <b>{{ $agent->agent_code }}</b>. They can also type your ID in the "Agent ID" box on Post Ad.</p>
+        <p class="muted small">Send this link to customers. Ads they post from it are counted under your ID <b>{{ $agent->code }}</b>. They can also type your ID in the "Agent ID" box on Post Ad.</p>
         <div class="agent-link-row">
           <input class="input" id="agentLink" value="{{ $link }}" readonly>
           <button type="button" class="btn btn-dark" id="copyLink">Copy</button>
           <a class="btn btn-outline" target="_blank" rel="noopener" href="https://wa.me/?text={{ rawurlencode("Post your property or vehicle ad on Trilink Holdings: {$link}") }}">WhatsApp</a>
         </div>
       </div>
-      <a href="/post-ad" class="btn btn-gold">+ Post an ad for a customer</a>
+      <a href="{{ route('agent.post-ad') }}" class="btn btn-gold">+ Post an ad for a customer</a>
     </div>
 
     <form class="agent-month" method="get">
@@ -45,7 +54,7 @@
     </form>
 
     <div class="agent-stats">
-      <div><span>Ads published</span><b>{{ $stats['ads'] }}</b><small>in {{ $month->format('F Y') }}</small></div>
+      <div><span>Ads published</span><b>{{ $stats['ads'] }}</b><small>{{ $stats['self'] }} posted by you · {{ $stats['customer'] }} by customers</small></div>
       <div><span>Waiting for approval</span><b>{{ $stats['pending'] }}</b><small>counted once approved</small></div>
       <div class="gold"><span>Commission</span><b>Rs. {{ number_format($stats['commission']) }}</b><small>{{ $month->format('F Y') }}</small></div>
       <div><span>All time</span><b>{{ $allTime }}</b><small>ads published</small></div>
@@ -65,28 +74,31 @@
     </div>
     <p class="muted small">An ad is counted in the month it is first approved and goes live, with the package and commission it had then. Ads waiting for approval or rejected are not counted. Renewals are not counted again.</p>
 
-    <h2 class="agent-h2">Your ads in {{ $month->format('F Y') }}</h2>
-    @if ($ads->isEmpty())
-      <p class="muted">No ads this month yet. Share your agent link or post an ad for a customer.</p>
-    @else
-      <div class="agent-table-wrap">
-        <table class="agent-table">
-          <thead><tr><th>Ad</th><th>Customer</th><th>Package</th><th>Status</th><th>Published</th><th>Counted</th></tr></thead>
-          <tbody>
-          @foreach ($ads as $l)
-            <tr>
-              <td>@if ($l->isLive() && ! $l->trashed())<a class="link" href="{{ route('ad', $l->ref) }}" target="_blank">{{ $l->ref }}</a>@else{{ $l->ref }}@endif<br><span class="muted small">{{ \Illuminate\Support\Str::limit($l->title, 45) }}</span></td>
-              <td>{{ $l->contact_name }}<br><span class="muted small">{{ $l->contact_phone }}</span></td>
-              <td>{{ $l->plan?->name }}</td>
-              <td>{{ AgentController::statusLabel($l) }}</td>
-              <td>{{ $l->first_published_at?->format('d M Y') ?? '—' }}</td>
-              <td>{{ $counted($l) ? '✔' : '—' }}</td>
-            </tr>
-          @endforeach
-          </tbody>
-        </table>
-      </div>
-    @endif
+    @foreach ([['Ads you posted as an agent', $mine, 'You have not posted any ads for customers this month.'],
+               ['Ads customers posted with your agent ID', $customers, 'No customer has used your agent ID this month yet. Share your agent link.']] as [$heading, $list, $none])
+      <h2 class="agent-h2">{{ $heading }} <span class="muted small">({{ $month->format('F Y') }} · {{ $list->count() }})</span></h2>
+      @if ($list->isEmpty())
+        <p class="muted">{{ $none }}</p>
+      @else
+        <div class="agent-table-wrap">
+          <table class="agent-table">
+            <thead><tr><th>Ad</th><th>Customer</th><th>Package</th><th>Status</th><th>Published</th><th>Counted</th></tr></thead>
+            <tbody>
+            @foreach ($list as $l)
+              <tr>
+                <td>@if ($l->isLive() && ! $l->trashed())<a class="link" href="{{ route('ad', $l->ref) }}" target="_blank">{{ $l->ref }}</a>@else{{ $l->ref }}@endif<br><span class="muted small">{{ \Illuminate\Support\Str::limit($l->title, 45) }}</span></td>
+                <td>{{ $l->contact_name }}<br><span class="muted small">{{ $l->contact_phone }}</span></td>
+                <td>{{ $l->plan?->name }}</td>
+                <td>{{ AgentController::statusLabel($l) }}</td>
+                <td>{{ $l->first_published_at?->format('d M Y') ?? '—' }}</td>
+                <td>{{ $counted($l) ? '✔' : '—' }}</td>
+              </tr>
+            @endforeach
+            </tbody>
+          </table>
+        </div>
+      @endif
+    @endforeach
   </div>
 </section>
 @endsection

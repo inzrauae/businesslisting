@@ -20,7 +20,6 @@
         <td><b>{{ $u->name }}</b>@if ($u->email)<br><a class="muted small" href="mailto:{{ $u->email }}">{{ $u->email }}</a>@endif<br><a class="muted small" href="tel:{{ $u->phone }}">{{ $u->phone }}</a>
           <span class="muted small">{{ $u->phone_verified_at ? '· phone confirmed' : '· phone not confirmed' }}</span></td>
         <td>
-          @if ($u->agent_code)<a class="b b-offer" href="{{ route('admin.agents.index') }}" style="margin-bottom:4px">Trilink agent {{ $u->agent_code }}</a>@endif
           <form method="post" action="{{ route('admin.users.update', $u) }}">@csrf @method('put')
             <select class="input" name="seller_type" onchange="this.form.submit()" style="height:34px;width:auto">
               @foreach (['owner', 'broker', 'agent'] as $t)<option value="{{ $t }}" @selected($u->seller_type === $t)>{{ ucfirst($t) }}</option>@endforeach

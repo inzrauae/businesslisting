@@ -47,6 +47,11 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        // Trilink field agents: separate accounts and login (agent ID or email + password)
+        'agent' => [
+            'driver' => 'session',
+            'provider' => 'agents',
+        ],
     ],
 
     /*
@@ -70,6 +75,10 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+        'agents' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\Agent::class,
         ],
 
         // 'users' => [

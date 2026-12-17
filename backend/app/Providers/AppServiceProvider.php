@@ -30,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('otp', fn (Request $r) => [Limit::perMinute(3)->by($r->ip()), Limit::perHour(20)->by($r->ip())]);
         RateLimiter::for('forms', fn (Request $r) => [Limit::perMinute(6)->by($r->ip()), Limit::perDay(60)->by($r->ip())]);
         RateLimiter::for('post-ad', fn (Request $r) => [Limit::perMinute(3)->by($r->ip()), Limit::perDay(15)->by($r->ip())]);
+        // agents post many ads for customers: limit per agent account instead of per IP
+        RateLimiter::for('agent-post', fn (Request $r) => [Limit::perMinute(6)->by('agent' . auth('agent')->id()), Limit::perDay(150)->by('agent' . auth('agent')->id())]);
+        RateLimiter::for('agent-login', fn (Request $r) => Limit::perMinute(5)->by($r->ip() . '|' . $r->input('login')));
         RateLimiter::for('admin-login', fn (Request $r) => Limit::perMinute(5)->by($r->ip() . '|' . $r->input('email')));
 
         // the cached catalogue (counts, plans, categories) must refresh when these change

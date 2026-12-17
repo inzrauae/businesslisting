@@ -43,7 +43,6 @@
         <button data-tab="offers">Offers <b class="f-count" id="newOffers" hidden></b></button>
       </div>
       <div class="my-actions">
-        @if (auth()->user()->isAgent())<a href="/agent" class="btn btn-dark">Agent dashboard</a>@endif
         <a href="/post-ad" class="btn btn-gold">+ Post a new ad</a>
         <button type="button" class="btn btn-outline" data-logout>Log out</button>
       </div>

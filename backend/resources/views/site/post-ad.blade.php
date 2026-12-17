@@ -99,9 +99,9 @@
 
         <!-- STEP 5 -->
         <fieldset class="wstep" data-step="5">
-          @if (auth()->user()?->isAgent())
+          @if (isset($agentMode))
           <legend>Customer's contact details</legend>
-          <p class="agent-note">You are posting as Trilink agent <b>{{ auth()->user()->agent_code }}</b>. Enter the <b>customer's</b> name, mobile number and email. The ad goes into the customer's account, the customer gets the emails, and the ad is counted under your agent ID.</p>
+          <p class="agent-note">You are posting as Trilink agent <b>{{ $agentMode->code }}</b>. Enter the <b>customer's</b> name, mobile number and email. The ad goes into the customer's account, the customer gets the emails, and the ad is counted under your agent ID.</p>
           @else
           <legend>Your contact details</legend>
           @auth<p class="muted small" id="accountNote">Filled in from your account. You can change the name and mobile number shown on this ad.</p>@endauth
@@ -115,7 +115,7 @@
             <input class="input" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" @if (\App\Services\Notifier::channel() === 'mail') required @endif>
             <small class="hint">We email you when your ad is approved and when buyers send messages. You also log in with it.</small></label>
           <label class="check"><input type="checkbox" name="whatsapp" checked><span>Buyers can contact me on WhatsApp</span></label>
-          @unless (auth()->user()?->isAgent())
+          @unless (isset($agentMode))
           <label class="f-block agent-field"><span class="f-label">Agent ID <em class="muted">(optional)</em></span>
             <input class="input" name="agent" maxlength="12" autocomplete="off" placeholder="e.g. AG001" style="text-transform:uppercase">
             <small class="hint">If a Trilink agent helped you post this ad, enter their agent ID. Otherwise leave it empty.</small></label>

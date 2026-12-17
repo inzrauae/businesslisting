@@ -839,3 +839,15 @@ textarea.input{font:inherit}
 .broker-result pre{white-space:pre-wrap;font:inherit;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0}
 .broker-box{border:1.5px solid var(--black);border-radius:14px;padding:14px 16px;margin-bottom:18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;background:#fff}
 .broker-box p{margin:2px 0 0}
+
+/* ---------- agent accounts: login, registration, my details ---------- */
+.agent-auth-title{font-family:var(--font-head);font-size:26px;margin:0 0 18px}
+.agent-form{display:grid;gap:12px}
+.agent-auth-foot{margin:12px 0 0}
+.agent-narrow{max-width:820px}
+.card-form{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.agent-errors{margin:0 0 14px}
+.agent-form-actions{display:flex;gap:10px;flex-wrap:wrap}
+.agent-hero-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.agent-warn{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;border:1.5px solid var(--gold);background:var(--gold-50);border-radius:var(--radius);padding:14px 16px}
+.agent-warn p{margin:2px 0 0}

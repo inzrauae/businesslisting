@@ -72,12 +72,14 @@ class CatalogSeeder extends Seeder
                 'features' => ['list' => Plan::LISTS[$key]], 'sort' => $i,
             ]);
         }
-        // a first broker package (only when there are none yet; admin manages them in Admin > Brokers)
+        // the client's broker packages (only when there are none yet; admin manages them in Admin > Brokers)
         if (! \App\Models\BrokerPackage::exists()) {
-            \App\Models\BrokerPackage::create([
-                'name' => 'Broker 30', 'ads_limit' => 30, 'months' => 1, 'price' => 5000, 'sort' => 1, 'is_active' => true,
-                'plan_id' => Plan::where('key', 'basic')->value('id'), 'description' => 'For brokers and dealers with many listings.',
-            ]);
+            foreach ([['Broker Starter', 10, 7500], ['Broker Plus', 20, 15000], ['Broker Pro', 30, 22500]] as $i => [$name, $ads, $price]) {
+                \App\Models\BrokerPackage::create([
+                    'name' => $name, 'ads_limit' => $ads, 'months' => 1, 'price' => $price, 'sort' => $i + 1, 'is_active' => true,
+                    'plan_id' => Plan::where('key', 'standard')->value('id'),
+                ]);
+            }
         }
 
         foreach (Setting::DEFAULTS as $key => $value) {

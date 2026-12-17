@@ -917,7 +917,7 @@ class MarketplaceTest extends TestCase
         // admin adds a small package: 2 Standard ads for 1 month
         $this->actingAs($admin, 'admin')->post('/admin/brokers/packages', ['name' => 'Broker Mini', 'ads_limit' => 2, 'months' => 1, 'price' => 700, 'plan_id' => $standard->id])->assertSessionHas('ok');
         $pkg = \App\Models\BrokerPackage::where('name', 'Broker Mini')->first();
-        $this->get('/packages')->assertOk()->assertSee('Broker Packages')->assertSee('Broker Mini')->assertSee('Broker 30');
+        $this->get('/packages')->assertOk()->assertSee('Broker Packages')->assertSee('Broker Mini')->assertSee('Broker Starter')->assertSee('Rs. 22,500');
 
         // the broker reserves it: pending, nothing can be posted from it yet
         $broker = User::create(['name' => 'Ravi Broker', 'email' => 'ravi@broker.lk']);

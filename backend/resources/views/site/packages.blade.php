@@ -43,15 +43,13 @@
           <span class="ribbon">For brokers</span>
           <div class="plan-name">{{ $bp->name }}</div>
           <div class="plan-price"><b>Rs. {{ number_format($bp->price) }}</b><span class="per">/ {{ $bp->periodLabel() }}</span></div>
-          <span class="plan-dur">{{ $bp->ads_limit }} ads · {{ $bp->periodLabel() }} · {{ $bp->perAdLabel() }}</span>
+          <span class="plan-dur">{{ $bp->ads_limit }} ads · {{ $bp->perAdLabel() }} · no payment per ad</span>
           @if ($bp->description)<p class="plan-desc">{{ $bp->description }}</p>@endif
           <hr>
           <ul class="feat-list">
-            <li>Up to {{ $bp->ads_limit }} ads in {{ $bp->periodLabel() }}</li>
-            <li>No payment per ad</li>
+            <li>{{ $bp->ads_limit }} ads per {{ $bp->months === 1 ? 'month' : $bp->periodLabel() }}</li>
             @if ($bp->plan)
-              <li>Each ad is a {{ $bp->plan->name }} ad: {{ $bp->plan->durationLabel() }} listing, {{ $bp->plan->photo_limit }} photos</li>
-              @foreach (array_slice($bp->plan->featureList(), 2) as $feat)<li>{{ $feat }}</li>@endforeach
+              @foreach ($bp->plan->featureList() as $feat)<li>{{ $feat }}</li>@endforeach
             @endif
           </ul>
           <div class="plan-cta"><button type="button" class="btn btn-dark" data-broker-pkg="{{ $bp->id }}" data-name="{{ $bp->name }}" data-price="Rs. {{ number_format($bp->price) }}">Get this package</button></div>

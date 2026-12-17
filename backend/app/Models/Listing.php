@@ -282,6 +282,22 @@ class Listing extends Model
     }
 
     /** The short chips on ad cards, rebuilt from the details. */
+    /** A floor area typed as a bare number gets its unit: "40000" -> "40,000 sqft". Text like "2,100 sqft" is kept. */
+    public static function floorArea(?string $value): ?string
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return null;
+        }
+        if (preg_match('/^\d[\d,]*(\.\d+)?$/', $value)) {
+            $n = (float) str_replace(',', '', $value);
+
+            return number_format($n, floor($n) == $n ? 0 : 1) . ' sqft';
+        }
+
+        return $value;
+    }
+
     public static function specsFromDetails(string $kind, array $d): array
     {
         $pick = fn (string ...$keys) => collect($keys)->map(fn ($k) => $d[$k] ?? null)->first(fn ($v) => $v !== null && $v !== '');

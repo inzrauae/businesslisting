@@ -961,4 +961,15 @@ class MarketplaceTest extends TestCase
         $this->assertFalse($pkg->fresh()->is_active);
         $this->get('/packages')->assertDontSee('Broker Mini');
     }
+
+    public function test_floor_area_typed_as_a_number_gets_sqft(): void
+    {
+        $ref = $this->postJson('/api/listings', $this->adPayload(['floor_area' => '40000']))->assertCreated()->json('ref');
+        $ad = Listing::where('ref', $ref)->first();
+        $this->assertSame('40,000 sqft', $ad->details['Floor area']);
+        $this->assertContains('40,000 sqft', $ad->specs);
+        $this->assertSame('2,100 sqft', Listing::floorArea('2,100 sqft'));
+        $this->assertSame('1,850.5 sqft', Listing::floorArea('1850.5'));
+        $this->assertNull(Listing::floorArea(' '));
+    }
 }

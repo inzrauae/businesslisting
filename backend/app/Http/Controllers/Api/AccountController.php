@@ -195,6 +195,9 @@ class AccountController extends Controller
         $allowed = array_unique(array_merge(Listing::DETAIL_FIELDS[$kind], array_keys($listing->details ?? [])));
         $details = collect((array) $request->input('details', []))->only($allowed)->map(fn ($x) => trim((string) $x))->filter(fn ($x) => $x !== '')->all();
         $details = collect($allowed)->filter(fn ($k) => isset($details[$k]))->mapWithKeys(fn ($k) => [$k => $details[$k]])->all(); // standard order
+        if (isset($details['Floor area'])) {
+            $details['Floor area'] = Listing::floorArea($details['Floor area']);
+        }
         $features = array_values(array_intersect(Listing::FEATURES[$kind], $v['features'] ?? []));
         $districtId = District::where('name', $v['district'])->value('id');
 

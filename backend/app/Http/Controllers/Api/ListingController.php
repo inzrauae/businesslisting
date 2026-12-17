@@ -292,6 +292,7 @@ class ListingController extends Controller
             $details = array_filter(['Extent' => $v['size'] ?? null, 'Land type' => $v['landType'] ?? null]);
             $specs = array_values(array_filter([$v['size'] ?? null, $v['landType'] ?? null]));
         } else {
+            $v['floor_area'] = Listing::floorArea($v['floor_area'] ?? null);
             $details = array_filter([
                 'Extent' => $v['size'] ?? null, 'Floor area' => $v['floor_area'] ?? null,
                 'No. of bedrooms' => $v['beds'] ?? null, 'No. of bathrooms' => $v['baths'] ?? null,

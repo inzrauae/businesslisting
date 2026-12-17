@@ -65,7 +65,7 @@ function renderExtra() {
     html = extent() + select('landType', 'Land type', ['Residential', 'Agricultural', 'Commercial', 'Tea / Rubber / Coconut']);
   } else {
     html = extent() +
-      field('floor_area', 'Floor area', 'placeholder="e.g. 1,800 sqft"') +
+      field('floor_area', 'Floor area (sqft)', 'inputmode="decimal" placeholder="e.g. 1800"') +
       field('beds', 'No. of bedrooms', 'type="number" min="0" max="50" inputmode="numeric"') +
       field('baths', 'No. of bathrooms', 'type="number" min="0" max="50" inputmode="numeric"');
   }

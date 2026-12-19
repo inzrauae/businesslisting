@@ -60,6 +60,7 @@ class AccountController extends Controller
             'payment' => $l->payments->firstWhere('kind', 'listing')?->status,
             'amount' => $l->plan->price,
             'plan_key' => $l->plan->key,
+            'broker' => (bool) $l->broker_subscription_id, // posted from a broker package (not a normal personal ad)
             'can_offer' => (bool) $l->plan->can_receive_offers,
             'plan_price' => (int) $l->plan->price,
             'upgrade' => ($u = $l->payments->first(fn ($p) => $p->kind === 'upgrade' && $p->status === 'pending'))
@@ -86,7 +87,14 @@ class AccountController extends Controller
     {
         $listing = $request->user()->listings()->with('plan')->where('ref', $ref)->firstOrFail();
         $v = $request->validate(['plan' => 'required|string|exists:plans,key']);
-        $plan = Plan::where('key', $v['plan'])->where('is_active', true)->first();
+
+        return response()->json(self::requestUpgrade($listing, $v['plan'], $notifier));
+    }
+
+    /** Asks for a bigger package for a live ad (used by the seller and by the agent who posted it). */
+    public static function requestUpgrade(Listing $listing, string $planKey, Notifier $notifier): array
+    {
+        $plan = Plan::where('key', $planKey)->where('is_active', true)->first();
 
         if ($listing->status !== 'active' || ! $listing->isLive()) {
             throw ValidationException::withMessages(['plan' => 'Only live ads can be upgraded.']);
@@ -105,7 +113,7 @@ class AccountController extends Controller
         ]);
 
         $bank = Setting::get('bank_details');
-        $notifier->toUser($request->user(), "Upgrade request for your ad {$listing->ref}", 'Almost done: please pay for your upgrade', array_values(array_filter([
+        $notifier->toUser($listing->user, "Upgrade request for your ad {$listing->ref}", 'Almost done: please pay for your upgrade', array_values(array_filter([
             "Ad: {$listing->ref} — {$listing->title}",
             "Upgrade: {$listing->plan->name} → {$plan->name}",
             'Amount to pay: Rs. ' . number_format($amount) . " (use {$listing->ref} as the reference)",
@@ -117,9 +125,7 @@ class AccountController extends Controller
             'To collect: Rs. ' . number_format($amount) . " from {$listing->contact_name}, {$listing->contact_phone}",
         ], route('admin.payments.index'));
 
-        return response()->json([
-            'ok' => true, 'ref' => $listing->ref, 'plan' => $plan->name, 'amount' => $amount, 'bank_details' => $bank,
-        ]);
+        return ['ok' => true, 'ref' => $listing->ref, 'plan' => $plan->name, 'amount' => $amount, 'bank_details' => $bank];
     }
 
     /** Ads the seller may still edit (not sold, not expired). */
@@ -152,6 +158,13 @@ class AccountController extends Controller
     public function update(Request $request, string $ref, ImageService $images, Notifier $notifier): JsonResponse
     {
         $listing = $request->user()->listings()->with(['plan', 'category', 'district', 'photos'])->where('ref', $ref)->firstOrFail();
+
+        return response()->json(self::saveEdit($request, $listing, $images, $notifier));
+    }
+
+    /** Saves an edited ad (used by the seller and by the agent who posted it). */
+    public static function saveEdit(Request $request, Listing $listing, ImageService $images, Notifier $notifier, ?string $editor = null): array
+    {
         if (! in_array($listing->status, self::EDITABLE, true)) {
             throw ValidationException::withMessages(['title' => 'Sold and expired ads cannot be edited. Please post a new ad.']);
         }
@@ -251,16 +264,16 @@ class AccountController extends Controller
         if ($toReview) {
             $notifier->toAdmins("Edited ad to review: {$listing->ref}", [
                 "{$listing->title}",
-                $wasLive ? 'The seller edited this live ad. It is hidden until you approve it again (it keeps its end date).' : 'The seller edited and re-sent this ad.',
+                ($editor ? "Edited by {$editor}. " : '') . ($wasLive ? 'The seller edited this live ad. It is hidden until you approve it again (it keeps its end date).' : 'The seller edited and re-sent this ad.'),
             ], route('admin.listings.show', $listing));
         }
 
-        return response()->json([
+        return [
             'ok' => true, 'ref' => $listing->ref, 'status' => $listing->status, 'review' => $toReview,
             'message' => $toReview
                 ? 'Saved. Your changes are being checked by our team. The ad shows again once approved, usually within a few hours.'
                 : 'Saved. Your changes are live now.',
-        ]);
+        ];
     }
 
     /** DELETE /api/my/listings/{ref} */

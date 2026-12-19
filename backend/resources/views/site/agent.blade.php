@@ -28,7 +28,7 @@
   <div class="container agent-page">
     @if (session('ok'))<p class="agent-note">{{ session('ok') }}</p>@endif
     @if ($agent->needsPayDetails())
-      <div class="agent-warn"><div><b>Please add your NIC and bank details</b><p class="small">We need them to pay your salary and commission. You can post ads for customers after adding them.</p></div>
+      <div class="agent-warn"><div><b>Please add your NIC and bank details</b><p class="small">Upload photos of your NIC (front and back) and add your bank details with a photo of your passbook's front page. We need them to pay your salary and commission. You can post ads for customers after adding them.</p></div>
         <a class="btn btn-gold" href="{{ route('agent.profile') }}">Add my details</a></div>
     @endif
     <div class="agent-link-card">
@@ -82,7 +82,7 @@
       @else
         <div class="agent-table-wrap">
           <table class="agent-table">
-            <thead><tr><th>Ad</th><th>Customer</th><th>Package</th><th>Status</th><th>Published</th><th>Counted</th></tr></thead>
+            <thead><tr><th>Ad</th><th>Customer</th><th>Package</th><th>Status</th><th>Published</th><th>Counted</th>@if ($list === $mine)<th></th>@endif</tr></thead>
             <tbody>
             @foreach ($list as $l)
               <tr>
@@ -92,6 +92,24 @@
                 <td>{{ AgentController::statusLabel($l) }}</td>
                 <td>{{ $l->first_published_at?->format('d M Y') ?? '—' }}</td>
                 <td>{{ $counted($l) ? '✔' : '—' }}</td>
+                @if ($list === $mine)
+                  <td class="agent-ad-actions">
+                    @if (! $l->trashed() && in_array($l->status, \App\Http\Controllers\Api\AccountController::EDITABLE, true))
+                      <a class="btn btn-sm btn-dark" href="{{ route('agent.ads.edit', $l->ref) }}">Edit</a>
+                    @endif
+                    @php $bigger = $upgradePlans->filter(fn ($p) => $p->price > ($l->plan?->price ?? 0)); $upWaiting = $l->payments->isNotEmpty(); @endphp
+                    @if (! $l->trashed() && $l->status === 'active' && $l->isLive() && $bigger->isNotEmpty() && ! $upWaiting)
+                      <form method="post" action="{{ route('agent.ads.upgrade', $l->ref) }}" class="agent-upgrade">@csrf
+                        <select class="input" name="plan" aria-label="Upgrade {{ $l->ref }} to">
+                          @foreach ($bigger as $p)<option value="{{ $p->key }}">{{ $p->name }} (+Rs. {{ number_format($p->price - $l->plan->price) }})</option>@endforeach
+                        </select>
+                        <button class="btn btn-sm btn-gold">Upgrade</button>
+                      </form>
+                    @elseif ($upWaiting)
+                      <span class="muted small">Upgrade waiting for payment</span>
+                    @endif
+                  </td>
+                @endif
               </tr>
             @endforeach
             </tbody>
@@ -105,6 +123,8 @@
 
 @push('scripts')
 <script>
+  const flash = sessionStorage.getItem('trilink_flash'); // after saving an edited ad
+  if (flash) { sessionStorage.removeItem('trilink_flash'); setTimeout(() => toast(flash), 400); }
   document.getElementById('copyLink').addEventListener('click', async () => {
     const box = document.getElementById('agentLink');
     try { await navigator.clipboard.writeText(box.value); } catch { box.select(); document.execCommand('copy'); }

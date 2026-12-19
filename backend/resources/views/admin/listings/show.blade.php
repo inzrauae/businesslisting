@@ -74,7 +74,7 @@
         <label class="f"><span>Contact phone</span><input class="input" name="contact_phone" value="{{ old('contact_phone', $l->contact_phone) }}" required></label>
         <label class="f"><span>Ends on</span><input class="input" type="date" name="expires_at" value="{{ old('expires_at', $l->expires_at?->toDateString()) }}"></label>
       </div>
-      <label class="f"><span>Agent ID (empty = no agent)</span><input class="input" name="agent_code" value="{{ old('agent_code', $l->agent?->code) }}" placeholder="e.g. AG001" style="max-width:200px;text-transform:uppercase"></label>
+      <label class="f"><span>Agent ID (empty = no agent)</span><input class="input" name="agent_code" value="{{ old('agent_code', $l->agent?->code) }}" placeholder="e.g. TLA001" style="max-width:200px;text-transform:uppercase"></label>
       <label class="check"><input type="checkbox" name="negotiable" value="1" @checked($l->negotiable)> Price is negotiable</label>
       <button class="btn btn-dark" style="margin-top:8px">Save changes</button>
     </form>

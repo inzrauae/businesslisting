@@ -1,4 +1,4 @@
-/* Seller edits one of their ads — POST /api/my/listings/{ref}/edit */
+/* Seller edits one of their ads — POST /api/my/listings/{ref}/edit (an agent editing an ad they posted: AD.save_url) */
 
 const AD = PAGE_DATA.ad;
 const ef = $('#editForm');
@@ -7,7 +7,7 @@ const removed = [];          // ids of existing photos to delete
 const added = [];            // { file, url } new photos
 let cover = null;            // the photo chosen as cover (an item of keep or added); null = the first
 
-$('#editFor').textContent = `${AD.id} · ${AD.cat} · ${AD.plan} package`;
+$('#editFor').textContent = `${AD.id} · ${AD.cat} · ${AD.plan} package${AD.customer ? ` · customer: ${AD.customer}` : ''}`;
 $('#editNote').innerHTML = AD.status === 'active'
   ? '<b>Price changes go live straight away.</b> Changes to the title, details, facilities, description or photos are checked by our team first; the ad is hidden until approved, and keeps its end date.'
   : AD.status === 'rejected'
@@ -110,9 +110,9 @@ ef.addEventListener('submit', async e => {
   const btn = $('#saveBtn');
   btn.disabled = true; btn.textContent = 'Saving…';
   try {
-    const res = await api(`/api/my/listings/${encodeURIComponent(AD.id)}/edit`, { method: 'POST', form: fd });
+    const res = await api(AD.save_url || `/api/my/listings/${encodeURIComponent(AD.id)}/edit`, { method: 'POST', form: fd });
     sessionStorage.setItem('trilink_flash', res.message);
-    location.href = '/my-ads';
+    location.href = AD.back_url || '/my-ads';
   } catch (err) {
     showErrors(ef, err);
     btn.disabled = false; btn.textContent = 'Save changes';

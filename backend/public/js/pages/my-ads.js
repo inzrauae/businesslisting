@@ -16,6 +16,12 @@ const STATUS = {
   sold: ['Sold', 'st-muted'],
 };
 
+// a broker's ads: those from the broker package are tagged "Broker", the others "Personal"
+let HAS_BROKER = false;
+const kindTag = a => !HAS_BROKER ? ''
+  : a.broker ? '<span class="st st-broker" title="Posted from your broker package">Broker ad</span>'
+    : '<span class="st st-personal" title="Posted as a normal personal ad">Personal ad</span>';
+
 function adRow(a) {
   const [label, cls] = STATUS[a.status] || [a.status, ''];
   const live = a.status === 'active';
@@ -28,7 +34,7 @@ function adRow(a) {
   <article class="my-row" data-ref="${a.id}">
     <a class="my-thumb" href="/ad/${a.id}">${cardImg(a) ? `<img src="${esc(cardImg(a))}" alt="" loading="lazy">` : icon(a.t)}</a>
     <div class="my-body">
-      <div class="my-head"><span class="st ${cls}">${label}</span>${a.reserved ? '<span class="st st-muted">Reserved</span>' : ''}<small>${a.id} · ${esc(a.plan)}</small></div>
+      <div class="my-head"><span class="st ${cls}">${label}</span>${a.reserved ? '<span class="st st-muted">Reserved</span>' : ''}${kindTag(a)}<small>${a.id} · ${esc(a.plan)}</small></div>
       <a href="/ad/${a.id}" class="my-title">${esc(a.title)}</a>
       <div class="my-meta">
         <b>${formatPrice(a.price)}${a.per ? ` <small>${a.per}</small>` : ''}</b>
@@ -56,10 +62,13 @@ async function loadAds() {
   try {
     const { data } = await api('/api/my/listings');
     ADS = data;
+    HAS_BROKER = data.some(a => a.broker);
     const n = s => data.filter(a => a.status === s).length;
+    const brokerAds = data.filter(a => a.broker).length;
     $('#myStats').innerHTML = [
       ['Live', n('active')], ['In review', n('pending')], ['Total views', data.reduce((t, a) => t + a.views, 0)],
       ['Messages', data.reduce((t, a) => t + a.inquiries, 0)],
+      ...(HAS_BROKER ? [['Broker ads', brokerAds], ['Personal ads', data.length - brokerAds]] : []),
     ].map(([k, v]) => `<div><b>${v.toLocaleString('en-US')}</b><span>${k}</span></div>`).join('');
     const unread = data.reduce((t, a) => t + a.new_inquiries, 0);
     $('#newMsgs').hidden = !unread; $('#newMsgs').textContent = unread;

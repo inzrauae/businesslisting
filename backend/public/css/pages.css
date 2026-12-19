@@ -670,7 +670,7 @@ a.district{display:block}
 .my-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 .my-top .seg{margin:0}
 .my-actions{display:flex;gap:8px}
-.my-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.my-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:16px}
 .my-stats div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .my-stats b{display:block;font-family:var(--font-head);font-size:26px}
 .my-stats span{font-size:12.5px;color:var(--muted)}
@@ -695,6 +695,8 @@ a.district{display:block}
 .btn-ghost-dark:hover{color:#c62828;border-color:#c62828}
 .st{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px}
 .st-live{background:#E7F6EE;color:#0F7B4B}
+.st-broker{background:#FFF4D6;color:#8A5A00}
+.st-personal{background:#EAF1FB;color:#2B5C9E}
 .st-pending{background:var(--gold-50);color:#9a6400}
 .st-rejected{background:#fdecec;color:#9b1c1c}
 .st-muted{background:var(--bg-alt);color:var(--muted)}
@@ -828,6 +830,11 @@ textarea.input{font:inherit}
 .agent-table th,.agent-table td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
 .agent-table th{font-size:12px;color:var(--muted);font-weight:600;background:var(--bg-alt)}
 .agent-table tfoot td{font-weight:700;border-bottom:0}
+.agent-ad-actions{white-space:nowrap}
+.agent-ad-actions>*{margin-bottom:6px}
+.agent-upgrade{display:flex;gap:6px;align-items:center}
+.agent-upgrade .input{height:32px;padding:0 8px;font-size:13px;width:auto;max-width:190px}
+.agent-doc-have{display:block;font-size:13px;color:#0F7B4B;margin-bottom:6px}
 .agent-h2{font-family:var(--font-head);font-size:20px;margin:8px 0 0}
 @media (max-width:760px){.agent-stats{grid-template-columns:1fr 1fr}.agent-table th,.agent-table td{padding:8px 10px}}
 

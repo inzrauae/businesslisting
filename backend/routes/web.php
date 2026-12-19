@@ -45,9 +45,13 @@ Route::prefix('agent')->name('agent.')->controller(\App\Http\Controllers\AgentCo
         Route::get('my-details', 'profile')->name('profile');
         Route::put('my-details', 'updateProfile')->name('profile.update');
         Route::get('post-ad', 'postAd')->name('post-ad');
+        Route::get('documents/{doc}', 'document')->name('document')->whereIn('doc', array_keys(\App\Models\Agent::DOCUMENTS));
+        Route::get('ads/{ref}/edit', 'editAd')->name('ads.edit')->where('ref', '[A-Za-z0-9]+');
+        Route::post('ads/{ref}/upgrade', 'upgradeAd')->middleware('throttle:forms')->name('ads.upgrade')->where('ref', '[A-Za-z0-9]+');
     });
 });
 Route::post('api/agent/listings', [Api\ListingController::class, 'storeForAgent'])->middleware(['auth:agent', 'throttle:agent-post'])->name('api.agent.listings');
+Route::post('api/agent/listings/{ref}/edit', [\App\Http\Controllers\AgentController::class, 'updateAd'])->middleware(['auth:agent', 'throttle:forms'])->name('api.agent.listings.edit')->where('ref', '[A-Za-z0-9]+');
 
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
@@ -149,6 +153,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('agents/export', [Admin\AgentController::class, 'export'])->name('agents.export');
         Route::put('agents/commission', [Admin\AgentController::class, 'commission'])->name('agents.commission');
         Route::put('agents/{agent}', [Admin\AgentController::class, 'update'])->name('agents.update')->whereNumber('agent');
+        Route::delete('agents/{agent}', [Admin\AgentController::class, 'destroy'])->name('agents.destroy')->whereNumber('agent');
+        Route::get('agents/{agent}/documents/{doc}', [Admin\AgentController::class, 'document'])->name('agents.document')->whereNumber('agent')->whereIn('doc', array_keys(\App\Models\Agent::DOCUMENTS));
 
         Route::get('users', [Admin\UserController::class, 'index'])->name('users.index');
         Route::put('users/{user}', [Admin\UserController::class, 'update'])->name('users.update');

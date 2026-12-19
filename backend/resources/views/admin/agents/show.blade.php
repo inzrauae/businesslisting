@@ -14,8 +14,9 @@
       <dt>Email</dt><dd><a href="mailto:{{ $a->email }}">{{ $a->email }}</a></dd>
       <dt>Address</dt><dd>{{ $a->address ?: '—' }}</dd>
       <dt>District</dt><dd>{{ $a->district ?: '—' }}</dd>
-      <dt>Bank</dt><dd>@if ($a->needsPayDetails())<span class="b b-pending">Bank details not complete</span><br>@endif{{ $a->bank_name ?: '—' }}{{ $a->bank_branch ? ', ' . $a->bank_branch : '' }}</dd>
+      <dt>Bank</dt><dd>@if ($a->needsPayDetails())<span class="b b-pending">NIC photos or bank details not complete</span><br>@endif{{ $a->bank_name ?: '—' }}{{ $a->bank_branch ? ', ' . $a->bank_branch : '' }}</dd>
       <dt>Account</dt><dd>{{ $a->account_name ?: '—' }} · {{ $a->account_number ?: '—' }}</dd>
+      <dt>Photos</dt><dd>@foreach (\App\Models\Agent::DOCUMENTS as $doc => $docLabel)@if ($a->{$doc})<a class="link" href="{{ route('admin.agents.document', [$a, $doc]) }}" target="_blank" rel="noopener">{{ $docLabel }}</a>@else<span class="muted">{{ $docLabel }}: not added</span>@endif{{ $loop->last ? '' : ' · ' }}@endforeach</dd>
       <dt>Applied</dt><dd>{{ $a->created_at->format('d M Y') }}@if ($a->approved_at) · approved {{ $a->approved_at->format('d M Y') }}@endif</dd>
       <dt>Last login</dt><dd>{{ $a->last_login_at ? $a->last_login_at->diffForHumans() : 'Never' }}</dd>
       @if ($a->code)<dt>This month</dt><dd>{{ $stats['ads'] }} ads published ({{ $stats['self'] }} by the agent, {{ $stats['customer'] }} by customers) · Rs. {{ number_format($stats['commission']) }} · {{ $stats['pending'] }} waiting</dd>@endif
@@ -33,6 +34,7 @@
           <form method="post" action="{{ route('admin.agents.update', $a) }}">@csrf @method('put')<input type="hidden" name="status" value="{{ $a->status === 'active' ? 'stopped' : 'active' }}"><button class="btn {{ $a->status === 'active' ? 'btn-danger' : 'btn-ok' }}">{{ $a->status === 'active' ? 'Stop agent' : 'Activate agent' }}</button></form>
         @endif
       @endif
+      <form method="post" action="{{ route('admin.agents.destroy', $a) }}" data-confirm="Delete {{ $a->code ? 'agent ' . $a->code : 'this application' }} ({{ $a->name }}) for good? The login, details and NIC / passbook photos are removed. Their ads stay on the website but are no longer counted for any agent. To keep the history, use Stop instead.">@csrf @method('delete')<button class="btn btn-danger">Delete agent</button></form>
     </div>
   </div>
 
@@ -40,7 +42,7 @@
     @csrf @method('put')
     <h2>Edit details</h2>
     <label class="f"><span>Full name</span><input class="input" name="name" value="{{ old('name', $a->name) }}" required></label>
-    <label class="f"><span>Email (login)</span><input class="input" type="email" name="email" value="{{ old('email', $a->email) }}" required></label>
+    <label class="f"><span>Email</span><input class="input" type="email" name="email" value="{{ old('email', $a->email) }}" required></label>
     <div class="row3" style="grid-template-columns:1fr 1fr">
       <label class="f"><span>Mobile</span><input class="input" name="phone" value="{{ old('phone', $a->phone) }}" required></label>
       <label class="f"><span>NIC</span><input class="input" name="nic" value="{{ old('nic', $a->nic) }}"></label>

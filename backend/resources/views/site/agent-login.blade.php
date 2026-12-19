@@ -25,14 +25,15 @@
       @if (session('ok'))<p class="auth-note">{{ session('ok') }}</p>@endif
       <form method="post" action="{{ route('agent.login.store') }}" class="agent-form">
         @csrf
-        <label class="f-block"><span class="f-label">Agent ID or email</span>
-          <input class="input" name="login" value="{{ old('login') }}" required autofocus autocomplete="username" placeholder="e.g. AG001"></label>
+        <label class="f-block"><span class="f-label">Agent ID</span>
+          <input class="input" name="login" value="{{ old('login') }}" required autofocus autocomplete="username" maxlength="20" placeholder="e.g. TLA001" style="text-transform:uppercase"></label>
         <label class="f-block"><span class="f-label">Password</span>
           <input class="input" type="password" name="password" required autocomplete="current-password"></label>
         @error('login')<p class="f-msg">{{ $message }}</p>@enderror
         <label class="check"><input type="checkbox" name="remember" value="1" checked><span>Keep me logged in</span></label>
         <button class="btn btn-gold btn-block">Log in</button>
       </form>
+      <p class="muted small agent-auth-foot">Your agent ID is in the email we sent when you were approved.</p>
       <p class="muted small agent-auth-foot">Not an agent yet? <a class="link" href="{{ route('agent.register') }}">Apply to become a Trilink agent</a></p>
       <p class="muted small agent-auth-foot">Forgot your password? Call or WhatsApp Trilink and we will set a new one for you.</p>
       <p class="muted small agent-auth-foot">Posting your own ad? Use the <a class="link" href="/login">normal login</a>.</p>

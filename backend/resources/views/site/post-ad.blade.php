@@ -117,7 +117,7 @@
           <label class="check"><input type="checkbox" name="whatsapp" checked><span>Buyers can contact me on WhatsApp</span></label>
           @unless (isset($agentMode))
           <label class="f-block agent-field"><span class="f-label">Agent ID <em class="muted">(optional)</em></span>
-            <input class="input" name="agent" maxlength="12" autocomplete="off" placeholder="e.g. AG001" style="text-transform:uppercase">
+            <input class="input" name="agent" maxlength="12" autocomplete="off" placeholder="e.g. TLA001" style="text-transform:uppercase">
             <small class="hint">If a Trilink agent helped you post this ad, enter their agent ID. Otherwise leave it empty.</small></label>
           @endunless
           <div class="review-box" id="reviewBox"></div>

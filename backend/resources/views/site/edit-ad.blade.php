@@ -9,8 +9,13 @@
 @section('content')
 <section class="page-hero compact">
   <div class="container">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/my-ads">My Ads</a><span>/</span><span>Edit</span></nav>
-    <h1>Edit your ad</h1>
+    @isset($agentMode)
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="{{ route('agent.dashboard') }}">Agent dashboard</a><span>/</span><span>Edit</span></nav>
+      <h1>Edit customer's ad</h1>
+    @else
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/my-ads">My Ads</a><span>/</span><span>Edit</span></nav>
+      <h1>Edit your ad</h1>
+    @endisset
     <p id="editFor"></p>
   </div>
 </section>
@@ -60,7 +65,7 @@
       <p class="f-error" data-for="photos"></p>
 
       <div class="edit-actions">
-        <a href="/my-ads" class="btn btn-outline">Cancel</a>
+        <a href="{{ isset($agentMode) ? route('agent.dashboard') : '/my-ads' }}" class="btn btn-outline">Cancel</a>
         <button type="submit" class="btn btn-gold" id="saveBtn">Save changes</button>
       </div>
     </form>

@@ -21,19 +21,19 @@
 <h2 class="sec-title">New applications</h2>
 <div class="table-wrap" style="margin-bottom:20px">
   <table>
-    <thead><tr><th>Applicant</th><th>NIC</th><th>Area</th><th>Bank details</th><th>Applied</th><th></th></tr></thead>
+    <thead><tr><th>Applicant</th><th>NIC</th><th>Area</th><th>Applied</th><th></th></tr></thead>
     <tbody>
     @foreach ($applications as $a)
       <tr>
         <td><b>{{ $a->name }}</b><br><span class="muted small">{{ $a->phone }} · {{ $a->email }}</span></td>
         <td>{{ $a->nic }}</td>
         <td class="small">{{ $a->district ?: '—' }}<br><span class="muted">{{ \Illuminate\Support\Str::limit($a->address, 40) }}</span></td>
-        <td class="small">{{ $a->needsPayDetails() ? 'Not added yet' : 'Added' }}</td>
         <td class="small">{{ $a->created_at->format('d M Y') }}</td>
         <td class="actions">
           <a class="btn btn-sm btn-out" href="{{ route('admin.agents.show', $a) }}">Details</a>
           <form method="post" action="{{ route('admin.agents.approve', $a) }}">@csrf<button class="btn btn-sm btn-ok">Approve</button></form>
           <form method="post" action="{{ route('admin.agents.reject', $a) }}" data-confirm="Reject {{ $a->name }}'s application? They will get an email.">@csrf<button class="btn btn-sm btn-danger">Reject</button></form>
+          <form method="post" action="{{ route('admin.agents.destroy', $a) }}" data-confirm="Delete {{ $a->name }}'s application? It is removed for good and no email is sent.">@csrf @method('delete')<button class="btn btn-sm btn-out">Delete</button></form>
         </td>
       </tr>
     @endforeach
@@ -50,7 +50,7 @@
     @forelse ($agents as $a)
       @php $s = $stats[$a->id] ?? \App\Support\AgentStats::empty(); @endphp
       <tr @if ($a->status !== 'active') style="opacity:.6" @endif>
-        <td><b>{{ $a->code }}</b> · {{ $a->name }}@if ($a->status !== 'active') <span class="b b-blocked">Stopped</span>@endif @if ($a->needsPayDetails()) <span class="b b-pending" title="NIC or bank details missing">No bank details</span>@endif
+        <td><b>{{ $a->code }}</b> · {{ $a->name }}@if ($a->status !== 'active') <span class="b b-blocked">Stopped</span>@endif @if ($a->needsPayDetails()) <span class="b b-pending" title="NIC photos or bank details missing">No bank details</span>@endif
           <br><span class="muted small">{{ $a->phone }} · {{ $a->email }}</span></td>
         @foreach ($plans as $p)<td>{{ $s['plans'][$p->id] ?? 0 }}</td>@endforeach
         <td>{{ $s['self'] }}</td>
@@ -65,6 +65,7 @@
             <input type="hidden" name="status" value="{{ $a->status === 'active' ? 'stopped' : 'active' }}">
             <button class="btn btn-sm {{ $a->status === 'active' ? 'btn-danger' : 'btn-ok' }}">{{ $a->status === 'active' ? 'Stop' : 'Activate' }}</button>
           </form>
+          <form method="post" action="{{ route('admin.agents.destroy', $a) }}" data-confirm="Delete agent {{ $a->code }} ({{ $a->name }}) for good? Their login, details and NIC / passbook photos are removed. Their ads stay on the website but are no longer counted for any agent, so they leave the commission reports. To keep the history, use Stop instead.">@csrf @method('delete')<button class="btn btn-sm btn-danger">Delete</button></form>
         </td>
       </tr>
     @empty
@@ -83,12 +84,13 @@
 <div class="grid g2">
   <div class="card">
     <h2>Agent registration</h2>
-    <p class="muted small" style="margin-bottom:10px">Agents apply with the registration form on the website (name, NIC, mobile, address, bank details and a password). You approve them here; they then get an agent ID (AG001, AG002…) by email and log in at the agent login, which is separate from the normal website login.</p>
+    <p class="muted small" style="margin-bottom:10px">Agents apply with the registration form on the website (name, NIC number, mobile, address, district and a password). You approve them here; they then get an agent ID (TLA001, TLA002…) by email and log in with it at the agent login, which is separate from the normal website login. After logging in they add photos of their NIC (front and back) and their bank details with a photo of the passbook's front page; they can't post ads until these are added.</p>
     <p class="small"><b>Registration form:</b> <a class="link" href="{{ route('agent.register') }}" target="_blank">{{ route('agent.register') }}</a><br>
       <b>Agent login:</b> <a class="link" href="{{ route('agent.login') }}" target="_blank">{{ route('agent.login') }}</a></p>
     @if ($rejected->isNotEmpty())
       <details style="margin-top:10px"><summary class="small">Not approved ({{ $rejected->count() }})</summary>
-        <ul class="small" style="margin-top:6px">@foreach ($rejected as $r)<li><a class="link" href="{{ route('admin.agents.show', $r) }}">{{ $r->name }}</a> · {{ $r->phone }} · {{ $r->created_at->format('d M Y') }}</li>@endforeach</ul>
+        <ul class="small" style="margin-top:6px">@foreach ($rejected as $r)<li><a class="link" href="{{ route('admin.agents.show', $r) }}">{{ $r->name }}</a> · {{ $r->phone }} · {{ $r->created_at->format('d M Y') }}
+                  <form method="post" action="{{ route('admin.agents.destroy', $r) }}" style="display:inline" data-confirm="Delete {{ $r->name }}'s application for good?">@csrf @method('delete')<button class="link" style="background:none;border:0;color:#c62828;cursor:pointer">Delete</button></form></li>@endforeach</ul>
       </details>
     @endif
   </div>

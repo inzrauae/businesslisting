@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Agent;
+use App\Models\Listing;
 use App\Models\District;
 use App\Models\Plan;
 use App\Services\Notifier;
@@ -12,6 +13,8 @@ use App\Support\Phone;
 use App\Support\SiteData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
@@ -63,8 +66,8 @@ class AgentController extends Controller
 
         $notifier->email($agent->email, "You are now a Trilink agent ({$agent->code})", 'Welcome to the Trilink agent team', array_values(array_filter([
             "Your agent ID is {$agent->code}.",
-            'Log in to the agent area with your agent ID (or this email) and the password you chose.',
-            $agent->needsPayDetails() ? 'First, add your NIC and bank details in "My details". We need them to pay you.' : null,
+            "Log in to the agent area with your agent ID {$agent->code} and the password you chose.",
+            $agent->needsPayDetails() ? 'First, in "My details", upload photos of your NIC (front and back) and add your bank details with a photo of your passbook\'s front page. We need them to pay you.' : null,
             'Then post ads for your customers, or share your agent link so customers can post with your ID.',
         ])), 'Agent login', route('agent.login'));
 
@@ -121,6 +124,28 @@ class AgentController extends Controller
         $agent->save();
 
         return back()->with('ok', "Agent details saved." . (! empty($v['password']) ? ' The new password is set; please give it to the agent.' : ''));
+    }
+
+    /**
+     * Delete an agent (or an application): their login, details and NIC / passbook photos are removed.
+     * Their ads stay on the website but are no longer credited to any agent, so they leave the agent reports.
+     */
+    public function destroy(Agent $agent): RedirectResponse
+    {
+        $label = trim(($agent->code ? "{$agent->code} " : '') . $agent->name);
+        DB::transaction(function () use ($agent) {
+            Listing::withTrashed()->where('agent_id', $agent->id)->update(['agent_id' => null, 'agent_posted' => false]);
+            $agent->delete();
+        });
+        Storage::disk('local')->deleteDirectory("agent-documents/{$agent->id}"); // a logged-in deleted agent is logged out on the next page
+
+        return redirect()->route('admin.agents.index')->with('ok', "Agent {$label} was deleted. Their ads stay on the website, without an agent.");
+    }
+
+    /** An agent's NIC / passbook photo. */
+    public function document(Agent $agent, string $doc): StreamedResponse
+    {
+        return \App\Http\Controllers\AgentController::streamDocument($agent, $doc);
     }
 
     /** Commission (Rs.) per published ad, for each package. */

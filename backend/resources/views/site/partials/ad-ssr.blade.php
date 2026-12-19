@@ -14,7 +14,7 @@
   @foreach ($ad->photos->take(4) as $i => $ph)
     <img src="{{ $ph->thumbUrl() }}" alt="{{ $ad->title }} – photo {{ $i + 1 }}" loading="lazy" width="300">
   @endforeach
-  <p>Seller: {{ $ad->contact_name ?: $ad->user?->name }} ({{ ucfirst($ad->user?->seller_type ?? 'owner') }}@if ($ad->user?->is_verified), verified seller @endif)
+  <p>Seller: {{ $ad->contact_name ?: $ad->user?->name }} ({{ $ad->sellerType() }}@if ($ad->user?->is_verified), verified seller @endif)
     · Phone: <a href="tel:{{ $ad->contact_phone }}">{{ $ad->contact_phone }}</a></p>
   <p>Ad ID {{ $ad->ref }} · Posted {{ ($ad->published_at ?? $ad->created_at)?->format('j F Y') }}</p>
   @if ($similarAds->isNotEmpty())

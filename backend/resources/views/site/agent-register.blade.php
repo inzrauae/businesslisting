@@ -11,7 +11,7 @@
   <div class="container">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><span>Become an agent</span></nav>
     <h1>Become a Trilink agent</h1>
-    <p>Fill in this form to apply. We use these details to contact you and to pay your salary and commission.</p>
+    <p>Fill in this form to apply. We will check your details and contact you.</p>
   </div>
 </section>
 
@@ -33,19 +33,8 @@
       <label class="f-block"><span class="f-label">District you work in</span>
         <select class="input" name="district"><option value="">Select</option>@foreach ($districts as $d)<option @selected(old('district') === $d)>{{ $d }}</option>@endforeach</select></label>
 
-      <h2 class="agent-h2">Bank details <span class="muted small">(for salary payments)</span></h2>
-      <p class="muted small">You can also add these later, but we need them before you can post ads as an agent.</p>
-      <div class="f-row">
-        <label class="f-block"><span class="f-label">Bank</span><input class="input" name="bank_name" value="{{ old('bank_name') }}" maxlength="80" placeholder="e.g. Commercial Bank"></label>
-        <label class="f-block"><span class="f-label">Branch</span><input class="input" name="bank_branch" value="{{ old('bank_branch') }}" maxlength="80"></label>
-      </div>
-      <div class="f-row">
-        <label class="f-block"><span class="f-label">Account holder name</span><input class="input" name="account_name" value="{{ old('account_name') }}" maxlength="80"></label>
-        <label class="f-block"><span class="f-label">Account number</span><input class="input" name="account_number" value="{{ old('account_number') }}" maxlength="30" inputmode="numeric"></label>
-      </div>
-
       <h2 class="agent-h2">Login</h2>
-      <p class="muted small">After approval you log in with your agent ID (we email it to you) or this email, and this password.</p>
+      <p class="muted small">After approval we email your agent ID (like TLA001). You log in with that ID and this password, then add your NIC photos and bank details for salary payments.</p>
       <label class="f-block"><span class="f-label">Email</span><input class="input" type="email" name="email" value="{{ old('email') }}" required maxlength="120" autocomplete="email"></label>
       <div class="f-row">
         <label class="f-block"><span class="f-label">Password</span><input class="input" type="password" name="password" required minlength="8" autocomplete="new-password"><small class="hint">At least 8 characters, with letters and numbers.</small></label>

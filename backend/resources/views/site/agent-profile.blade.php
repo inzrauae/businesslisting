@@ -19,7 +19,7 @@
   <div class="container agent-narrow">
     @if (session('ok'))<p class="agent-note">{{ session('ok') }}</p>@endif
     @if ($errors->any())<p class="f-msg agent-errors">{{ $errors->first() }}</p>@endif
-    <form method="post" action="{{ route('agent.profile.update') }}" class="agent-form card-form">
+    <form method="post" action="{{ route('agent.profile.update') }}" class="agent-form card-form" enctype="multipart/form-data">
       @csrf @method('put')
       <h2 class="agent-h2">Personal details</h2>
       <div class="f-row">
@@ -37,6 +37,14 @@
       </div>
       <label class="f-block"><span class="f-label">Address</span><input class="input" name="address" value="{{ old('address', $agent->address) }}" required maxlength="250"></label>
 
+      <h2 class="agent-h2">NIC photos</h2>
+      <p class="muted small">Clear photos of both sides of your NIC (JPG, PNG or PDF, up to 8 MB). Only Trilink staff can see them.</p>
+      <div class="f-row">
+        @foreach (['nic_front' => 'NIC front', 'nic_back' => 'NIC back'] as $doc => $docLabel)
+          @include('site.partials.agent-doc', ['doc' => $doc, 'label' => $docLabel])
+        @endforeach
+      </div>
+
       <h2 class="agent-h2">Bank details <span class="muted small">(for salary payments)</span></h2>
       <div class="f-row">
         <label class="f-block"><span class="f-label">Bank</span><input class="input" name="bank_name" value="{{ old('bank_name', $agent->bank_name) }}" required maxlength="80"></label>
@@ -45,6 +53,9 @@
       <div class="f-row">
         <label class="f-block"><span class="f-label">Account holder name</span><input class="input" name="account_name" value="{{ old('account_name', $agent->account_name) }}" required maxlength="80"></label>
         <label class="f-block"><span class="f-label">Account number</span><input class="input" name="account_number" value="{{ old('account_number', $agent->account_number) }}" required maxlength="30" inputmode="numeric"></label>
+      </div>
+      <div class="f-row">
+        @include('site.partials.agent-doc', ['doc' => 'passbook', 'label' => 'Bank passbook front page photo'])
       </div>
 
       <h2 class="agent-h2">Change password <span class="muted small">(optional)</span></h2>

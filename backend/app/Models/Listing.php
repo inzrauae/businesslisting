@@ -267,13 +267,29 @@ class Listing extends Model
             'wa' => $this->whatsapp,
             'seller' => [
                 'name' => $this->contact_name ?: $u?->name,
-                'type' => ucfirst($u?->seller_type ?? 'owner'),
+                'type' => $this->sellerType(),
                 'ini' => $u?->initials() ?? 'TR',
                 'verified' => (bool) $u?->is_verified,
                 'since' => $u?->created_at?->year,
                 'ads' => $u ? ($u->live_ads ?? $u->listings()->live()->count()) : 0,
             ],
         ];
+    }
+
+    /**
+     * "Broker" only on ads posted from a broker package; a broker's ads on a normal package show as "Owner".
+     * Other seller types (e.g. "Agent", set by admin) are shown as they are.
+     */
+    public function sellerType(): string
+    {
+        $type = $this->user?->seller_type ?? 'owner';
+        if ($this->broker_subscription_id) {
+            $type = 'broker';
+        } elseif ($type === 'broker') {
+            $type = 'owner';
+        }
+
+        return ucfirst($type);
     }
 
     /** vehicle | land | property: decides which details and facilities apply. */

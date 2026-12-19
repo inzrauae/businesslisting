@@ -267,7 +267,7 @@ async function submitAd() {
 
 renderTiles();
 syncPlan();
-// an agent link (?agent=AG001) or an ID remembered from one fills in the Agent ID
+// an agent link (?agent=TLA001) or an ID remembered from one fills in the Agent ID
 if (f.agent) f.agent.value = (qs.get('agent') || localStorage.getItem('tl_agent') || '').toUpperCase().slice(0, 12);
 // logged in: contact details come from the account; the account email cannot be changed here.
 // agents post for customers, so their own details are not filled in.

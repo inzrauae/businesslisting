@@ -154,10 +154,8 @@ class ListingController extends Controller
                 throw ValidationException::withMessages(['agent' => 'No Trilink agent has this ID. Check the ID with your agent, or leave it empty.']);
             }
         }
+        // an agent's own ads from their normal user account count too when they type their ID (client, Dec 2026)
         $user = $this->sellerFor($v, $poster);
-        if ($agent && ! $postingAgent && $user->email && $user->email === $agent->email) {
-            $agent = null; // an agent's own ads from their user account are not counted
-        }
         $deal = $v['deal'] ?? 'sale';
         $rentPeriod = $deal === 'rent' ? ($v['rent_period'] ?? ($v['group'] === 'vehicle' ? 'day' : 'month')) : null;
         [$specs, $details] = $this->specsAndDetails($v);

@@ -22,7 +22,8 @@
     @forelse ($subs as $s)
       <tr>
         <td><b>{{ $s->ref() }}</b><br><span class="muted small">{{ $s->created_at->format('d M Y') }}</span></td>
-        <td>{{ $s->user?->name }}<br><span class="muted small">{{ $s->user?->email }}@if ($s->user?->phone) · {{ $s->user->phone }}@endif</span></td>
+        <td>{{ $s->user?->name }}<br><span class="muted small">{{ $s->user?->email }}@if ($s->user?->phone) · {{ $s->user->phone }}@endif</span>
+          @if ($s->agent)<br><span class="small">Agent <a class="link" href="{{ route('admin.agents.show', $s->agent) }}">{{ $s->agent->code }}</a>@if ($s->paid_at) · Rs. {{ number_format((int) $s->agent_commission) }}@endif</span>@endif</td>
         <td><b>{{ $s->name }}</b><br><span class="muted small">Rs. {{ number_format($s->price) }} · {{ $s->ads_limit }} ads · {{ $s->plan?->name }} ads</span></td>
         <td><b>{{ $s->used_count }}</b> / {{ $s->ads_limit }}@if ($s->used_count)<br><a class="muted small" href="{{ route('admin.listings.index', ['status' => 'all', 'q' => $s->user?->phone]) }}">see ads</a>@endif</td>
         <td class="small">@if ($s->starts_at){{ $s->starts_at->format('d M Y') }} → {{ $s->ends_at->format('d M Y') }}@if ($s->paid_at)<br><span class="muted">paid {{ $s->paid_at->format('d M') }} · {{ str_replace('_', ' ', $s->method) }}{{ $s->reference ? ' · ' . $s->reference : '' }}</span>@endif @else<span class="muted">starts when paid</span>@endif</td>

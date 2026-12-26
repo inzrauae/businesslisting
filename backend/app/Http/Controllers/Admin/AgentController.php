@@ -43,6 +43,8 @@ class AgentController extends Controller
                 'ads' => array_sum(array_column($stats, 'ads')),
                 'self' => array_sum(array_column($stats, 'self')),
                 'customer' => array_sum(array_column($stats, 'customer')),
+                'packages' => array_sum(array_column($stats, 'packages')),
+                'package_rs' => array_sum(array_column($stats, 'package_rs')),
                 'commission' => array_sum(array_column($stats, 'commission')),
                 'pending' => array_sum(array_column($stats, 'pending')),
             ],
@@ -135,6 +137,7 @@ class AgentController extends Controller
         $label = trim(($agent->code ? "{$agent->code} " : '') . $agent->name);
         DB::transaction(function () use ($agent) {
             Listing::withTrashed()->where('agent_id', $agent->id)->update(['agent_id' => null, 'agent_posted' => false]);
+            $agent->brokerSubscriptions()->update(['agent_id' => null]);
             $agent->delete();
         });
         Storage::disk('local')->deleteDirectory("agent-documents/{$agent->id}"); // a logged-in deleted agent is logged out on the next page
@@ -173,12 +176,12 @@ class AgentController extends Controller
         return response()->streamDownload(function () use ($agents, $stats, $plans, $month) {
             $out = fopen('php://output', 'w');
             fputcsv($out, ['Month', 'Agent ID', 'Name', 'NIC', 'Phone', 'Email', 'Status', 'Bank', 'Branch', 'Account name', 'Account number',
-                ...$plans->map(fn ($p) => "{$p->name} ads")->all(), 'Posted by agent', 'Posted by customers', 'Total ads', 'Commission (Rs.)', 'Waiting for approval']);
+                ...$plans->map(fn ($p) => "{$p->name} ads")->all(), 'Posted by agent', 'Posted by customers', 'Total ads', 'Broker packages sold', 'Broker package commission (Rs.)', 'Commission (Rs.)', 'Waiting for approval']);
             foreach ($agents as $a) {
                 $s = $stats[$a->id] ?? AgentStats::empty();
                 fputcsv($out, [$month->format('Y-m'), $a->code, $a->name, $a->nic, $a->phone, $a->email, $a->statusLabel(),
                     $a->bank_name, $a->bank_branch, $a->account_name, $a->account_number,
-                    ...$plans->map(fn ($p) => $s['plans'][$p->id] ?? 0)->all(), $s['self'], $s['customer'], $s['ads'], $s['commission'], $s['pending']]);
+                    ...$plans->map(fn ($p) => $s['plans'][$p->id] ?? 0)->all(), $s['self'], $s['customer'], $s['ads'], $s['packages'], $s['package_rs'], $s['commission'], $s['pending']]);
             }
             fclose($out);
         }, "trilink-agents-{$month->format('Y-m')}.csv", ['Content-Type' => 'text/csv']);

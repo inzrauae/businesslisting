@@ -5,8 +5,8 @@
 
 const PAGE = document.body.dataset.page || '';
 const qs = new URLSearchParams(location.search);
-// a Trilink agent's link (?agent=TLA001) is remembered so the Agent ID is filled in on Post Ad, even after logging in
-if (/^[A-Za-z]{0,2}\d{1,6}$/.test(qs.get('agent') || '')) localStorage.setItem('tl_agent', qs.get('agent').toUpperCase());
+// a Trilink agent's link (?agent=TLA001) is remembered so the Agent ID is filled in on Post Ad and broker packages, even after logging in
+if (/^[A-Za-z]{0,3}\d{1,6}$/.test(qs.get('agent') || '')) localStorage.setItem('tl_agent', qs.get('agent').toUpperCase());
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

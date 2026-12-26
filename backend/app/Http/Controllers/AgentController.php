@@ -175,6 +175,9 @@ class AgentController extends Controller
             'customers' => $ads->where('agent_posted', false),
             'allTime' => Listing::withTrashed()->where('agent_id', $agent->id)->whereNotNull('first_published_at')->count(),
             'link' => route('post-ad', ['agent' => $agent->code]),
+            'packageLink' => route('packages', ['agent' => $agent->code]) . '#brokers',
+            'brokerPackages' => $agent->brokerSubscriptions()->with('user')->where('status', '!=', 'cancelled')
+                ->where(fn ($q) => $q->whereBetween('paid_at', [$month, $end])->orWhere('status', 'pending'))->latest()->get(),
         ]);
     }
 

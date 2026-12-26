@@ -37,6 +37,9 @@
   <div class="container">
     <div class="section-head center"><div><p class="eyebrow">For brokers &amp; dealers</p><h2>Broker Packages</h2>
       <p class="muted">Post many ads for one price. Pay once, then post your ads during the package period with no payment per ad.</p></div></div>
+    <label class="broker-agent"><span>Trilink agent ID <small>(optional)</small></span>
+      <input class="input" id="brokerAgent" maxlength="12" autocomplete="off" placeholder="e.g. TLA001" style="text-transform:uppercase">
+      <small>If a Trilink agent helped you, type their ID.</small></label>
     <div class="pricing-grid broker-grid">
       @foreach ($brokerPackages as $bp)
         <div class="plan broker-plan">
@@ -109,16 +112,19 @@
       : `<tr><td>${r[0]}</td>${r.slice(1).map(cell).join('')}</tr>`).join('')}
      <tr class="cta-row"><td></td>${PLANS.map(p => `<td><a class="btn btn-sm ${p.btn[1]}" href="/post-ad?plan=${p.key}">Choose</a></td>`).join('')}</tr></tbody>`;
 
-  // broker packages: reserve one, then pay by bank transfer with the reference
+  // broker packages: reserve one (with the optional agent ID), then pay by bank transfer with the reference
+  const agentBox = $('#brokerAgent');
+  if (agentBox) agentBox.value = (qs.get('agent') || localStorage.getItem('tl_agent') || '').toUpperCase().slice(0, 12);
   document.querySelectorAll('[data-broker-pkg]').forEach(btn => btn.addEventListener('click', async () => {
-    if (!USER) { location.href = '/login?next=' + encodeURIComponent('/packages#brokers'); return; }
+    if (!USER) { location.href = '/login?next=' + encodeURIComponent('/packages#brokers'); return; } // the agent ID is remembered (tl_agent)
     if (!confirm(`Get the ${btn.dataset.name} package for ${btn.dataset.price}?`)) return;
     btn.disabled = true;
     try {
-      const res = await api('/api/broker/subscribe', { method: 'POST', body: { package: btn.dataset.brokerPkg } });
+      const res = await api('/api/broker/subscribe', { method: 'POST', body: { package: btn.dataset.brokerPkg, agent: agentBox?.value.trim() || null } });
       const box = $('#brokerResult');
       box.hidden = false;
       box.innerHTML = `<b>Thank you! Your ${esc(res.name)} package is reserved.</b>
+        ${res.agent ? `<p>Agent: <b>${esc(res.agent)}</b></p>` : ''}
         <p>Please pay <b>${esc(res.price)}</b> using reference <b>${esc(res.ref)}</b>. Your package starts when we confirm the payment, and we will email you.</p>
         ${res.bank_details ? `<pre>${esc(res.bank_details)}</pre>` : ''}
         <p><a class="btn btn-gold" href="${WA(`Hi Trilink, I chose the ${res.name} broker package (${res.ref}). I will send the payment slip here.`)}" target="_blank" rel="noopener">Send payment slip on WhatsApp</a> <a class="btn btn-outline" href="/my-ads">My Ads</a></p>`;

@@ -12,7 +12,7 @@
 
 <div class="grid g4" style="margin-bottom:16px">
   <div class="stat hl"><span>Agent ads published</span><b>{{ $totals['ads'] }}</b><small>{{ $totals['self'] }} by agents · {{ $totals['customer'] }} by customers · {{ $month->format('M Y') }}</small></div>
-  <div class="stat"><span>Commission to pay</span><b>Rs. {{ number_format($totals['commission']) }}</b><small>{{ $month->format('F Y') }}</small></div>
+  <div class="stat"><span>Commission to pay</span><b>Rs. {{ number_format($totals['commission']) }}</b><small>{{ $month->format('F Y') }} · incl. Rs. {{ number_format($totals['package_rs']) }} for {{ $totals['packages'] }} broker packages</small></div>
   <div class="stat"><span>New applications</span><b>{{ $applications->count() }}</b><small>waiting for approval</small></div>
   <div class="stat"><span>Agents</span><b>{{ $agents->where('status', 'active')->count() }}</b><small>active · {{ $agents->where('status', 'stopped')->count() }} stopped</small></div>
 </div>
@@ -45,7 +45,7 @@
 <h2 class="sec-title">Agents · {{ $month->format('F Y') }}</h2>
 <div class="table-wrap" style="margin-bottom:20px">
   <table>
-    <thead><tr><th>Agent</th>@foreach ($plans as $p)<th>{{ $p->name }}</th>@endforeach<th>By agent</th><th>By customers</th><th>Total ads</th><th>Commission</th><th>Waiting</th><th></th></tr></thead>
+    <thead><tr><th>Agent</th>@foreach ($plans as $p)<th>{{ $p->name }}</th>@endforeach<th>By agent</th><th>By customers</th><th>Total ads</th><th>Broker packages</th><th>Commission</th><th>Waiting</th><th></th></tr></thead>
     <tbody>
     @forelse ($agents as $a)
       @php $s = $stats[$a->id] ?? \App\Support\AgentStats::empty(); @endphp
@@ -56,6 +56,7 @@
         <td>{{ $s['self'] }}</td>
         <td>{{ $s['customer'] }}</td>
         <td><b>{{ $s['ads'] }}</b></td>
+        <td>{{ $s['packages'] }}@if ($s['package_rs'])<br><span class="muted small nowrap">Rs. {{ number_format($s['package_rs']) }}</span>@endif</td>
         <td class="nowrap"><b>Rs. {{ number_format($s['commission']) }}</b></td>
         <td>{{ $s['pending'] }}</td>
         <td class="actions">
@@ -69,14 +70,14 @@
         </td>
       </tr>
     @empty
-      <tr><td colspan="{{ $plans->count() + 7 }}" class="empty">No agents yet. Agents apply on the website at <a class="link" href="{{ route('agent.register') }}" target="_blank">{{ route('agent.register') }}</a>.</td></tr>
+      <tr><td colspan="{{ $plans->count() + 8 }}" class="empty">No agents yet. Agents apply on the website at <a class="link" href="{{ route('agent.register') }}" target="_blank">{{ route('agent.register') }}</a>.</td></tr>
     @endforelse
     </tbody>
     @if ($agents->isNotEmpty())
     <tfoot><tr><td><b>Total</b></td>
       @foreach ($plans as $p)<td><b>{{ collect($stats)->sum(fn ($s) => $s['plans'][$p->id] ?? 0) }}</b></td>@endforeach
       <td><b>{{ $totals['self'] }}</b></td><td><b>{{ $totals['customer'] }}</b></td>
-      <td><b>{{ $totals['ads'] }}</b></td><td class="nowrap"><b>Rs. {{ number_format($totals['commission']) }}</b></td><td>{{ $totals['pending'] }}</td><td></td></tr></tfoot>
+      <td><b>{{ $totals['ads'] }}</b></td><td><b>{{ $totals['packages'] }}</b></td><td class="nowrap"><b>Rs. {{ number_format($totals['commission']) }}</b></td><td>{{ $totals['pending'] }}</td><td></td></tr></tfoot>
     @endif
   </table>
 </div>
@@ -107,5 +108,5 @@
     <button class="btn btn-dark">Save commission</button>
   </form>
 </div>
-<p class="muted small" style="margin-top:14px">How ads are counted: an ad is counted for an agent in the month it is first approved and goes live, with the package and commission it had then. "By agent" = posted from the agent's account; "By customers" = a customer posted it and typed the agent ID. Ads waiting for approval and rejected ads are not counted.</p>
+<p class="muted small" style="margin-top:14px">How ads are counted: an ad is counted for an agent in the month it is first approved and goes live, with the package and commission it had then. "By agent" = posted from the agent's account; "By customers" = a customer posted it and typed the agent ID. Ads waiting for approval and rejected ads are not counted. "Broker packages" = broker packages bought with the agent's ID, counted in the month the payment is recorded, with the commission set on each package in Admin &gt; Brokers; ads from a broker package earn no per-ad commission.</p>
 @endsection

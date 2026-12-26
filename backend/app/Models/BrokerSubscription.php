@@ -10,22 +10,29 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * One broker package bought by a user. It is pending until admin records the payment; then it runs
  * from starts_at to ends_at and the broker can post up to ads_limit ads without paying per ad.
  * Rejected ads give their place back; deleted ads still count.
+ * agent_id: the Trilink agent who sold it (the ID typed when choosing the package); they earn agent_commission
+ * once, in the month the payment is recorded (ads posted from the package earn no per-ad commission).
  */
 class BrokerSubscription extends Model
 {
     protected $fillable = [
-        'user_id', 'broker_package_id', 'name', 'ads_limit', 'months', 'price', 'plan_id',
+        'user_id', 'agent_id', 'broker_package_id', 'name', 'ads_limit', 'months', 'price', 'agent_commission', 'plan_id',
         'status', 'starts_at', 'ends_at', 'method', 'reference', 'paid_at', 'recorded_by',
     ];
 
     protected $casts = [
         'starts_at' => 'datetime', 'ends_at' => 'datetime', 'paid_at' => 'datetime',
-        'ads_limit' => 'integer', 'months' => 'integer', 'price' => 'integer',
+        'ads_limit' => 'integer', 'months' => 'integer', 'price' => 'integer', 'agent_commission' => 'integer',
     ];
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function agent(): BelongsTo
+    {
+        return $this->belongsTo(Agent::class);
     }
 
     public function package(): BelongsTo
@@ -87,6 +94,8 @@ class BrokerSubscription extends Model
         $this->forceFill([
             'status' => 'active', 'method' => $method, 'reference' => $reference, 'recorded_by' => $by,
             'paid_at' => now(), 'starts_at' => now(), 'ends_at' => now()->addMonthsNoOverflow($this->months),
+            // the agent's commission for this sale, at today's rate (a later rate change doesn't change it)
+            'agent_commission' => $this->agent_id ? (int) ($this->package?->agent_commission ?? 0) : null,
         ])->save();
         if ($this->user && $this->user->seller_type === 'owner') {
             $this->user->forceFill(['seller_type' => 'broker'])->save();

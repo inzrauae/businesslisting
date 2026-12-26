@@ -19,7 +19,7 @@
       <dt>Photos</dt><dd>@foreach (\App\Models\Agent::DOCUMENTS as $doc => $docLabel)@if ($a->{$doc})<a class="link" href="{{ route('admin.agents.document', [$a, $doc]) }}" target="_blank" rel="noopener">{{ $docLabel }}</a>@else<span class="muted">{{ $docLabel }}: not added</span>@endif{{ $loop->last ? '' : ' · ' }}@endforeach</dd>
       <dt>Applied</dt><dd>{{ $a->created_at->format('d M Y') }}@if ($a->approved_at) · approved {{ $a->approved_at->format('d M Y') }}@endif</dd>
       <dt>Last login</dt><dd>{{ $a->last_login_at ? $a->last_login_at->diffForHumans() : 'Never' }}</dd>
-      @if ($a->code)<dt>This month</dt><dd>{{ $stats['ads'] }} ads published ({{ $stats['self'] }} by the agent, {{ $stats['customer'] }} by customers) · Rs. {{ number_format($stats['commission']) }} · {{ $stats['pending'] }} waiting</dd>@endif
+      @if ($a->code)<dt>This month</dt><dd>{{ $stats['ads'] }} ads published ({{ $stats['self'] }} by the agent, {{ $stats['customer'] }} by customers) · {{ $stats['packages'] }} broker packages sold · Rs. {{ number_format($stats['commission']) }} · {{ $stats['pending'] }} waiting</dd>@endif
     </dl>
     <div class="actions" style="margin-top:14px">
       @if (in_array($a->status, ['pending', 'rejected']))

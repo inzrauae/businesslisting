@@ -210,7 +210,7 @@ class Listing extends Model
     public function lockAgentCommission(): void
     {
         if ($this->agent_id && $this->first_published_at && $this->agent_plan_id === null) {
-            $this->forceFill(['agent_plan_id' => $this->plan_id, 'agent_commission' => (int) $this->plan->agent_commission])->save();
+            $this->forceFill(['agent_plan_id' => $this->plan_id, 'agent_commission' => $this->broker_subscription_id ? 0 : (int) $this->plan->agent_commission])->save();
         }
     }
 

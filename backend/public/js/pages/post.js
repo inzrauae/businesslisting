@@ -42,7 +42,7 @@ $('#catTiles').addEventListener('change', () => { $('[data-for="cat"]').classLis
 
 /* ---------- step 2: fields depend on the category ---------- */
 const field = (name, label, attrs = '') => `<label class="f-block"><span class="f-label">${label}</span><input class="input" name="${name}" ${attrs}></label>`;
-const extent = () => `<label class="f-block"><span class="f-label">Extent</span>${extentHTML('', 'name="size"')}</label>`;
+const extent = () => `<label class="f-block"><span class="f-label">Extent</span>${extentHTML('', 'name="size" required')}</label>`;
 const select = (name, label, opts) => `<label class="f-block"><span class="f-label">${label}</span><select class="input" name="${name}"><option value="">Select</option>${opts.map(o => `<option>${o}</option>`).join('')}</select></label>`;
 /** the Extent number goes out with its unit, e.g. "20 Perches" */
 const withUnit = x => (x.name === 'size' ? extentValue(x.value, x.parentElement.querySelector('.unit').value) : x.value);
@@ -52,7 +52,7 @@ function renderExtra() {
   let html = '';
   const yr = new Date().getFullYear() + 1;
   if (g === 'vehicle') {
-    html = field('make', 'Make', 'placeholder="e.g. Toyota"') + field('model', 'Model', 'placeholder="e.g. Aqua"') +
+    html = field('make', 'Make', 'required maxlength="40" placeholder="e.g. Toyota"') + field('model', 'Model', 'required maxlength="40" placeholder="e.g. Aqua"') +
       field('grade', 'Grade', 'placeholder="e.g. G, S, X Package"') +
       field('year', 'Manufacture year', `type="number" min="1950" max="${yr}" inputmode="numeric" placeholder="e.g. 2018"`) +
       field('reg_year', 'Registration year', `type="number" min="1950" max="${yr}" inputmode="numeric" placeholder="e.g. 2019"`) +
@@ -65,7 +65,7 @@ function renderExtra() {
     html = extent() + select('landType', 'Land type', ['Residential', 'Agricultural', 'Commercial', 'Tea / Rubber / Coconut']);
   } else {
     html = extent() +
-      field('floor_area', 'Floor area (sqft)', 'inputmode="decimal" placeholder="e.g. 1800"') +
+      field('floor_area', 'Floor area (sqft)', 'required maxlength="40" inputmode="decimal" placeholder="e.g. 1800"') +
       field('beds', 'No. of bedrooms', 'type="number" min="0" max="50" inputmode="numeric"') +
       field('baths', 'No. of bathrooms', 'type="number" min="0" max="50" inputmode="numeric"');
   }

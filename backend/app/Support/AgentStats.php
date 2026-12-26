@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\BrokerSubscription;
 use App\Models\Listing;
 use App\Models\Plan;
 use Carbon\CarbonImmutable;
@@ -11,6 +12,8 @@ use Illuminate\Support\Collection;
  * Agent commission counts: an ad counts in the month it first went live (approved by admin), on the package
  * and commission it had at that moment. Pending and rejected ads are not counted; deleted ads still are.
  * Renewals and later upgrades don't count again.
+ * Broker packages sold with an agent ID count in the month their payment was recorded, with the commission
+ * fixed then (cancelled orders are not counted); ads posted from a broker package earn no per-ad commission.
  */
 class AgentStats
 {
@@ -32,7 +35,8 @@ class AgentStats
 
     /**
      * [agent_id => ['plans' => [plan_id => count], 'rs' => [plan_id => Rs.], 'ads' => total, 'self' => posted by the agent,
-     *   'customer' => posted by customers with the agent ID, 'commission' => Rs., 'pending' => n]]
+     *   'customer' => posted by customers with the agent ID, 'packages' => broker packages sold, 'package_rs' => Rs. for them,
+     *   'commission' => Rs. (ads + packages), 'pending' => n]]
      *
      * @param  int[]|null  $agentIds  only these agents (null = all)
      */
@@ -47,6 +51,11 @@ class AgentStats
             ->when($agentIds !== null, fn ($q) => $q->whereIn('agent_id', $agentIds))
             ->selectRaw('agent_id, count(*) as n')->groupBy('agent_id')->pluck('n', 'agent_id');
 
+        $packages = BrokerSubscription::whereNotNull('agent_id')->whereNotNull('paid_at')->where('status', '!=', 'cancelled')
+            ->whereBetween('paid_at', [$month, $month->endOfMonth()])
+            ->when($agentIds !== null, fn ($q) => $q->whereIn('agent_id', $agentIds))
+            ->selectRaw('agent_id, count(*) as n, sum(coalesce(agent_commission, 0)) as rs')->groupBy('agent_id')->get();
+
         $out = [];
         foreach ($published as $row) {
             $a = &$out[$row->agent_id];
@@ -57,6 +66,11 @@ class AgentStats
             $a[$side] = ($a[$side] ?? 0) + (int) $row->n;
             $a['commission'] = ($a['commission'] ?? 0) + (int) $row->rs;
             unset($a);
+        }
+        foreach ($packages as $row) {
+            $out[$row->agent_id]['packages'] = (int) $row->n;
+            $out[$row->agent_id]['package_rs'] = (int) $row->rs;
+            $out[$row->agent_id]['commission'] = ($out[$row->agent_id]['commission'] ?? 0) + (int) $row->rs;
         }
         foreach ($pending as $id => $n) {
             $out[$id]['pending'] = (int) $n;
@@ -71,6 +85,6 @@ class AgentStats
 
     public static function empty(): array
     {
-        return ['plans' => [], 'rs' => [], 'ads' => 0, 'self' => 0, 'customer' => 0, 'commission' => 0, 'pending' => 0];
+        return ['plans' => [], 'rs' => [], 'ads' => 0, 'self' => 0, 'customer' => 0, 'packages' => 0, 'package_rs' => 0, 'commission' => 0, 'pending' => 0];
     }
 }

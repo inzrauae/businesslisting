@@ -127,18 +127,21 @@ class ListingController extends Controller
             'whatsapp' => 'nullable|boolean',
             'agree' => 'accepted',
             'agent' => 'nullable|string|max:12',
-            'make' => 'nullable|string|max:40', 'model' => 'nullable|string|max:40',
+            // required: make + model for vehicles; extent for land and property; floor area for property (not land)
+            'make' => 'required_if:group,vehicle|nullable|string|max:40', 'model' => 'required_if:group,vehicle|nullable|string|max:40',
             'year' => 'nullable|integer|min:1950|max:' . (date('Y') + 1),
             'reg_year' => 'nullable|integer|min:1950|max:' . (date('Y') + 1),
             'grade' => 'nullable|string|max:40', 'engine' => 'nullable|integer|min:50|max:20000',
-            'floor_area' => 'nullable|string|max:40',
+            'floor_area' => [Rule::requiredIf($request->input('group') === 'property' && $request->input('cat') !== 'land'), 'nullable', 'string', 'max:40'],
             'features' => 'nullable|array|max:30',
             'features.*' => ['string', Rule::in(array_merge(...array_values(Listing::FEATURES)))],
             'mileage' => 'nullable|integer|min:0|max:2000000',
             'fuel' => 'nullable|string|max:20', 'gear' => 'nullable|string|max:20', 'condition' => 'nullable|string|max:30',
-            'size' => 'nullable|string|max:40', 'landType' => 'nullable|string|max:40',
+            'size' => 'required_if:group,property|nullable|string|max:40', 'landType' => 'nullable|string|max:40',
             'beds' => 'nullable|integer|min:0|max:50', 'baths' => 'nullable|integer|min:0|max:50',
         ], ['phone.regex' => 'Enter a Sri Lankan mobile number like 0771234567.', 'agree.accepted' => 'Please accept the posting rules.',
+            'make.required_if' => 'Please enter the make, e.g. Toyota.', 'model.required_if' => 'Please enter the model, e.g. Aqua.',
+            'size.required_if' => 'Please enter the extent, e.g. 20 Perches.', 'floor_area.required' => 'Please enter the floor area in sqft, e.g. 1800.',
             'photos.required' => 'Please add at least 1 photo.', 'photos.min' => 'Please add at least 1 photo.',
             'photos.max' => 'Your package allows :max photos. Remove some or choose a bigger package.',
             'photos.*.uploaded' => 'A photo is too large to upload. Please choose a smaller photo (under 8 MB).',
@@ -153,6 +156,10 @@ class ListingController extends Controller
             if (! $agent) {
                 throw ValidationException::withMessages(['agent' => 'No Trilink agent has this ID. Check the ID with your agent, or leave it empty.']);
             }
+        }
+        // ads from a broker package earn no per-ad commission: the agent who sold the package gets a commission for the package
+        if ($broker) {
+            $agent = null;
         }
         // an agent's own ads from their normal user account count too when they type their ID (client, Dec 2026)
         $user = $this->sellerFor($v, $poster);

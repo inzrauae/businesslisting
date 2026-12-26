@@ -31,6 +31,12 @@ class Agent extends Authenticatable
         return $this->hasMany(Listing::class);
     }
 
+    /** Broker packages sold with this agent's ID. */
+    public function brokerSubscriptions(): HasMany
+    {
+        return $this->hasMany(BrokerSubscription::class);
+    }
+
     public function isActive(): bool
     {
         return $this->status === 'active' && $this->code !== null;

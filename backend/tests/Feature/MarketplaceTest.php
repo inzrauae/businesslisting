@@ -70,6 +70,7 @@ class MarketplaceTest extends TestCase
             'price' => 15000000, 'district' => 'Kandy', 'town' => 'Peradeniya', 'plan' => 'free',
             'desc' => 'A nice family house close to schools, shops and the main road.',
             'name' => 'Test Seller', 'phone' => '077 123 4567', 'email' => 'Seller@Test.lk', 'agree' => 1, 'beds' => 3,
+            'size' => '20 Perches', 'floor_area' => '1800',
             'photos' => [\Illuminate\Http\UploadedFile::fake()->image('front.jpg', 1200, 800)],
         ], $over);
     }
@@ -120,7 +121,7 @@ class MarketplaceTest extends TestCase
         $listing = Listing::where('ref', $res->json('ref'))->firstOrFail();
         $this->assertSame('pending', $listing->status);
         $this->assertSame('0771234567', $listing->contact_phone);
-        $this->assertSame(['3 Bed'], $listing->specs);
+        $this->assertSame(['3 Bed', '20 Perches'], $listing->specs);
         $this->assertCount(2, $listing->photos);
         $this->assertFileExists(public_path($listing->photos[0]->path));
         $this->assertSame(1500, Payment::where('listing_id', $listing->id)->value('amount'));
@@ -295,7 +296,7 @@ class MarketplaceTest extends TestCase
     public function test_vehicles_and_property_can_be_posted_for_rent(): void
     {
         $res = $this->post('/api/listings', $this->adPayload([
-            'group' => 'vehicle', 'cat' => 'car', 'deal' => 'rent', 'title' => 'Toyota Prius for rent', 'price' => 9000, 'beds' => null,
+            'group' => 'vehicle', 'cat' => 'car', 'deal' => 'rent', 'title' => 'Toyota Prius for rent', 'price' => 9000, 'beds' => null, 'make' => 'Toyota', 'model' => 'Prius',
         ]), ['Accept' => 'application/json'])->assertCreated();
         $car = Listing::where('ref', $res->json('ref'))->firstOrFail();
         $this->assertSame(['rent', 'day'], [$car->deal, $car->rent_period]); // vehicles default to per day
@@ -718,7 +719,7 @@ class MarketplaceTest extends TestCase
         $this->assertSame('perch', $land->price_unit);
         $this->assertSame('/perch', $land->toCard()['per']);
         $this->assertSame('Rs. 450,000 per perch', \App\Support\Seo::price($land));
-        $ref2 = $this->postJson('/api/listings', $this->adPayload(['group' => 'vehicle', 'cat' => 'car', 'price_unit' => 'perch', 'beds' => null]))->assertCreated()->json('ref');
+        $ref2 = $this->postJson('/api/listings', $this->adPayload(['group' => 'vehicle', 'cat' => 'car', 'price_unit' => 'perch', 'beds' => null, 'make' => 'Toyota', 'model' => 'Aqua']))->assertCreated()->json('ref');
         $this->assertNull(Listing::where('ref', $ref2)->value('price_unit'));
 
         // cover photo: the seller picks which photo is shown first
@@ -928,7 +929,7 @@ class MarketplaceTest extends TestCase
             ->assertViewHas('totals', fn ($t) => $t['ads'] === 2 && $t['self'] === 1 && $t['customer'] === 1 && $t['commission'] === 250);
         $this->actingAs($admin, 'admin')->get("/admin/agents/{$nimal->id}")->assertOk()->assertSee('8001234567');
         $csv = $this->actingAs($admin, 'admin')->get('/admin/agents/export?month=' . now()->format('Y-m'))->assertOk()->streamedContent();
-        $this->assertStringContainsString('TLA001,"Nimal Perera",199012345678,0779998881,nimal@agent.lk,Active,"Commercial Bank",Kandy,"N Perera",8001234567,1,1,0,0,1,1,2,250,1', $csv); // the personal ad waits for approval
+        $this->assertStringContainsString('TLA001,"Nimal Perera",199012345678,0779998881,nimal@agent.lk,Active,"Commercial Bank",Kandy,"N Perera",8001234567,1,1,0,0,1,1,2,0,0,250,1', $csv); // the personal ad waits for approval
         $this->actingAs($admin, 'admin')->get('/admin/listings?status=all&agent=TLA001')->assertOk()->assertSee($byAgent)->assertSee('Agent TLA001');
         $this->actingAs($admin, 'admin')->get("/admin/agents/{$nimal->id}/documents/passbook")->assertOk();
 
@@ -959,6 +960,51 @@ class MarketplaceTest extends TestCase
         \Illuminate\Support\Facades\Storage::disk('local')->assertMissing($docs);
         $this->assertNull($ad->fresh()->agent_id);
         $this->assertSame(0, Listing::where('agent_id', $nimal->id)->count());
+    }
+
+    public function test_agent_earns_commission_per_broker_package_not_per_broker_ad(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $admin = $this->admin();
+        $standard = Plan::where('key', 'standard')->first();
+        $standard->update(['agent_commission' => 100]);
+        $agent = \App\Models\Agent::create(['code' => 'TLA001', 'name' => 'Sunil Agent', 'email' => 'sunil@agent.lk', 'phone' => '0771112223', 'status' => 'active', 'password' => 'agentpass1']);
+
+        // admin sets the commission on the package
+        $this->actingAs($admin, 'admin')->post('/admin/brokers/packages', ['name' => 'Broker Mini', 'ads_limit' => 2, 'months' => 1, 'price' => 7500,
+            'agent_commission' => 750, 'plan_id' => $standard->id])->assertSessionHas('ok');
+        $pkg = \App\Models\BrokerPackage::where('name', 'Broker Mini')->first();
+        $this->assertSame(750, $pkg->agent_commission);
+        $this->get('/packages?agent=TLA001')->assertOk()->assertSee('Trilink agent ID');
+
+        // the broker types the agent ID when choosing the package (a wrong ID is refused)
+        $broker = User::create(['name' => 'Ravi Broker', 'email' => 'ravi@broker.lk']);
+        $this->actingAs($broker, 'web')->postJson('/api/broker/subscribe', ['package' => $pkg->id, 'agent' => 'TLA999'])->assertUnprocessable()->assertJsonValidationErrors('agent');
+        $this->postJson('/api/broker/subscribe', ['package' => $pkg->id, 'agent' => 'tla1'])->assertCreated()->assertJsonPath('agent', 'TLA001');
+        $sub = \App\Models\BrokerSubscription::first();
+        $this->assertSame($agent->id, $sub->agent_id);
+        $this->actingAs($agent, 'agent')->get('/agent')->assertOk()->assertSee($sub->ref())->assertSee('Waiting for payment')
+            ->assertViewHas('stats', fn ($s) => $s['packages'] === 0 && $s['commission'] === 0);
+
+        // counted when admin records the payment, at the package's rate then
+        $this->actingAs($admin, 'admin')->post("/admin/brokers/orders/{$sub->id}/paid", ['method' => 'bank_transfer'])->assertSessionHas('ok', fn ($m) => str_contains($m, 'Rs. 750'));
+        $pkg->update(['agent_commission' => 999]);
+        $this->assertSame(750, $sub->fresh()->agent_commission);
+
+        // ads from the package earn nothing per ad, even with the agent ID typed
+        $ref = $this->actingAs($broker->fresh(), 'web')->postJson('/api/listings', $this->adPayload(['email' => 'ravi@broker.lk', 'plan' => 'broker', 'agent' => 'TLA001']))->assertCreated()->json('ref');
+        $this->actingAs($admin, 'admin')->post("/admin/listings/{$ref}/approve")->assertSessionHas('ok');
+        $this->assertNull(Listing::where('ref', $ref)->value('agent_id'));
+
+        $this->actingAs($agent->fresh(), 'agent')->get('/agent')->assertOk()->assertSee('Broker packages sold with your agent ID')
+            ->assertViewHas('stats', fn ($s) => $s['packages'] === 1 && $s['package_rs'] === 750 && $s['ads'] === 0 && $s['commission'] === 750);
+        $this->actingAs($admin, 'admin')->get('/admin/agents')->assertOk()->assertViewHas('totals', fn ($t) => $t['packages'] === 1 && $t['commission'] === 750);
+        $csv = $this->actingAs($admin, 'admin')->get('/admin/agents/export')->assertOk()->streamedContent();
+        $this->assertStringContainsString(',0,0,0,1,750,750,0', $csv);
+
+        // a cancelled order is not counted
+        $this->actingAs($admin, 'admin')->post("/admin/brokers/orders/{$sub->id}/cancel")->assertSessionHas('ok');
+        $this->assertSame([], \App\Support\AgentStats::forMonth(\App\Support\AgentStats::month(null), [$agent->id]));
     }
 
     public function test_broker_package_lets_a_broker_post_many_ads_without_paying_per_ad(): void
@@ -1023,12 +1069,57 @@ class MarketplaceTest extends TestCase
         $this->get('/packages')->assertDontSee('Broker Mini');
     }
 
+    public function test_make_model_extent_and_floor_area_are_required(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->postJson('/api/listings', $this->adPayload(['size' => '', 'floor_area' => '']))->assertUnprocessable()->assertJsonValidationErrors(['size', 'floor_area']);
+        // land needs the extent but has no floor area
+        $this->postJson('/api/listings', $this->adPayload(['cat' => 'land', 'floor_area' => null, 'beds' => null]))->assertCreated();
+        $this->postJson('/api/listings', $this->adPayload(['cat' => 'land', 'size' => '']))->assertUnprocessable()->assertJsonValidationErrors('size');
+        // vehicles need make and model
+        $car = ['group' => 'vehicle', 'cat' => 'car', 'title' => 'Toyota Aqua 2018', 'size' => null, 'floor_area' => null, 'beds' => null];
+        $this->postJson('/api/listings', $this->adPayload($car))->assertUnprocessable()->assertJsonValidationErrors(['make', 'model'])->assertJsonMissingValidationErrors('size');
+        $this->postJson('/api/listings', $this->adPayload($car + ['make' => 'Toyota', 'model' => 'Aqua']))->assertCreated();
+    }
+
+    public function test_ad_views_count_once_per_visitor_per_day(): void
+    {
+        $ref = $this->postJson('/api/listings', $this->adPayload())->assertCreated()->json('ref');
+        $ad = Listing::where('ref', $ref)->first();
+        $ad->publish();
+        $views = fn () => (int) $ad->fresh()->views;
+        $browser = ['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0) Chrome/131.0'];
+
+        // the seller opening their own ad is not counted
+        $this->get("/ad/{$ref}", $browser)->assertOk();
+        $this->assertSame(0, $views());
+
+        // a visitor: once, again only the next day
+        auth('web')->logout();
+        $this->flushSession();
+        $this->get("/ad/{$ref}", $browser)->assertOk();
+        $this->get("/ad/{$ref}", $browser)->assertOk();
+        $this->assertSame(1, $views());
+        $this->travel(25)->hours();
+        $this->get("/ad/{$ref}", $browser)->assertOk();
+        $this->assertSame(2, $views());
+
+        // another visitor counts; WhatsApp link previews and admins don't
+        $this->flushSession();
+        $this->get("/ad/{$ref}", $browser)->assertOk();
+        $this->assertSame(3, $views());
+        $this->flushSession();
+        $this->get("/ad/{$ref}", ['User-Agent' => 'WhatsApp/2.23.20.0'])->assertOk();
+        $this->actingAs($this->admin(), 'admin')->get("/ad/{$ref}", $browser)->assertOk();
+        $this->assertSame(3, $views());
+    }
+
     public function test_floor_area_typed_as_a_number_gets_sqft(): void
     {
         $ref = $this->postJson('/api/listings', $this->adPayload(['floor_area' => '40000']))->assertCreated()->json('ref');
         $ad = Listing::where('ref', $ref)->first();
         $this->assertSame('40,000 sqft', $ad->details['Floor area']);
-        $this->assertContains('40,000 sqft', $ad->specs);
+        $this->assertContains('40,000 sqft', Listing::specsFromDetails('property', ['Floor area' => $ad->details['Floor area']]));
         $this->assertSame('2,100 sqft', Listing::floorArea('2,100 sqft'));
         $this->assertSame('1,850.5 sqft', Listing::floorArea('1850.5'));
         $this->assertNull(Listing::floorArea(' '));

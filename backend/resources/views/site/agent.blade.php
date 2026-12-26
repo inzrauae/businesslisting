@@ -40,6 +40,12 @@
           <button type="button" class="btn btn-dark" id="copyLink">Copy</button>
           <a class="btn btn-outline" target="_blank" rel="noopener" href="https://wa.me/?text={{ rawurlencode("Post your property or vehicle ad on Trilink Holdings: {$link}") }}">WhatsApp</a>
         </div>
+        <p class="muted small" style="margin-top:10px">For brokers: this link opens the broker packages with your ID filled in. You earn a commission for each broker package sold.</p>
+        <div class="agent-link-row">
+          <input class="input" id="packageLink" value="{{ $packageLink }}" readonly>
+          <button type="button" class="btn btn-dark" data-copy="packageLink">Copy</button>
+          <a class="btn btn-outline" target="_blank" rel="noopener" href="https://wa.me/?text={{ rawurlencode("Trilink Holdings broker packages, many ads with no payment per ad: {$packageLink}") }}">WhatsApp</a>
+        </div>
       </div>
       <a href="{{ route('agent.post-ad') }}" class="btn btn-gold">+ Post an ad for a customer</a>
     </div>
@@ -55,6 +61,7 @@
 
     <div class="agent-stats">
       <div><span>Ads published</span><b>{{ $stats['ads'] }}</b><small>{{ $stats['self'] }} posted by you · {{ $stats['customer'] }} by customers</small></div>
+      <div><span>Broker packages sold</span><b>{{ $stats['packages'] }}</b><small>Rs. {{ number_format($stats['package_rs']) }} commission</small></div>
       <div><span>Waiting for approval</span><b>{{ $stats['pending'] }}</b><small>counted once approved</small></div>
       <div class="gold"><span>Commission</span><b>Rs. {{ number_format($stats['commission']) }}</b><small>{{ $month->format('F Y') }}</small></div>
       <div><span>All time</span><b>{{ $allTime }}</b><small>ads published</small></div>
@@ -69,10 +76,37 @@
             <tr><td>{{ $p->name }}</td><td>{{ $n }}</td><td>{{ $p->agent_commission ? 'Rs. ' . number_format($p->agent_commission) : '—' }}</td><td>Rs. {{ number_format($stats['rs'][$p->id] ?? 0) }}</td></tr>
           @endforeach
         </tbody>
-        <tfoot><tr><td>Total</td><td>{{ $stats['ads'] }}</td><td></td><td>Rs. {{ number_format($stats['commission']) }}</td></tr></tfoot>
+        <tfoot>
+          <tr><td>Broker packages sold</td><td>{{ $stats['packages'] }}</td><td>per package</td><td>Rs. {{ number_format($stats['package_rs']) }}</td></tr>
+          <tr><td>Total</td><td>{{ $stats['ads'] }} ads · {{ $stats['packages'] }} packages</td><td></td><td>Rs. {{ number_format($stats['commission']) }}</td></tr>
+        </tfoot>
       </table>
     </div>
-    <p class="muted small">An ad is counted in the month it is first approved and goes live, with the package and commission it had then. Ads waiting for approval or rejected are not counted. Renewals are not counted again.</p>
+    <p class="muted small">An ad is counted in the month it is first approved and goes live, with the package and commission it had then. Ads waiting for approval or rejected are not counted. Renewals are not counted again.
+      A broker package is counted in the month its payment is confirmed, with the commission set for that package; ads posted from a broker package earn no per-ad commission.</p>
+
+    <h2 class="agent-h2">Broker packages sold with your agent ID <span class="muted small">({{ $month->format('F Y') }} · {{ $stats['packages'] }})</span></h2>
+    @if ($brokerPackages->isEmpty())
+      <p class="muted">No broker package sold with your ID this month. Share your broker package link.</p>
+    @else
+      <div class="agent-table-wrap">
+        <table class="agent-table">
+          <thead><tr><th>Order</th><th>Broker</th><th>Package</th><th>Status</th><th>Paid</th><th>Commission</th></tr></thead>
+          <tbody>
+          @foreach ($brokerPackages as $bs)
+            <tr>
+              <td>{{ $bs->ref() }}</td>
+              <td>{{ $bs->user?->name }}<br><span class="muted small">{{ $bs->user?->phone }}</span></td>
+              <td>{{ $bs->name }}<br><span class="muted small">{{ $bs->ads_limit }} ads · Rs. {{ number_format($bs->price) }}</span></td>
+              <td>{{ $bs->paid_at ? 'Paid' : 'Waiting for payment' }}</td>
+              <td>{{ $bs->paid_at?->format('d M Y') ?? '—' }}</td>
+              <td>{{ $bs->paid_at ? 'Rs. ' . number_format((int) $bs->agent_commission) : 'when paid' }}</td>
+            </tr>
+          @endforeach
+          </tbody>
+        </table>
+      </div>
+    @endif
 
     @foreach ([['Ads you posted as an agent', $mine, 'You have not posted any ads for customers this month.'],
                ['Ads customers posted with your agent ID', $customers, 'No customer has used your agent ID this month yet. Share your agent link.']] as [$heading, $list, $none])
@@ -125,10 +159,10 @@
 <script>
   const flash = sessionStorage.getItem('trilink_flash'); // after saving an edited ad
   if (flash) { sessionStorage.removeItem('trilink_flash'); setTimeout(() => toast(flash), 400); }
-  document.getElementById('copyLink').addEventListener('click', async () => {
-    const box = document.getElementById('agentLink');
+  document.querySelectorAll('#copyLink, [data-copy]').forEach(b => b.addEventListener('click', async () => {
+    const box = document.getElementById(b.dataset.copy || 'agentLink');
     try { await navigator.clipboard.writeText(box.value); } catch { box.select(); document.execCommand('copy'); }
     toast('Link copied');
-  });
+  }));
 </script>
 @endpush

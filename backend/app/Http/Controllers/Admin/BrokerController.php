@@ -17,7 +17,7 @@ class BrokerController extends Controller
     public function index(Request $request): View
     {
         $status = $request->query('status', 'pending');
-        $q = BrokerSubscription::with(['user', 'plan'])->withCount(['listings as used_count' => fn ($l) => $l->where('status', '!=', 'rejected')]);
+        $q = BrokerSubscription::with(['user', 'plan', 'agent'])->withCount(['listings as used_count' => fn ($l) => $l->where('status', '!=', 'rejected')]);
         match ($status) {
             'pending' => $q->where('status', 'pending'),
             'active' => $q->where('status', 'active')->where('ends_at', '>', now()),
@@ -45,6 +45,7 @@ class BrokerController extends Controller
             'ads_limit' => 'required|integer|min:1|max:10000',
             'months' => 'required|integer|min:1|max:24',
             'price' => 'required|integer|min:0|max:100000000',
+            'agent_commission' => 'nullable|integer|min:0|max:100000000',
             'plan_id' => 'required|exists:plans,id',
             'description' => 'nullable|string|max:300',
             'sort' => 'nullable|integer|min:0|max:999',
@@ -54,7 +55,7 @@ class BrokerController extends Controller
     public function storePackage(Request $request): RedirectResponse
     {
         $v = $request->validate($this->packageRules());
-        $pkg = BrokerPackage::create($v + ['is_active' => true, 'sort' => $v['sort'] ?? 0]);
+        $pkg = BrokerPackage::create(['agent_commission' => (int) ($v['agent_commission'] ?? 0)] + $v + ['is_active' => true, 'sort' => $v['sort'] ?? 0]);
 
         return back()->with('ok', "Broker package {$pkg->name} added. It now shows on the Packages page.");
     }
@@ -67,7 +68,7 @@ class BrokerController extends Controller
             return back()->with('ok', $package->is_active ? "{$package->name} is shown on the website again." : "{$package->name} is hidden from the website. Brokers who bought it keep it.");
         }
         $v = $request->validate($this->packageRules());
-        $package->update($v + ['sort' => $v['sort'] ?? $package->sort]);
+        $package->update(['agent_commission' => (int) ($v['agent_commission'] ?? 0)] + $v + ['sort' => $v['sort'] ?? $package->sort]);
 
         return back()->with('ok', "Broker package {$package->name} saved. Brokers who already bought it keep what they paid for.");
     }
@@ -98,7 +99,8 @@ class BrokerController extends Controller
             'On Post Ad, choose "Your broker package" in the package step.',
         ], 'Post an ad', route('post-ad'));
 
-        return back()->with('ok', "Payment recorded. {$sub->user->name}'s {$sub->name} package is active until {$sub->ends_at->format('j M Y')}.");
+        return back()->with('ok', "Payment recorded. {$sub->user->name}'s {$sub->name} package is active until {$sub->ends_at->format('j M Y')}."
+            . ($sub->agent_id ? ' Agent ' . ($sub->agent?->code ?? '') . ' earns Rs. ' . number_format((int) $sub->agent_commission) . ' for it.' : ''));
     }
 
     public function cancel(BrokerSubscription $sub): RedirectResponse

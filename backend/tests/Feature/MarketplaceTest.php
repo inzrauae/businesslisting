@@ -1082,7 +1082,7 @@ class MarketplaceTest extends TestCase
         $this->postJson('/api/listings', $this->adPayload($car + ['make' => 'Toyota', 'model' => 'Aqua']))->assertCreated();
     }
 
-    public function test_ad_views_count_once_per_visitor_per_day(): void
+    public function test_ad_views_count_every_visit(): void
     {
         $ref = $this->postJson('/api/listings', $this->adPayload())->assertCreated()->json('ref');
         $ad = Listing::where('ref', $ref)->first();
@@ -1094,13 +1094,10 @@ class MarketplaceTest extends TestCase
         $this->get("/ad/{$ref}", $browser)->assertOk();
         $this->assertSame(0, $views());
 
-        // a visitor: once, again only the next day
+        // a visitor: every visit counts, also the same person again
         auth('web')->logout();
         $this->flushSession();
         $this->get("/ad/{$ref}", $browser)->assertOk();
-        $this->get("/ad/{$ref}", $browser)->assertOk();
-        $this->assertSame(1, $views());
-        $this->travel(25)->hours();
         $this->get("/ad/{$ref}", $browser)->assertOk();
         $this->assertSame(2, $views());
 

@@ -92,12 +92,10 @@ class SiteController extends Controller
             return response($this->page('listing', ['listing' => null], ['title' => 'Ad not found', 'robots' => 'noindex']), 404);
         }
 
-        // a view = one visitor (browser) per ad per day; the seller, admins and link-preview bots are not counted
-        $seen = $request->session()->get("viewed.{$ref}");
+        // every visit is a view, also when the same person comes back (client, Dec 2026); the seller, admins and link-preview bots are not counted
         $bot = (bool) preg_match('/bot|crawl|spider|slurp|facebookexternalhit|whatsapp|telegram|preview|curl|wget|python|headless/i', (string) $request->userAgent());
-        if ($listing->isLive() && ! $owner && ! $bot && ! auth('admin')->check() && (! is_int($seen) || $seen < now()->subDay()->getTimestamp())) {
+        if ($listing->isLive() && ! $owner && ! $bot && ! auth('admin')->check()) {
             $listing->increment('views');
-            $request->session()->put("viewed.{$ref}", now()->getTimestamp());
         }
 
         $similar = Listing::live()->with(Listing::cardRelations())
